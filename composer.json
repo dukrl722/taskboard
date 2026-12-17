@@ -1,0 +1,157 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "laravel/react-starter-kit",
+    "type": "project",
+    "description": "The skeleton application for the Laravel framework.",
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "inertiajs/inertia-laravel": "^3.0",
+        "laravel/chisel": "^0.1.0",
+        "laravel/fortify": "^1.45.0",
+        "laravel/framework": "^13.17",
+        "laravel/tinker": "^3.0",
+        "laravel/wayfinder": "^0.1.14"
+    },
+    "require-dev": {
+        "driftingly/rector-laravel": "^2.7",
+        "fakerphp/faker": "^1.24",
+        "larastan/larastan": "^3.9",
+        "laravel/pail": "^1.2.5",
+        "laravel/pao": "^1.0.6",
+        "laravel/pint": "^1.27",
+        "laravel/sail": "^1.72",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.9.3",
+        "pestphp/pest": "^5.4",
+        "pestphp/pest-plugin-browser": "^5.3",
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "rector/rector": "^2.9"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Database\\Factories\\": "database/factories/",
+            "Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "setup": [
+            "composer install",
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
+            "@php artisan key:generate",
+            "@php artisan migrate --force",
+            "pnpm install",
+            "pnpm run build"
+        ],
+        "dev": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan dev"
+        ],
+        "lint": [
+            "pint --parallel"
+        ],
+        "ci:check": [
+            "Composer\\Config::disableProcessTimeout",
+            "pnpm run check",
+            "pnpm run types:check",
+            "@test"
+        ],
+        "types:check": [
+            "phpstan analyse"
+        ],
+        "test": [
+            "@php artisan config:clear --ansi",
+            "@php artisan test"
+        ],
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ],
+        "post-update-cmd": [
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+        ],
+        "post-root-package-install": [
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+        ],
+        "post-create-project-cmd": [
+            "@php artisan key:generate --ansi",
+            "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
+            "@php artisan migrate --graceful --ansi"
+        ],
+        "pre-package-uninstall": [
+            "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "test:browser": [
+            "@php artisan config:clear --ansi",
+            "@php artisan test tests/Browser"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": [],
+            "installer": {
+                "post-create-project": []
+            }
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-m2sm-vwsc-j9wy": "guzzlehttp/guzzle: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-821p-g4wv-7qvd": "symfony/error-handler: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-1yx7-9v6p-cqt6": "symfony/http-foundation: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-8c2p-bf47-97n3": "symfony/http-foundation: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-8swz-ssf5-k5gj": "symfony/http-foundation: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-9324-b785-svmw": "symfony/http-foundation: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-mz8x-xq3c-5zzg": "symfony/http-foundation: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-n8ny-bp75-h811": "symfony/http-foundation: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-pvfq-js7f-y1vd": "symfony/http-foundation: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-zpmq-mjc2-6kzv": "symfony/http-foundation: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-1mg7-jt5s-rp42": "symfony/http-kernel: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-26wt-g5xn-x985": "symfony/http-kernel: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-496j-r5k5-v5rj": "symfony/http-kernel: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-82fk-r9k2-m2dx": "symfony/http-kernel: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-g7d4-491d-kc6j": "symfony/http-kernel: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-jdkn-5s14-sggj": "symfony/http-kernel: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-r2s8-8ggg-5r8p": "symfony/http-kernel: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-thh1-j7h2-5qrt": "symfony/http-kernel: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-79z7-fk71-yjw2": "symfony/mailer: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-mzwg-8xqj-5r9c": "symfony/mailer: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-1kc1-w81y-wqbk": "symfony/mime: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-1ppf-wnsj-s4hr": "symfony/mime: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-97vq-1md9-z7p4": "symfony/mime: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-jdbf-c13g-8q6r": "symfony/mime: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-yccg-mxty-vx8r": "symfony/mime: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-4zzt-jcfh-tjrm": "symfony/routing: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-8qgr-1ghh-b84r": "symfony/routing: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-t5qc-gtvd-vkhd": "symfony/routing: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-b1zq-8qdt-zc4c": "symfony/serializer: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-f2zy-pc16-zsgs": "symfony/serializer: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-gfx8-67nt-sckx": "symfony/serializer: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-n98d-4ksf-cgv5": "symfony/serializer: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-p2t8-pdtz-xkj4": "symfony/serializer: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-q5zh-6njr-kn4q": "symfony/serializer: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update.",
+                "PKSA-v7w9-j2gy-85ty": "symfony/serializer: temporary (2026-12-17), fixed release not yet on Packagist. Remove and run composer update."
+            }
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

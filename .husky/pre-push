@@ -1,0 +1,11 @@
+set -e
+
+sail=./vendor/bin/sail
+
+$sail php vendor/bin/pint --test
+$sail php vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+$sail php vendor/bin/rector --dry-run --no-progress-bar
+$sail pnpm run format:check
+$sail pnpm run lint
+$sail pnpm run types:check
+$sail artisan test --compact

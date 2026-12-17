@@ -1,0 +1,110 @@
+import { Form, Head, Link, usePage } from '@inertiajs/react'
+
+import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController'
+import DeleteUser from '@/components/delete-user'
+import Field from '@/components/field'
+import FieldInput from '@/components/field-input'
+import Heading from '@/components/heading'
+import SettingsCard from '@/components/settings-card'
+import SubmitButton from '@/components/submit-button'
+import UserAvatar from '@/components/user-avatar'
+import { edit } from '@/routes/profile'
+import { send } from '@/routes/verification'
+import type { Auth } from '@/types'
+
+type Props = {
+    mustVerifyEmail: boolean
+    status?: string
+}
+
+export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
+    const { auth } = usePage<{ auth: Auth }>().props
+    const since = new Date(auth.user.created_at).toLocaleDateString('en', { month: 'long', year: 'numeric' })
+
+    return (
+        <>
+            <Head title="Profile settings" />
+
+            <SettingsCard>
+                <Heading
+                    variant="small"
+                    title="Profile"
+                    description="Your name and email are shown to teammates on items and comments."
+                />
+
+                <div className="flex items-center gap-3.5">
+                    <UserAvatar user={auth.user} className="size-14 text-xl" />
+                    <div>
+                        <b className="block text-[15px]">{auth.user.name}</b>
+                        <small className="block text-xs text-muted-foreground">{auth.user.email}</small>
+                        <small className="block text-xs text-muted-foreground">Member since {since}</small>
+                    </div>
+                </div>
+
+                <Form {...ProfileController.update.form()} options={{ preserveScroll: true }} noValidate>
+                    {({ processing, errors, isDirty }) => (
+                        <>
+                            <div className="grid gap-x-4 sm:grid-cols-2">
+                                <Field label="Full name" htmlFor="name" error={errors.name}>
+                                    <FieldInput
+                                        id="name"
+                                        name="name"
+                                        defaultValue={auth.user.name}
+                                        autoComplete="name"
+                                        aria-invalid={Boolean(errors.name)}
+                                    />
+                                </Field>
+
+                                <Field label="Email" htmlFor="email" error={errors.email}>
+                                    <FieldInput
+                                        id="email"
+                                        type="email"
+                                        name="email"
+                                        defaultValue={auth.user.email}
+                                        autoComplete="username"
+                                        aria-invalid={Boolean(errors.email)}
+                                    />
+                                </Field>
+                            </div>
+
+                            {mustVerifyEmail && auth.user.email_verified_at === null && (
+                                <p className="mb-3.5 text-[13px] text-muted-foreground">
+                                    Your email address is unverified.{' '}
+                                    <Link href={send()} as="button" className="text-link hover:underline">
+                                        Resend the verification email.
+                                    </Link>
+                                    {status === 'verification-link-sent' && (
+                                        <span className="mt-1 block text-success">
+                                            A new verification link has been sent to your email address.
+                                        </span>
+                                    )}
+                                </p>
+                            )}
+
+                            <div className="mt-1 flex justify-end gap-2">
+                                <SubmitButton
+                                    processing={processing}
+                                    disabled={processing || !isDirty}
+                                    data-test="update-profile-button"
+                                >
+                                    Save changes
+                                </SubmitButton>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </SettingsCard>
+
+            <DeleteUser />
+        </>
+    )
+}
+
+Profile.layout = {
+    breadcrumbs: [
+        {
+            title: 'Settings',
+            href: edit(),
+        },
+    ],
+}

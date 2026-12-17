@@ -1,0 +1,14 @@
+sail=./vendor/bin/sail
+
+php_files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.php')
+if [ -n "$php_files" ]; then
+    $sail php vendor/bin/pint $php_files
+    git add $php_files
+fi
+
+js_files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.ts' '*.tsx' '*.js' '*.jsx')
+if [ -n "$js_files" ]; then
+    $sail pnpm exec vp fmt $js_files
+    $sail pnpm exec vp lint $js_files
+    git add $js_files
+fi
