@@ -27,7 +27,7 @@ export default function PasskeyVerify({ routes, label, loadingLabel, separator }
             },
         }),
         onSuccess: (response) => {
-            router.visit(response.redirect ?? '/dashboard')
+            router.visit(response.redirect ?? '/projects')
         },
     })
 

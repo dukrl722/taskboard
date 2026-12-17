@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import type { User } from '@/types'
 
 type Props = {
-    user: User
+    user: Pick<User, 'name'>
     className?: string
 }
 

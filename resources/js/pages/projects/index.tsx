@@ -1,0 +1,156 @@
+import { Head, Link } from '@inertiajs/react'
+import { Search } from 'lucide-react'
+import { useState } from 'react'
+
+import ProjectStarController from '@/actions/App/Http/Controllers/ProjectStarController'
+import ProjectIcon from '@/components/project-icon'
+import UserAvatar from '@/components/user-avatar'
+import { create, index } from '@/routes/projects'
+
+type Project = {
+    id: number
+    name: string
+    key: string
+    description: string | null
+    color: string
+    lead: { id: number; name: string } | null
+    starred: boolean
+}
+
+const columns =
+    'grid grid-cols-[36px_minmax(180px,2fr)_70px_minmax(130px,1fr)_minmax(120px,1fr)_minmax(130px,1fr)_70px] items-center gap-3 px-3.5 max-[760px]:grid-cols-[36px_minmax(0,1fr)_60px]'
+
+export default function Projects({ projects }: Readonly<{ projects: Project[] }>) {
+    const [query, setQuery] = useState('')
+    const term = query.trim().toLowerCase()
+    const visible = projects.filter((project) =>
+        `${project.name} ${project.key} ${project.description ?? ''}`.toLowerCase().includes(term),
+    )
+
+    return (
+        <>
+            <Head title="Projects" />
+
+            <div className="mt-1 mb-3.5 flex flex-wrap items-center gap-3">
+                <h1 className="text-[28px]/[1.1] font-semibold">Projects</h1>
+                <span className="flex-1" />
+                <Link
+                    href={create()}
+                    className="inline-flex h-9.5 items-center rounded-md border border-primary bg-primary px-3 text-[15px] font-medium text-white hover:brightness-110"
+                    data-test="create-project"
+                >
+                    Create project
+                </Link>
+            </div>
+
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+                <label className="relative flex items-center text-muted-foreground">
+                    <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 size-4" />
+                    <input
+                        type="search"
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder="Search projects"
+                        aria-label="Search projects"
+                        className="h-9.5 w-65 rounded-md border border-border bg-background pr-2.5 pl-8 text-base text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0 max-[600px]:w-full"
+                    />
+                </label>
+                <span className="text-sm text-muted-foreground">
+                    {visible.length} {visible.length === 1 ? 'project' : 'projects'}
+                </span>
+            </div>
+
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+                <table aria-label="Projects" className="block w-full text-left">
+                    <thead className="block">
+                        <tr
+                            className={`${columns} min-h-9.5 border-b border-border bg-column text-[13px] font-semibold text-muted-foreground max-[760px]:hidden`}
+                        >
+                            <th scope="col" className="font-semibold">
+                                <span className="sr-only">Starred</span>
+                            </th>
+                            <th scope="col" className="font-semibold">
+                                Name
+                            </th>
+                            <th scope="col" className="font-semibold">
+                                Key
+                            </th>
+                            <th scope="col" className="font-semibold">
+                                Lead
+                            </th>
+                            <th scope="col" className="font-semibold">
+                                Active sprint
+                            </th>
+                            <th scope="col" className="font-semibold">
+                                Sprint progress
+                            </th>
+                            <th scope="col" className="font-semibold">
+                                Open
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody className="block">
+                        {visible.map((project) => (
+                            <tr
+                                key={project.id}
+                                className={`${columns} min-h-14 border-b border-border text-sm last:border-b-0 hover:bg-drop max-[760px]:py-2`}
+                            >
+                                <td>
+                                    <Link
+                                        href={
+                                            project.starred
+                                                ? ProjectStarController.destroy(project.id)
+                                                : ProjectStarController.store(project.id)
+                                        }
+                                        as="button"
+                                        preserveScroll
+                                        aria-pressed={project.starred}
+                                        aria-label={`${project.starred ? 'Unstar' : 'Star'} ${project.name}`}
+                                        title={project.starred ? 'Starred' : 'Star'}
+                                        className="grid size-8 place-items-center rounded-md text-lg/none text-muted-foreground hover:bg-column aria-pressed:text-[#e0a400]"
+                                        data-test={`star-${project.key}`}
+                                    >
+                                        {project.starred ? '★' : '☆'}
+                                    </Link>
+                                </td>
+                                <td className="flex min-w-0 items-center gap-2.5">
+                                    <ProjectIcon projectKey={project.key} color={project.color} />
+                                    <span className="min-w-0">
+                                        <b className="block truncate font-semibold">{project.name}</b>
+                                        <small className="block truncate text-xs text-muted-foreground">
+                                            {project.description}
+                                        </small>
+                                    </span>
+                                </td>
+                                <td>{project.key}</td>
+                                <td className="flex min-w-0 items-center gap-2 max-[760px]:hidden">
+                                    {project.lead ? (
+                                        <>
+                                            <UserAvatar user={project.lead} className="size-6 text-[10px]" />
+                                            {project.lead.name}
+                                        </>
+                                    ) : (
+                                        'No lead'
+                                    )}
+                                </td>
+                                <td className="text-muted-foreground max-[760px]:hidden">None</td>
+                                <td className="text-muted-foreground max-[760px]:hidden">–</td>
+                                <td className="max-[760px]:hidden">0</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+
+                {visible.length === 0 && (
+                    <p className="p-7 text-center text-muted-foreground">
+                        {projects.length === 0 ? 'No projects yet' : 'No projects match your search'}
+                    </p>
+                )}
+            </div>
+        </>
+    )
+}
+
+Projects.layout = {
+    breadcrumbs: [{ title: 'Projects', href: index() }],
+}

@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\CreateProject;
+use App\Enums\ProjectAccess;
+use App\Enums\ProjectManagement;
+use App\Enums\ProjectTemplate;
+use App\Http\Requests\StoreProjectRequest;
+use App\Models\Project;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ProjectController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+
+        $projects = Project::query()
+            ->with('lead:id,name')
+            ->withExists(['starredBy as starred' => fn(Builder $query): Builder => $query->whereKey($user?->id)])
+            ->orderByDesc('starred')
+            ->orderBy('name')
+            ->get()
+            ->map(fn(Project $project): array => [
+                'id' => $project->id,
+                'name' => $project->name,
+                'key' => $project->key,
+                'description' => $project->description,
+                'color' => $project->color,
+                'lead' => $project->lead?->only('id', 'name'),
+                'starred' => (bool) $project->getAttribute('starred'),
+            ]);
+
+        return Inertia::render('projects/index', ['projects' => $projects]);
+    }
+
+    public function create(Request $request): Response
+    {
+        return Inertia::render('projects/create', [
+            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'currentUserId' => $request->user()?->id,
+            'managements' => $this->options(ProjectManagement::cases()),
+            'accesses' => $this->options(ProjectAccess::cases()),
+            'templates' => $this->options(ProjectTemplate::cases()),
+        ]);
+    }
+
+    public function store(StoreProjectRequest $request, CreateProject $createProject): RedirectResponse
+    {
+        $project = $createProject->handle($request->toData());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "{$project->name} created"]);
+
+        return to_route('projects.index');
+    }
+
+    /**
+     * @param  list<ProjectManagement|ProjectAccess|ProjectTemplate>  $cases
+     * @return list<array{value: string, label: string, description: string}>
+     */
+    private function options(array $cases): array
+    {
+        return array_map(fn(ProjectManagement|ProjectAccess|ProjectTemplate $case): array => [
+            'value' => $case->value,
+            'label' => $case->label(),
+            'description' => $case->description(),
+        ], $cases);
+    }
+}

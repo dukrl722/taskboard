@@ -13,7 +13,7 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'welcome':
+            case name === 'projects/create':
                 return null
             case name.startsWith('auth/'):
                 return AuthLayout
@@ -28,7 +28,13 @@ void createInertiaApp({
         return (
             <TooltipProvider delayDuration={0}>
                 {app}
-                <Toaster />
+                <Toaster
+                    position="bottom-center"
+                    toastOptions={{
+                        unstyled: true,
+                        className: 'rounded-lg bg-foreground px-4 py-2.5 text-sm text-background shadow-lg',
+                    }}
+                />
             </TooltipProvider>
         )
     },

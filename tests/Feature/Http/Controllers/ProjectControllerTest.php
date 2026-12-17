@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Enums\ProjectAccess;
+use App\Enums\ProjectManagement;
+use App\Enums\ProjectTemplate;
+use App\Models\Project;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia;
+
+use function Pest\Laravel\actingAs;
+
+it('lists the projects the user starred before the others', function (): void {
+    $user = User::factory()->create();
+    Project::factory()->create(['name' => 'Alpha']);
+    $starred = Project::factory()->create(['name' => 'Zulu']);
+    $starred->starredBy()->attach($user);
+
+    actingAs($user)
+        ->get(route('projects.index'))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->component('projects/index')
+            ->where('projects.0.name', 'Zulu')
+            ->where('projects.0.starred', true)
+            ->where('projects.1.name', 'Alpha')
+            ->where('projects.1.starred', false));
+});
+
+it('ignores stars from other users', function (): void {
+    $project = Project::factory()->create();
+    $project->starredBy()->attach(User::factory()->create());
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.index'))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('projects.0.starred', false));
+});
+
+it('creates a project from the form', function (): void {
+    $user = User::factory()->create();
+    $lead = User::factory()->create();
+
+    actingAs($user)
+        ->post(route('projects.store'), [
+            'name' => 'Mobile App',
+            'key' => 'app',
+            'management' => ProjectManagement::Company->value,
+            'access' => ProjectAccess::Private->value,
+            'template' => ProjectTemplate::Scrum->value,
+            'lead_id' => $lead->id,
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('projects.index'));
+
+    $project = Project::query()->sole();
+
+    expect($project)
+        ->name->toBe('Mobile App')
+        ->key->toBe('APP')
+        ->management->toBe(ProjectManagement::Company)
+        ->access->toBe(ProjectAccess::Private)
+        ->template->toBe(ProjectTemplate::Scrum)
+        ->lead_id->toBe($lead->id);
+});
+
+it('rejects a key that another project already uses', function (): void {
+    Project::factory()->create(['key' => 'APP']);
+
+    actingAs(User::factory()->create())
+        ->post(route('projects.store'), [
+            'name' => 'Another App',
+            'key' => 'app',
+            'management' => ProjectManagement::Team->value,
+            'access' => ProjectAccess::Open->value,
+            'template' => ProjectTemplate::Kanban->value,
+        ])
+        ->assertSessionHasErrors('key');
+
+    expect(Project::query()->count())->toBe(1);
+});
+
+it('rejects a key that is not 2 to 6 letters or numbers starting with a letter', function (string $key): void {
+    actingAs(User::factory()->create())
+        ->post(route('projects.store'), [
+            'name' => 'Mobile App',
+            'key' => $key,
+            'management' => ProjectManagement::Team->value,
+            'access' => ProjectAccess::Open->value,
+            'template' => ProjectTemplate::Kanban->value,
+        ])
+        ->assertSessionHasErrors('key');
+})->with(['A', '1APP', 'TOOLONG', 'AP-P']);

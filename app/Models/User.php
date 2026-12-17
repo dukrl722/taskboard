@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -38,6 +39,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use Notifiable;
     use PasskeyAuthenticatable;
     use TwoFactorAuthenticatable;
+
+    /**
+     * @return BelongsToMany<Project, $this>
+     */
+    public function starredProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class, 'project_stars')->withTimestamps();
+    }
 
     /**
      * Get the attributes that should be cast.
