@@ -10,7 +10,9 @@ import ColumnDialog from '@/components/board/column-dialog'
 import IssueCard from '@/components/board/issue-card'
 import ProjectTabs from '@/components/board/project-tabs'
 import QuickAdd from '@/components/board/quick-add'
-import type { Column, Filters, Issue, IssueType, Lane, Person, Sprint } from '@/components/board/types'
+import type { Column, Filters, Issue, IssueDetail, IssueType, Lane, Person, Sprint } from '@/components/board/types'
+import IssueDialog from '@/components/issue/issue-dialog'
+import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import PersonAvatar from '@/components/person-avatar'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
@@ -24,6 +26,7 @@ type Props = {
     issues: Issue[]
     people: Person[]
     categories: { value: Column['category']; label: string }[]
+    issue: IssueDetail | null
 }
 
 type Slot = { column: number; lane: string }
@@ -67,6 +70,7 @@ export default function Board(props: Readonly<Props>) {
     const [quickType, setQuickType] = useState<IssueType>('task')
     const [quickAssignee, setQuickAssignee] = useState<number | null>(null)
     const [editing, setEditing] = useState<Column | null | undefined>(undefined)
+    const detail = useIssueDialog(props.issue)
     const [dragIssue, setDragIssue] = useState<number | null>(null)
     const [dropAt, setDropAt] = useState<(Slot & { before: number | null }) | null>(null)
     const [dragColumn, setDragColumn] = useState<number | null>(null)
@@ -208,7 +212,7 @@ export default function Board(props: Readonly<Props>) {
                     columns={columns}
                     issues={issues}
                     onFiltersChange={setFilters}
-                    onCreate={() => columns[0] && openQuickAdd(columns[0].id, lanes[0])}
+                    onCreate={detail.create}
                     onEditColumn={setEditing}
                     onMoveColumn={moveColumn}
                 />
@@ -359,6 +363,7 @@ export default function Board(props: Readonly<Props>) {
                                                     setDragIssue(issue.id)
                                                 }}
                                                 onDragEnd={endDrag}
+                                                onOpen={() => detail.open(issue.key)}
                                             />,
                                         ])}
                                         {target?.before === null && placeholder}
@@ -406,6 +411,19 @@ export default function Board(props: Readonly<Props>) {
                     column={editing}
                     categories={props.categories}
                     onClose={() => setEditing(undefined)}
+                />
+            )}
+
+            {(detail.issue || detail.creating) && columns[0] && (
+                <IssueDialog
+                    key={detail.issue?.key ?? 'new'}
+                    project={props.project}
+                    issue={detail.issue}
+                    defaults={{ column_id: columns[0].id, sprint_id: props.sprint?.id ?? null }}
+                    columns={columns}
+                    people={props.people}
+                    sprints={props.sprint ? [{ ...props.sprint, status: 'active' }] : []}
+                    onClose={detail.close}
                 />
             )}
         </>

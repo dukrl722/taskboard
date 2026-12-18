@@ -5,8 +5,11 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\CreateIssue;
+use App\Actions\UpdateIssue;
 use App\Http\Requests\IssueSelectionRequest;
 use App\Http\Requests\StoreIssueRequest;
+use App\Http\Requests\UpdateIssueRequest;
+use App\Models\Issue;
 use App\Models\Project;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
@@ -23,6 +26,17 @@ class IssueController extends Controller
         abort_if($user === null, Response::HTTP_UNAUTHORIZED);
 
         $createIssue->handle($column, $user, $request->toData());
+
+        return back();
+    }
+
+    public function update(UpdateIssueRequest $request, Project $project, Issue $issue, UpdateIssue $updateIssue): RedirectResponse
+    {
+        $user = $request->user();
+
+        abort_if($user === null, Response::HTTP_UNAUTHORIZED);
+
+        $updateIssue->handle($issue, $user, $request->toData());
 
         return back();
     }

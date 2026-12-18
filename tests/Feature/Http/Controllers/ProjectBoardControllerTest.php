@@ -4,9 +4,12 @@ declare(strict_types = 1);
 
 use App\Enums\ProjectTemplate;
 use App\Models\Column;
+use App\Models\Comment;
 use App\Models\Issue;
+use App\Models\IssueChange;
 use App\Models\Project;
 use App\Models\Sprint;
+use App\Models\Subtask;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
 
@@ -56,4 +59,25 @@ it('shows an empty scrum board when no sprint is active', function (): void {
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->has('issues', 0)
             ->where('sprint', null));
+});
+
+it('includes the details of the issue named in the query', function (): void {
+    $project = Project::factory()->create(['key' => 'MH']);
+    $issue = Issue::factory()->for(Column::factory()->for($project))->create(['number' => 7, 'sprint_id' => null]);
+    $user = User::factory()->create();
+    Comment::factory()->for($issue)->for($user)->create();
+    IssueChange::factory()->for($issue)->create();
+    Subtask::factory()->for($issue)->count(2)->create();
+
+    actingAs($user)
+        ->get(route('projects.board.show', [$project, 'issue' => 'MH-7']))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('issue.id', $issue->id)
+            ->has('issue.subtasks', 2)
+            ->where('issue.comments.0.can_delete', true)
+            ->has('issue.history', 1));
+
+    actingAs($user)
+        ->get(route('projects.board.show', $project))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page->where('issue', null));
 });

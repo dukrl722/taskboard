@@ -16,7 +16,9 @@ import FilterControls from '@/components/board/filter-controls'
 import { buttonClass } from '@/components/board/menu'
 import ProjectTabs from '@/components/board/project-tabs'
 import SprintMenu from '@/components/board/sprint-menu'
-import type { Column, Filters, Issue, Person, Sprint } from '@/components/board/types'
+import type { Column, Filters, Issue, IssueDetail, Person, Sprint } from '@/components/board/types'
+import IssueDialog from '@/components/issue/issue-dialog'
+import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
 import { show } from '@/routes/projects/backlog'
@@ -27,6 +29,7 @@ type Props = {
     issues: Issue[]
     columns: Pick<Column, 'id' | 'name' | 'category'>[]
     people: Person[]
+    issue: IssueDetail | null
 }
 
 const options = { preserveScroll: true, preserveState: true }
@@ -94,6 +97,7 @@ export default function Backlog(props: Readonly<Props>) {
     }, [])
 
     const active = props.sprints.find((sprint) => sprint.status === 'active') ?? null
+    const detail = useIssueDialog(props.issue)
     const category = (issue: Issue) => props.columns.find((column) => column.id === issue.column_id)?.category ?? 'todo'
     const sections: (Sprint | null)[] = [...props.sprints, null]
     const sectionKey = (sprint: Sprint | null) => (sprint ? String(sprint.id) : 'backlog')
@@ -189,10 +193,7 @@ export default function Backlog(props: Readonly<Props>) {
                 <span className="flex-1" />
                 <button
                     type="button"
-                    onClick={() => {
-                        setCollapsed(new Set())
-                        setCreating(sectionKey(sections[0]))
-                    }}
+                    onClick={detail.create}
                     className={cn(
                         buttonClass,
                         'border-primary bg-primary text-white hover:bg-primary hover:brightness-110',
@@ -300,6 +301,7 @@ export default function Backlog(props: Readonly<Props>) {
                                               setDragging([])
                                               setDropOn(null)
                                           }}
+                                          onOpen={() => detail.open(issue.key)}
                                       />
                                   ))
                                 : null}
@@ -324,6 +326,19 @@ export default function Backlog(props: Readonly<Props>) {
                     />
                 )}
             </div>
+
+            {(detail.issue || detail.creating) && props.columns[0] && (
+                <IssueDialog
+                    key={detail.issue?.key ?? 'new'}
+                    project={props.project}
+                    issue={detail.issue}
+                    defaults={{ column_id: props.columns[0].id, sprint_id: active?.id ?? null }}
+                    columns={props.columns}
+                    people={props.people}
+                    sprints={props.sprints}
+                    onClose={detail.close}
+                />
+            )}
         </>
     )
 }

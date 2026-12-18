@@ -25,3 +25,29 @@ export const timeLeft = (end: string): string => {
 
     return days === 1 ? 'ends tomorrow' : `${plural(days, 'day', 'days')} left`
 }
+
+export const ago = (iso: string): string => {
+    const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 6e4)
+
+    if (minutes < 1) {
+        return 'just now'
+    }
+
+    if (minutes < 60) {
+        return `${plural(minutes, 'minute', 'minutes')} ago`
+    }
+
+    const hours = Math.round(minutes / 60)
+
+    if (hours < 24) {
+        return `${plural(hours, 'hour', 'hours')} ago`
+    }
+
+    const days = Math.round(hours / 24)
+
+    if (days < 30) {
+        return `${plural(days, 'day', 'days')} ago`
+    }
+
+    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}

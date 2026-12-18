@@ -51,7 +51,7 @@ export function PriorityIcon({ priority }: Readonly<{ priority: 1 | 2 | 3 }>) {
 
 const labelColors = ['#3f6fc4', '#3c8a9a', '#6a6fb8', '#5a7fa8', '#4a9ac8', '#64748b']
 
-const labelColor = (label: string): string => {
+export const labelColor = (label: string): string => {
     let hash = 0
 
     for (const character of label) {

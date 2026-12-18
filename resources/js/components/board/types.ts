@@ -46,3 +46,24 @@ export type Sprint = {
     goal: string | null
     status?: 'future' | 'active' | 'closed'
 }
+
+export type Author = { id: number; name: string }
+
+export type IssueDetail = Issue & {
+    description: string | null
+    reporter_id: number | null
+    due_on: string | null
+    created_at: string | null
+    updated_at: string | null
+    subtasks: { id: number; title: string; done: boolean }[]
+    comments: { id: number; body: string; author: Author; created_at: string | null; can_delete: boolean }[]
+    history: {
+        id: number
+        field: string
+        from: string | null
+        to: string | null
+        author: Author | null
+        created_at: string | null
+    }[]
+    sprints: Pick<Sprint, 'id' | 'name' | 'status'>[]
+}

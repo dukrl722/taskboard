@@ -34,3 +34,19 @@ it('adds the new issue to the bottom of its column', function (): void {
 
     expect($issue->position)->toBe(8);
 });
+
+it('creates the subtasks in order and keeps the chosen reporter', function (): void {
+    $reporter = User::factory()->create();
+
+    $issue = resolve(CreateIssue::class)->handle(Column::factory()->create(), User::factory()->create(), [
+        'title' => 'New',
+        'type' => IssueType::Story,
+        'assignee_id' => null,
+        'sprint_id' => null,
+        'reporter_id' => $reporter->id,
+        'subtasks' => ['Design', 'Build'],
+    ]);
+
+    expect($issue->subtasks()->pluck('title')->all())->toBe(['Design', 'Build'])
+        ->and($issue->reporter_id)->toBe($reporter->id);
+});

@@ -14,8 +14,10 @@ use Illuminate\Support\Facades\DB;
 
 class CreateIssue
 {
+    public function __construct(private readonly CreateSubtask $createSubtask) {}
+
     /**
-     * @param  array{title: string, type: IssueType, assignee_id: int|null, sprint_id: int|null}  $attributes
+     * @param  array{title: string, type: IssueType, assignee_id: int|null, sprint_id: int|null, priority?: IssuePriority, description?: string|null, points?: int|null, labels?: list<string>, due_on?: string|null, reporter_id?: int|null, subtasks?: list<string>}  $attributes
      */
     public function handle(Column $column, User $reporter, array $attributes): Issue
     {
@@ -23,17 +25,26 @@ class CreateIssue
             $project = Project::query()->lockForUpdate()->findOrFail($column->project_id);
             $project->increment('last_issue_number');
 
-            return Issue::query()->create([
-                ...$attributes,
+            $subtasks = $attributes['subtasks'] ?? [];
+            unset($attributes['subtasks']);
+
+            $issue = Issue::query()->create([
+                'priority' => IssuePriority::Medium,
+                'labels' => [],
+                ...array_filter($attributes, fn(mixed $value): bool => $value !== null),
+                'reporter_id' => $attributes['reporter_id'] ?? $reporter->id,
                 'project_id' => $project->id,
                 'column_id' => $column->id,
                 'number' => $project->last_issue_number,
-                'priority' => IssuePriority::Medium,
-                'labels' => [],
-                'reporter_id' => $reporter->id,
                 'position' => (int) $column->issues()->max('position') + 1,
                 'rank' => (int) $project->issues()->max('rank') + 1,
             ]);
+
+            foreach ($subtasks as $title) {
+                $this->createSubtask->handle($issue, $title);
+            }
+
+            return $issue;
         });
     }
 }

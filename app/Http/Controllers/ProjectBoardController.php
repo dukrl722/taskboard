@@ -4,21 +4,25 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\FindIssueByKey;
 use App\Enums\ColumnCategory;
 use App\Enums\ProjectTemplate;
 use App\Enums\SprintStatus;
+use App\Http\Resources\IssueDetailResource;
 use App\Http\Resources\IssueResource;
 use App\Models\Column;
+use App\Models\Issue;
 use App\Models\Project;
 use App\Models\Sprint;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ProjectBoardController extends Controller
 {
-    public function show(Project $project): Response
+    public function show(Request $request, Project $project, FindIssueByKey $findIssue): Response
     {
         $sprint = $project->sprints()->where('status', SprintStatus::Active)->first();
 
@@ -46,6 +50,11 @@ class ProjectBoardController extends Controller
                 'goal' => $sprint->goal,
             ] : null,
             'people' => User::query()->orderBy('name')->get(['id', 'name']),
+            'issue' => function () use ($request, $project, $findIssue): ?array {
+                $issue = $request->filled('issue') ? $findIssue->handle($project, $request->string('issue')->toString()) : null;
+
+                return $issue instanceof Issue ? IssueDetailResource::make($issue)->resolve($request) : null;
+            },
             'categories' => array_map(fn(ColumnCategory $category): array => [
                 'value' => $category->value,
                 'label' => $category->label(),

@@ -13,15 +13,17 @@ type Props = {
     value: number
     columns: Pick<Column, 'id' | 'name' | 'category'>[]
     onChange: (column: number) => void
+    large?: boolean
 }
 
-export default function StatusSelect({ label, value, columns, onChange }: Readonly<Props>) {
+export default function StatusSelect({ label, value, columns, onChange, large = false }: Readonly<Props>) {
     const category = columns.find((column) => column.id === value)?.category ?? 'todo'
 
     return (
         <span
+            data-large={large || undefined}
             className={cn(
-                'relative inline-flex justify-self-start rounded border after:pointer-events-none after:absolute after:top-1/2 after:right-2 after:size-1 after:-translate-y-[70%] after:rotate-45 after:border-r-[1.5px] after:border-b-[1.5px] after:border-current focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-link hover:brightness-108',
+                'relative inline-flex justify-self-start rounded border after:pointer-events-none after:absolute after:top-1/2 after:right-2 after:size-1 after:-translate-y-[70%] after:rotate-45 after:border-r-[1.5px] after:border-b-[1.5px] after:border-current focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-link hover:brightness-108 data-large:after:right-3 data-large:after:size-1.5',
                 tones[category],
             )}
         >
@@ -29,7 +31,10 @@ export default function StatusSelect({ label, value, columns, onChange }: Readon
                 value={value}
                 onChange={(event) => onChange(Number(event.target.value))}
                 aria-label={label}
-                className="[field-sizing:content] h-5.5 cursor-pointer appearance-none border-0 bg-transparent pr-5.5 pl-1.75 text-xs font-semibold text-inherit outline-0"
+                className={cn(
+                    '[field-sizing:content] h-5.5 cursor-pointer appearance-none border-0 bg-transparent pr-5.5 pl-1.75 text-xs font-semibold text-inherit outline-0',
+                    large && 'h-8 pr-7.5 pl-3 text-sm',
+                )}
             >
                 {columns.map((column) => (
                     <option key={column.id} value={column.id} className="bg-card font-normal text-foreground">

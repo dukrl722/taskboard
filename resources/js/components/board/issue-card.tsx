@@ -9,9 +9,10 @@ type Props = {
     dragging: boolean
     onDragStart: (event: React.DragEvent) => void
     onDragEnd: () => void
+    onOpen: () => void
 }
 
-export default function IssueCard({ issue, assignee, dragging, onDragStart, onDragEnd }: Readonly<Props>) {
+export default function IssueCard({ issue, assignee, dragging, onDragStart, onDragEnd, onOpen }: Readonly<Props>) {
     return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
         <div
@@ -21,7 +22,7 @@ export default function IssueCard({ issue, assignee, dragging, onDragStart, onDr
             data-issue={issue.id}
             data-test={`issue-${issue.key}`}
             className={cn(
-                'block w-full cursor-grab rounded-md bg-card px-2.5 pt-2.5 pb-2 text-left shadow-[0_1px_0_var(--border),0_0_0_1px_var(--border)] hover:shadow-[0_0_0_1px_var(--link)]',
+                'relative block w-full cursor-grab rounded-md bg-card px-2.5 pt-2.5 pb-2 text-left shadow-[0_1px_0_var(--border),0_0_0_1px_var(--border)] hover:shadow-[0_0_0_1px_var(--link)]',
                 dragging && 'opacity-40',
             )}
         >
@@ -32,7 +33,16 @@ export default function IssueCard({ issue, assignee, dragging, onDragStart, onDr
                     ))}
                 </div>
             )}
-            <p className="mb-2 text-[15px]">{issue.title}</p>
+            <p className="mb-2 text-[15px]">
+                <button
+                    type="button"
+                    onClick={onOpen}
+                    className="cursor-grab text-left after:absolute after:inset-0 after:rounded-md focus-visible:outline-0 focus-visible:after:outline-2 focus-visible:after:outline-link"
+                    data-test={`open-${issue.key}`}
+                >
+                    {issue.title}
+                </button>
+            </p>
             <div className="flex items-center gap-1.75 text-[13px] text-muted-foreground">
                 <TypeIcon type={issue.type} />
                 <span className="font-medium">{issue.key}</span>

@@ -70,3 +70,38 @@ it('deletes the selected issues', function (): void {
 
     expect(Issue::query()->pluck('id')->all())->toBe([$kept->id]);
 });
+
+it('updates a field of an issue and records the change', function (): void {
+    $issue = Issue::factory()->create(['points' => 3]);
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->patch(route('projects.issues.update', [$issue->project, $issue]), ['points' => 5, 'labels' => [' API ', 'api']])
+        ->assertSessionHasErrors('labels.0');
+
+    actingAs($user)
+        ->patch(route('projects.issues.update', [$issue->project, $issue]), ['points' => 5, 'labels' => [' API ']])
+        ->assertSessionHasNoErrors();
+
+    expect($issue->refresh())
+        ->points->toBe(5)
+        ->labels->toBe(['api'])
+        ->and($issue->history()->pluck('field')->all())->toBe(['points', 'labels']);
+});
+
+it('refuses to move an issue into a closed sprint', function (): void {
+    $issue = Issue::factory()->create();
+    $closed = Sprint::factory()->for($issue->project)->closed()->create();
+
+    actingAs(User::factory()->create())
+        ->patch(route('projects.issues.update', [$issue->project, $issue]), ['sprint_id' => $closed->id])
+        ->assertSessionHasErrors('sprint_id');
+});
+
+it('does not update an issue through another project', function (): void {
+    $issue = Issue::factory()->create();
+
+    actingAs(User::factory()->create())
+        ->patch(route('projects.issues.update', [Column::factory()->create()->project, $issue]), ['title' => 'Hijacked'])
+        ->assertNotFound();
+});

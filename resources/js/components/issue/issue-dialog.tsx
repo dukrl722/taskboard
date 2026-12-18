@@ -1,0 +1,962 @@
+import { router, usePage } from '@inertiajs/react'
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+
+import CommentController from '@/actions/App/Http/Controllers/CommentController'
+import IssueController from '@/actions/App/Http/Controllers/IssueController'
+import SubtaskController from '@/actions/App/Http/Controllers/SubtaskController'
+import StatusSelect from '@/components/backlog/status-select'
+import { ago } from '@/components/board/dates'
+import { issueTypes, labelColor, PriorityIcon, priorityOptions, TypeIcon } from '@/components/board/icons'
+import Menu, { buttonClass, menuItemClass } from '@/components/board/menu'
+import type { Column, IssueDetail, IssueType, Person, Sprint } from '@/components/board/types'
+import PersonAvatar from '@/components/person-avatar'
+import { cn } from '@/lib/utils'
+
+type Fields = {
+    title: string
+    description: string
+    type: IssueType
+    priority: 1 | 2 | 3
+    points: string
+    labels: string[]
+    due_on: string
+    assignee_id: number | null
+    reporter_id: number | null
+    column_id: number
+    sprint_id: number | null
+}
+
+type Props = {
+    project: { id: number; name: string }
+    issue: IssueDetail | null
+    defaults: { column_id: number; sprint_id: number | null }
+    columns: Pick<Column, 'id' | 'name' | 'category'>[]
+    people: Person[]
+    sprints: Pick<Sprint, 'id' | 'name' | 'status'>[]
+    onClose: () => void
+}
+
+const fieldNames: Record<string, string> = {
+    title: 'Summary',
+    description: 'Description',
+    type: 'Work type',
+    priority: 'Priority',
+    points: 'Story point estimate',
+    labels: 'Labels',
+    due_on: 'Due date',
+    assignee_id: 'Assignee',
+    reporter_id: 'Reporter',
+    column_id: 'Status',
+    sprint_id: 'Sprint',
+}
+
+const fromIssue = (issue: IssueDetail): Fields => ({
+    title: issue.title,
+    description: issue.description ?? '',
+    type: issue.type,
+    priority: issue.priority,
+    points: issue.points ? String(issue.points) : '',
+    labels: issue.labels,
+    due_on: issue.due_on ?? '',
+    assignee_id: issue.assignee_id,
+    reporter_id: issue.reporter_id,
+    column_id: issue.column_id,
+    sprint_id: issue.sprint_id,
+})
+
+const iconButton =
+    'grid size-8.5 shrink-0 place-items-center rounded-md border border-border text-lg/none text-foreground hover:bg-column aria-expanded:bg-column'
+const inlineInput =
+    'h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm text-foreground placeholder:text-muted-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0'
+const fieldSelect =
+    'h-8 w-full min-w-0 cursor-pointer appearance-none rounded border border-transparent bg-transparent px-1.5 text-sm text-foreground hover:bg-column focus:border-link focus:outline-0 [&_option]:bg-card'
+
+const firstError = (errors: Record<string, string>) => {
+    const message = Object.values(errors)[0]
+
+    if (message) {
+        toast.error(message)
+    }
+}
+
+function Chevron() {
+    return (
+        <svg
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            className="size-4 fill-none stroke-current stroke-[1.6] text-muted-foreground transition-transform group-aria-[expanded=false]:-rotate-90"
+        >
+            <path d="M4 6l4 4 4-4" />
+        </svg>
+    )
+}
+
+function Section({
+    title,
+    open,
+    onToggle,
+    extra,
+    children,
+}: Readonly<{
+    title: string
+    open: boolean
+    onToggle: () => void
+    extra?: React.ReactNode
+    children: React.ReactNode
+}>) {
+    return (
+        <section className="mt-4.5">
+            <button
+                type="button"
+                aria-expanded={open}
+                onClick={onToggle}
+                className="group flex min-h-8 items-center gap-1.5 py-1 text-base font-semibold text-foreground"
+            >
+                <Chevron />
+                {title}
+                {extra}
+            </button>
+            {open && <div className="pt-1.5 pl-5.5 max-[820px]:pl-0">{children}</div>}
+        </section>
+    )
+}
+
+export default function IssueDialog({ project, issue, defaults, columns, people, sprints, onClose }: Readonly<Props>) {
+    const dialog = useRef<HTMLDialogElement>(null)
+    const titleField = useRef<HTMLTextAreaElement>(null)
+    const closeButton = useRef<HTMLButtonElement>(null)
+    const commentField = useRef<HTMLTextAreaElement>(null)
+    const draftKey = useRef(0)
+    const me = usePage().props.auth.user
+
+    const blank: Fields = {
+        title: '',
+        description: '',
+        type: 'story',
+        priority: 2,
+        points: '',
+        labels: [],
+        due_on: '',
+        assignee_id: null,
+        reporter_id: me.id,
+        column_id: defaults.column_id,
+        sprint_id: defaults.sprint_id,
+    }
+
+    const [openedNew] = useState(issue === null)
+    const [typing, setTyping] = useState<'title' | 'description' | null>(null)
+    const [source, setSource] = useState(issue)
+    const [fields, setFields] = useState<Fields>(issue ? fromIssue(issue) : blank)
+    const [draftSubtasks, setDraftSubtasks] = useState<{ key: number; title: string; done: boolean }[]>([])
+    const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+    const [activity, setActivity] = useState<'all' | 'comments' | 'history'>('all')
+    const [label, setLabel] = useState('')
+    const [subtask, setSubtask] = useState('')
+    const [comment, setComment] = useState('')
+
+    if (issue !== source) {
+        setSource(issue)
+
+        if (issue) {
+            const next = fromIssue(issue)
+
+            setFields({
+                ...next,
+                title: typing === 'title' ? fields.title : next.title,
+                description: typing === 'description' ? fields.description : next.description,
+            })
+        }
+    }
+
+    useEffect(() => {
+        dialog.current?.showModal()
+
+        if (openedNew) {
+            titleField.current?.focus()
+        } else {
+            closeButton.current?.focus()
+        }
+    }, [openedNew])
+
+    const isNew = issue === null
+    const target = issue ? { project: project.id, issue: issue.id } : null
+    const options = { preserveScroll: true, preserveState: true, preserveUrl: true, async: true, onError: firstError }
+
+    const save = <K extends keyof Fields>(field: K, value: Fields[K], payload: unknown = value) => {
+        setFields((current) => ({ ...current, [field]: value }))
+
+        if (target) {
+            router.patch(IssueController.update(target).url, { [field]: payload as string }, options)
+        }
+    }
+
+    const saveText = (field: 'title' | 'description') => {
+        const value = fields[field].trim()
+
+        if (!issue) {
+            return
+        }
+
+        if (field === 'title' && value === '') {
+            setFields((current) => ({ ...current, title: issue.title }))
+
+            return
+        }
+
+        if (value !== (issue[field] ?? '')) {
+            save(field, value, value === '' ? null : value)
+        }
+    }
+
+    const savePoints = () => {
+        const points = fields.points.replaceAll(/\D/g, '').slice(0, 2)
+        const normalized = points === '' || points === '0' ? '' : String(Number(points))
+
+        if (!issue) {
+            setFields((current) => ({ ...current, points: normalized }))
+
+            return
+        }
+
+        if (normalized !== (issue.points ? String(issue.points) : '')) {
+            save('points', normalized, normalized === '' ? null : Number(normalized))
+        } else {
+            setFields((current) => ({ ...current, points: normalized }))
+        }
+    }
+
+    const addLabel = () => {
+        const value = label.trim().toLowerCase().replaceAll(',', '')
+
+        setLabel('')
+
+        if (value !== '' && !fields.labels.includes(value)) {
+            save('labels', [...fields.labels, value])
+        }
+    }
+
+    const addSubtask = () => {
+        const title = subtask.trim()
+
+        if (title === '') {
+            return
+        }
+
+        if (!target) {
+            draftKey.current += 1
+            setDraftSubtasks([...draftSubtasks, { key: draftKey.current, title, done: false }])
+            setSubtask('')
+
+            return
+        }
+
+        router.post(SubtaskController.store(target).url, { title }, { ...options, onSuccess: () => setSubtask('') })
+    }
+
+    const addComment = () => {
+        const body = comment.trim()
+
+        if (!target || body === '') {
+            return
+        }
+
+        router.post(CommentController.store(target).url, { body }, { ...options, onSuccess: () => setComment('') })
+    }
+
+    const create = () => {
+        router.post(
+            IssueController.store(project.id).url,
+            {
+                ...fields,
+                points: fields.points === '' ? null : Number(fields.points),
+                due_on: fields.due_on || null,
+                subtasks: draftSubtasks.map((item) => item.title),
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => dialog.current?.close(),
+                onError: firstError,
+            },
+        )
+    }
+
+    const remove = () => {
+        if (!issue) {
+            return
+        }
+
+        router.delete(IssueController.destroy(project.id).url, {
+            data: { issues: [issue.id] },
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: onClose,
+        })
+    }
+
+    const copy = async () => {
+        if (issue && (await navigator.clipboard?.writeText(`${issue.key} ${fields.title}`).then(() => true))) {
+            toast('Copied key and summary')
+        }
+    }
+
+    const toggle = (section: string) => {
+        const next = new Set(collapsed)
+
+        if (next.has(section)) {
+            next.delete(section)
+        } else {
+            next.add(section)
+        }
+
+        setCollapsed(next)
+    }
+
+    const subtasks = issue ? issue.subtasks : draftSubtasks.map((item) => ({ ...item, id: item.key }))
+    const done = subtasks.filter((item) => item.done).length
+    const sprintOptions = issue ? issue.sprints : sprints
+    const person = (id: number | null) => people.find((candidate) => candidate.id === id)
+
+    const feed = issue
+        ? [
+              ...(activity === 'history'
+                  ? []
+                  : issue.comments.map((item) => ({ kind: 'comment' as const, key: `c${item.id}`, item }))),
+              ...(activity === 'comments'
+                  ? []
+                  : issue.history.map((item) => ({ kind: 'change' as const, key: `h${item.id}`, item }))),
+          ].sort((a, b) => (b.item.created_at ?? '').localeCompare(a.item.created_at ?? ''))
+        : []
+
+    return (
+        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+        <dialog
+            ref={dialog}
+            aria-label="Work item details"
+            onClose={onClose}
+            onClick={(event) => event.target === dialog.current && dialog.current.close()}
+            className="m-auto h-[min(860px,calc(100dvh-24px))] max-h-none w-[min(1240px,calc(100vw-24px))] max-w-none flex-col overflow-hidden rounded-[10px] border border-link bg-background p-0 text-foreground shadow-[0_20px_60px_rgb(0_0_0/0.35)] backdrop:bg-[rgb(10_12_30/0.55)] open:flex"
+            data-test="issue-dialog"
+        >
+            <div className="flex items-center gap-1.5 px-5 pt-3.5 pb-2">
+                <nav
+                    aria-label="Item path"
+                    className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground"
+                >
+                    <span>{project.name}</span>
+                    <span>/</span>
+                    <TypeIcon type={fields.type} />
+                    <b className="font-medium text-foreground">{issue ? issue.key : `New ${fields.type}`}</b>
+                </nav>
+                <span className="flex-1" />
+                {issue && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={copy}
+                            aria-label="Copy key and summary"
+                            title="Copy key and summary"
+                            className={iconButton}
+                        >
+                            <svg
+                                viewBox="0 0 16 16"
+                                aria-hidden="true"
+                                className="size-4 fill-none stroke-current stroke-[1.6]"
+                            >
+                                <path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8" />
+                                <path d="M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8" />
+                            </svg>
+                        </button>
+                        <Menu
+                            label="More actions"
+                            iconOnly
+                            align="right"
+                            test="issue-more"
+                            trigger={
+                                <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-current">
+                                    <circle cx="3.5" cy="8" r="1" />
+                                    <circle cx="8" cy="8" r="1" />
+                                    <circle cx="12.5" cy="8" r="1" />
+                                </svg>
+                            }
+                        >
+                            <button
+                                type="button"
+                                onClick={remove}
+                                className={cn(menuItemClass, 'text-destructive')}
+                                data-test="issue-delete"
+                            >
+                                Delete item
+                            </button>
+                        </Menu>
+                    </>
+                )}
+                <button
+                    ref={closeButton}
+                    type="button"
+                    aria-label="Close"
+                    title="Close"
+                    onClick={() => dialog.current?.close()}
+                    className={iconButton}
+                >
+                    ×
+                </button>
+            </div>
+
+            <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(300px,400px)] gap-6 pr-3.5 pb-3 pl-5 max-[820px]:grid-cols-1 max-[820px]:overflow-auto max-[820px]:pr-5">
+                <div className="min-h-0 overflow-auto px-1.5 pt-1 pb-6 max-[820px]:overflow-visible">
+                    <textarea
+                        ref={titleField}
+                        rows={1}
+                        value={fields.title}
+                        onChange={(event) => setFields({ ...fields, title: event.target.value.replaceAll('\n', '') })}
+                        onFocus={() => setTyping('title')}
+                        onBlur={() => {
+                            setTyping(null)
+                            saveText('title')
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                                event.preventDefault()
+
+                                if (isNew) {
+                                    create()
+                                } else {
+                                    event.currentTarget.blur()
+                                }
+                            }
+                        }}
+                        placeholder="What needs to be done?"
+                        aria-label="Summary"
+                        className="block [field-sizing:content] w-full resize-none rounded-md border border-transparent bg-transparent px-2 py-1.5 text-2xl/tight font-semibold text-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0"
+                        data-test="issue-title"
+                    />
+
+                    <Section
+                        title="Description"
+                        open={!collapsed.has('description')}
+                        onToggle={() => toggle('description')}
+                    >
+                        <textarea
+                            value={fields.description}
+                            onChange={(event) => setFields({ ...fields, description: event.target.value })}
+                            onFocus={() => setTyping('description')}
+                            onBlur={() => {
+                                setTyping(null)
+                                saveText('description')
+                            }}
+                            placeholder="Add a description…"
+                            aria-label="Description"
+                            className="block [field-sizing:content] min-h-37.5 w-full resize-y rounded-md border border-transparent bg-transparent px-2.5 py-2 text-[15px]/[1.55] text-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0"
+                            data-test="issue-description"
+                        />
+                    </Section>
+
+                    <Section
+                        title="Subtasks"
+                        open={!collapsed.has('subtasks')}
+                        onToggle={() => toggle('subtasks')}
+                        extra={
+                            subtasks.length > 0 && (
+                                <span className="rounded bg-border px-1.5 text-xs font-semibold text-foreground">
+                                    {done}/{subtasks.length} done
+                                </span>
+                            )
+                        }
+                    >
+                        {subtasks.length > 0 && (
+                            <>
+                                <div className="mb-2 h-1.5 overflow-hidden rounded-[3px] bg-border">
+                                    <i
+                                        className="block h-full bg-success"
+                                        style={{ width: `${(done / subtasks.length) * 100}%` }}
+                                    />
+                                </div>
+                                <ul className="mb-1 rounded-md border border-border">
+                                    {subtasks.map((item) => (
+                                        <li
+                                            key={item.id}
+                                            className="flex items-center gap-2.5 border-b border-border py-1 pr-1.5 pl-2.5 text-sm last:border-b-0"
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                className="check"
+                                                checked={item.done}
+                                                onChange={(event) =>
+                                                    target
+                                                        ? router.put(
+                                                              SubtaskController.update({ ...target, subtask: item.id })
+                                                                  .url,
+                                                              { done: event.target.checked },
+                                                              options,
+                                                          )
+                                                        : setDraftSubtasks(
+                                                              draftSubtasks.map((draft) =>
+                                                                  draft.key === item.id
+                                                                      ? { ...draft, done: event.target.checked }
+                                                                      : draft,
+                                                              ),
+                                                          )
+                                                }
+                                                aria-label={`Mark “${item.title}” done`}
+                                            />
+                                            <span className={cn(item.done && 'text-muted-foreground line-through')}>
+                                                {item.title}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    target
+                                                        ? router.delete(
+                                                              SubtaskController.destroy({ ...target, subtask: item.id })
+                                                                  .url,
+                                                              options,
+                                                          )
+                                                        : setDraftSubtasks(
+                                                              draftSubtasks.filter((draft) => draft.key !== item.id),
+                                                          )
+                                                }
+                                                aria-label={`Remove subtask ${item.title}`}
+                                                className="ml-auto size-7.5 shrink-0 rounded text-base text-muted-foreground hover:bg-column hover:text-foreground"
+                                            >
+                                                ×
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
+                        <input
+                            value={subtask}
+                            onChange={(event) => setSubtask(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault()
+                                    addSubtask()
+                                }
+                            }}
+                            placeholder="+ Add subtask"
+                            aria-label="Add subtask"
+                            className={inlineInput}
+                            data-test="issue-add-subtask"
+                        />
+                    </Section>
+
+                    {issue && (
+                        <section className="mt-4.5">
+                            <h3 className="m-0 py-1 text-base font-semibold">Activity</h3>
+                            <div className="mt-2 mb-3 inline-flex gap-0.5 rounded-md border border-border p-0.5">
+                                {(
+                                    [
+                                        ['all', 'All'],
+                                        ['comments', 'Comments'],
+                                        ['history', 'History'],
+                                    ] as const
+                                ).map(([value, name]) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        aria-pressed={activity === value}
+                                        onClick={() => setActivity(value)}
+                                        className="min-h-7.5 rounded border border-transparent px-3 py-1 text-sm text-foreground hover:bg-column aria-pressed:border-link aria-pressed:bg-link/12 aria-pressed:text-link"
+                                    >
+                                        {name}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="flex items-start gap-2.5">
+                                <PersonAvatar person={me} className="size-7.5 border-0 text-xs" />
+                                <div className="flex-1 rounded-lg border border-border px-2.5 py-2 focus-within:border-link">
+                                    <textarea
+                                        ref={commentField}
+                                        rows={1}
+                                        value={comment}
+                                        onChange={(event) => setComment(event.target.value)}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                                                event.preventDefault()
+                                                addComment()
+                                            }
+                                        }}
+                                        placeholder="Add a comment…"
+                                        aria-label="Add a comment"
+                                        className="block [field-sizing:content] min-h-6 w-full resize-none border-0 bg-transparent text-sm text-foreground outline-0"
+                                        data-test="issue-comment"
+                                    />
+                                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                        {(
+                                            [
+                                                ['Status update…', 'Status update: '],
+                                                ['Thanks…', 'Thanks! '],
+                                                ['Agree…', 'Agree, '],
+                                            ] as const
+                                        ).map(([name, text]) => (
+                                            <button
+                                                key={name}
+                                                type="button"
+                                                onClick={() => {
+                                                    setComment(comment + text)
+                                                    commentField.current?.focus()
+                                                }}
+                                                className="min-h-7 rounded border border-border px-2 py-0.5 text-[13px] text-foreground hover:bg-column"
+                                            >
+                                                {name}
+                                            </button>
+                                        ))}
+                                        <span className="flex-1" />
+                                        {comment.trim() !== '' && (
+                                            <button
+                                                type="button"
+                                                onClick={addComment}
+                                                className={cn(
+                                                    buttonClass,
+                                                    'h-8 border-primary bg-primary px-3 text-sm text-white hover:bg-primary hover:brightness-110',
+                                                )}
+                                                data-test="issue-comment-save"
+                                            >
+                                                Save
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                            <p className="mt-1.5 ml-10 text-xs text-muted-foreground">
+                                Tip: press{' '}
+                                <kbd className="rounded-[3px] border border-border px-1 text-[11px]">Ctrl</kbd> +{' '}
+                                <kbd className="rounded-[3px] border border-border px-1 text-[11px]">Enter</kbd> to save
+                                a comment
+                            </p>
+                            <ul className="mt-4 grid gap-3.5" data-test="issue-activity">
+                                {feed.length === 0 && (
+                                    <li className="text-sm text-muted-foreground">
+                                        {activity === 'history'
+                                            ? 'No changes yet'
+                                            : activity === 'comments'
+                                              ? 'No comments yet'
+                                              : 'No activity yet'}
+                                    </li>
+                                )}
+                                {feed.map((entry) => (
+                                    <li key={entry.key} className="flex gap-2.5 text-sm">
+                                        <PersonAvatar
+                                            person={entry.item.author}
+                                            className="size-7.5 border-0 text-xs"
+                                        />
+                                        {entry.kind === 'comment' ? (
+                                            <div>
+                                                <div className="text-[13px] text-muted-foreground">
+                                                    <b className="font-semibold text-foreground">
+                                                        {entry.item.author.id === me.id
+                                                            ? 'You'
+                                                            : entry.item.author.name}
+                                                    </b>
+                                                    {entry.item.created_at && ` · ${ago(entry.item.created_at)}`}
+                                                </div>
+                                                <p className="my-0.5 whitespace-pre-wrap">{entry.item.body}</p>
+                                                {entry.item.can_delete && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            target &&
+                                                            router.delete(
+                                                                CommentController.destroy({
+                                                                    ...target,
+                                                                    comment: entry.item.id,
+                                                                }).url,
+                                                                options,
+                                                            )
+                                                        }
+                                                        className="text-xs text-muted-foreground underline"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div>
+                                                <div className="text-[13px] text-muted-foreground">
+                                                    <b className="font-semibold text-foreground">
+                                                        {entry.item.author?.id === me.id
+                                                            ? 'You'
+                                                            : (entry.item.author?.name ?? 'Someone')}
+                                                    </b>{' '}
+                                                    {entry.item.field === 'description' ? 'updated the ' : 'changed '}
+                                                    <b className="font-semibold text-foreground">
+                                                        {fieldNames[entry.item.field] ?? entry.item.field}
+                                                    </b>
+                                                    {entry.item.created_at && ` · ${ago(entry.item.created_at)}`}
+                                                </div>
+                                                {entry.item.field !== 'description' && (
+                                                    <div className="mt-0.75 flex flex-wrap items-center gap-1.5 text-[13px]">
+                                                        <s className="text-muted-foreground">
+                                                            {entry.item.from ?? 'None'}
+                                                        </s>
+                                                        <span aria-hidden="true">→</span>
+                                                        <span>{entry.item.to ?? 'None'}</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
+                </div>
+
+                <div className="min-h-0 overflow-auto px-1.5 pt-1 pb-6 max-[820px]:overflow-visible">
+                    <div className="mt-0.5 mb-3.5 flex gap-2">
+                        <StatusSelect
+                            large
+                            label="Status"
+                            value={fields.column_id}
+                            columns={columns}
+                            onChange={(column) => save('column_id', column)}
+                        />
+                    </div>
+                    <section className="rounded-lg border border-border px-3.5 pt-2 pb-3">
+                        <button
+                            type="button"
+                            aria-expanded={!collapsed.has('details')}
+                            onClick={() => toggle('details')}
+                            className="group flex min-h-8 items-center gap-1.5 py-1 text-base font-semibold text-foreground"
+                        >
+                            <Chevron />
+                            Details
+                        </button>
+                        {!collapsed.has('details') && (
+                            <dl className="m-0 grid grid-cols-[minmax(100px,40%)_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 pt-1.5 [&_dd]:m-0 [&_dd]:flex [&_dd]:min-h-9 [&_dd]:flex-wrap [&_dd]:items-center [&_dd]:gap-1 [&_dt]:py-2 [&_dt]:text-sm [&_dt]:font-semibold [&_dt]:text-muted-foreground">
+                                <dt>Assignee</dt>
+                                <dd>
+                                    <span className="flex w-full items-center gap-1.5">
+                                        <PersonAvatar
+                                            person={person(fields.assignee_id)}
+                                            className="size-6 border-0 text-[10px]"
+                                        />
+                                        <select
+                                            value={fields.assignee_id ?? ''}
+                                            onChange={(event) =>
+                                                save(
+                                                    'assignee_id',
+                                                    event.target.value ? Number(event.target.value) : null,
+                                                )
+                                            }
+                                            aria-label="Assignee"
+                                            className={fieldSelect}
+                                        >
+                                            <option value="">Unassigned</option>
+                                            {people.map((candidate) => (
+                                                <option key={candidate.id} value={candidate.id}>
+                                                    {candidate.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </span>
+                                </dd>
+
+                                <dt>Labels</dt>
+                                <dd>
+                                    {fields.labels.map((item) => (
+                                        <span
+                                            key={item}
+                                            className="inline-flex min-h-6 items-center gap-0.5 rounded border py-0 pr-0.5 pl-1.5 text-xs"
+                                            style={{
+                                                borderColor: `color-mix(in srgb, ${labelColor(item)} 60%, var(--border))`,
+                                            }}
+                                        >
+                                            {item}
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    save(
+                                                        'labels',
+                                                        fields.labels.filter((existing) => existing !== item),
+                                                    )
+                                                }
+                                                aria-label={`Remove label ${item}`}
+                                                className="size-5 rounded-[3px] text-[13px] text-muted-foreground hover:bg-column hover:text-foreground"
+                                            >
+                                                ×
+                                            </button>
+                                        </span>
+                                    ))}
+                                    <input
+                                        value={label}
+                                        onChange={(event) => setLabel(event.target.value)}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter' || event.key === ',') {
+                                                event.preventDefault()
+                                                addLabel()
+                                            }
+                                        }}
+                                        onBlur={addLabel}
+                                        placeholder={fields.labels.length > 0 ? '+ Add' : 'Add labels'}
+                                        aria-label="Add label"
+                                        className={cn(inlineInput, 'h-7.5 w-auto min-w-20 flex-1')}
+                                        data-test="issue-add-label"
+                                    />
+                                </dd>
+
+                                <dt>Sprint</dt>
+                                <dd>
+                                    <select
+                                        value={fields.sprint_id ?? ''}
+                                        onChange={(event) =>
+                                            save('sprint_id', event.target.value ? Number(event.target.value) : null)
+                                        }
+                                        aria-label="Sprint"
+                                        className={cn(fieldSelect, 'text-link')}
+                                    >
+                                        {sprintOptions.map((sprint) => (
+                                            <option key={sprint.id} value={sprint.id}>
+                                                {sprint.name}
+                                                {sprint.status === 'active' ? ' (active)' : ''}
+                                            </option>
+                                        ))}
+                                        <option value="">Backlog</option>
+                                    </select>
+                                </dd>
+
+                                <dt>Story point estimate</dt>
+                                <dd>
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        maxLength={2}
+                                        value={fields.points}
+                                        onChange={(event) =>
+                                            setFields({ ...fields, points: event.target.value.replaceAll(/\D/g, '') })
+                                        }
+                                        onBlur={savePoints}
+                                        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+                                        placeholder="–"
+                                        aria-label="Story point estimate"
+                                        className="box-content [field-sizing:content] h-5 min-w-[1ch] rounded-[3px] border border-transparent bg-points px-1.5 text-center text-[13px] font-semibold text-foreground tabular-nums placeholder:text-foreground focus:border-link focus:outline-0"
+                                        data-test="issue-points"
+                                    />
+                                </dd>
+
+                                <dt>Priority</dt>
+                                <dd>
+                                    <span className="flex w-full items-center gap-1.5">
+                                        <PriorityIcon priority={fields.priority} />
+                                        <select
+                                            value={fields.priority}
+                                            onChange={(event) =>
+                                                save('priority', Number(event.target.value) as Fields['priority'])
+                                            }
+                                            aria-label="Priority"
+                                            data-test="issue-priority"
+                                            className={fieldSelect}
+                                        >
+                                            {priorityOptions.map((option) => (
+                                                <option key={option.value} value={option.value}>
+                                                    {option.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </span>
+                                </dd>
+
+                                <dt>Work type</dt>
+                                <dd>
+                                    <span className="flex w-full items-center gap-1.5">
+                                        <TypeIcon type={fields.type} />
+                                        <select
+                                            value={fields.type}
+                                            onChange={(event) => save('type', event.target.value as IssueType)}
+                                            aria-label="Work type"
+                                            className={fieldSelect}
+                                        >
+                                            {issueTypes.map((option) => (
+                                                <option key={option.value} value={option.value}>
+                                                    {option.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </span>
+                                </dd>
+
+                                <dt>Due date</dt>
+                                <dd>
+                                    <input
+                                        type="date"
+                                        value={fields.due_on}
+                                        onChange={(event) =>
+                                            save('due_on', event.target.value, event.target.value || null)
+                                        }
+                                        aria-label="Due date"
+                                        className={cn(fieldSelect, 'cursor-text [color-scheme:inherit]')}
+                                    />
+                                </dd>
+
+                                <dt>Fix versions</dt>
+                                <dd>
+                                    <span className="text-sm text-muted-foreground">None</span>
+                                </dd>
+
+                                <dt>Reporter</dt>
+                                <dd>
+                                    <span className="flex w-full items-center gap-1.5">
+                                        {fields.reporter_id !== null && (
+                                            <PersonAvatar
+                                                person={person(fields.reporter_id)}
+                                                className="size-6 border-0 text-[10px]"
+                                            />
+                                        )}
+                                        <select
+                                            value={fields.reporter_id ?? ''}
+                                            onChange={(event) =>
+                                                save(
+                                                    'reporter_id',
+                                                    event.target.value ? Number(event.target.value) : null,
+                                                )
+                                            }
+                                            aria-label="Reporter"
+                                            className={fieldSelect}
+                                        >
+                                            <option value="">None</option>
+                                            {people.map((candidate) => (
+                                                <option key={candidate.id} value={candidate.id}>
+                                                    {candidate.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </span>
+                                </dd>
+                            </dl>
+                        )}
+                    </section>
+                    {issue && (
+                        <p className="mx-1 my-3 text-[13px] text-muted-foreground">
+                            {issue.created_at && <>Created {ago(issue.created_at)}</>}
+                            {issue.created_at && issue.updated_at && <br />}
+                            {issue.updated_at && <>Updated {ago(issue.updated_at)}</>}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {isNew && (
+                <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
+                    <button type="button" onClick={() => dialog.current?.close()} className={buttonClass}>
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={create}
+                        disabled={fields.title.trim() === ''}
+                        className={cn(
+                            buttonClass,
+                            'border-primary bg-primary text-white hover:bg-primary hover:brightness-110',
+                        )}
+                        data-test="issue-create"
+                    >
+                        Create
+                    </button>
+                </div>
+            )}
+        </dialog>
+    )
+}

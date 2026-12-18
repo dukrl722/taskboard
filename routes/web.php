@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\ColumnController;
 use App\Http\Controllers\ColumnOrderController;
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\IssueAssigneeController;
 use App\Http\Controllers\IssueController;
 use App\Http\Controllers\IssuePlacementController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\ProjectStarController;
 use App\Http\Controllers\SprintActivationController;
 use App\Http\Controllers\SprintCompletionController;
 use App\Http\Controllers\SprintController;
+use App\Http\Controllers\SubtaskController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/projects')->name('home');
@@ -30,6 +32,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::get('backlog', [ProjectBacklogController::class, 'show'])->name('backlog.show');
         Route::post('issues', [IssueController::class, 'store'])->name('issues.store');
         Route::delete('issues', [IssueController::class, 'destroy'])->name('issues.destroy');
+        Route::patch('issues/{issue}', [IssueController::class, 'update'])->name('issues.update');
+        Route::resource('issues.subtasks', SubtaskController::class)->only(['store', 'update', 'destroy']);
+        Route::resource('issues.comments', CommentController::class)->only(['store', 'destroy']);
         Route::put('issue-sprint', [IssueSprintController::class, 'update'])->name('issue-sprint.update');
         Route::put('issue-status', [IssueStatusController::class, 'update'])->name('issue-status.update');
         Route::put('issue-assignee', [IssueAssigneeController::class, 'update'])->name('issue-assignee.update');

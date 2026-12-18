@@ -6,12 +6,13 @@ namespace App\Models;
 
 use App\Enums\IssuePriority;
 use App\Enums\IssueType;
+use Carbon\CarbonImmutable;
 use Database\Factories\IssueFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -24,15 +25,16 @@ use Illuminate\Support\Carbon;
  * @property IssueType $type
  * @property IssuePriority $priority
  * @property int|null $points
+ * @property CarbonImmutable|null $due_on
  * @property list<string> $labels
  * @property int|null $assignee_id
  * @property int|null $reporter_id
  * @property int $position
  * @property int $rank
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['project_id', 'column_id', 'sprint_id', 'number', 'title', 'description', 'type', 'priority', 'points', 'labels', 'assignee_id', 'reporter_id', 'position', 'rank'])]
+#[Fillable(['project_id', 'column_id', 'sprint_id', 'number', 'title', 'description', 'type', 'priority', 'points', 'due_on', 'labels', 'assignee_id', 'reporter_id', 'position', 'rank'])]
 class Issue extends Model
 {
     /** @use HasFactory<IssueFactory> */
@@ -63,6 +65,38 @@ class Issue extends Model
     }
 
     /**
+     * @return HasMany<Subtask, $this>
+     */
+    public function subtasks(): HasMany
+    {
+        return $this->hasMany(Subtask::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    /**
+     * @return HasMany<IssueChange, $this>
+     */
+    public function history(): HasMany
+    {
+        return $this->hasMany(IssueChange::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function reporter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reporter_id');
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function assignee(): BelongsTo
@@ -79,6 +113,7 @@ class Issue extends Model
             'type' => IssueType::class,
             'priority' => IssuePriority::class,
             'labels' => 'array',
+            'due_on' => 'date',
         ];
     }
 }

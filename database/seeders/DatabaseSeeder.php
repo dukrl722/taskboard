@@ -11,6 +11,7 @@ use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
 use App\Enums\ProjectTemplate;
 use App\Enums\SprintStatus;
+use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -132,6 +133,33 @@ class DatabaseSeeder extends Seeder
             $project->sprints()->delete();
             $this->seedIssues($project, self::ISSUES[$key], $this->seedSprints($project, self::SPRINTS[$key]), $people);
         }
+
+        $this->seedDetails($people);
+    }
+
+    /**
+     * @param  array<string, User>  $people
+     */
+    private function seedDetails(array $people): void
+    {
+        $issue = Issue::query()->whereRelation('project', 'key', 'MH')->where('number', 104)->sole();
+
+        $issue->update(['description' => <<<'TEXT'
+            Users can turn on two-factor authentication with an authenticator app.
+
+            1. Add a Security section to the profile page.
+            2. Show a QR code and ask for a 6-digit code to confirm.
+            3. Show recovery codes once, with a download button.
+            TEXT]);
+
+        foreach (['Security section on the profile page', 'QR code and confirmation step', 'Recovery codes'] as $position => $title) {
+            $issue->subtasks()->create(['title' => $title, 'done' => $position === 0, 'position' => $position + 1]);
+        }
+
+        $issue->comments()->create([
+            'user_id' => $people['dan']->id,
+            'body' => 'Recovery codes should be shown only once.',
+        ]);
     }
 
     /**
