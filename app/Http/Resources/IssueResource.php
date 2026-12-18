@@ -4,7 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Http\Resources;
 
+use App\Enums\PullRequestState;
 use App\Models\Issue;
+use App\Models\PullRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,6 +31,33 @@ class IssueResource extends JsonResource
             'assignee_id' => $this->assignee_id,
             'column_id' => $this->column_id,
             'sprint_id' => $this->sprint_id,
+            'development' => $this->whenLoaded('pullRequests', fn(): ?array => $this->development()),
+        ];
+    }
+
+    /**
+     * @return array{state: PullRequestState|null, number: int|null, checks: string|null, branches: int}|null
+     */
+    private function development(): ?array
+    {
+        $pullRequest = $this->pullRequests
+            ->sortBy(fn(PullRequest $pullRequest): int => match ($pullRequest->state) {
+                PullRequestState::Open, PullRequestState::Draft => 0,
+                PullRequestState::Merged => 1,
+                PullRequestState::Declined => 2,
+            })
+            ->first();
+        $branches = $this->relationLoaded('branches') ? $this->branches->count() : 0;
+
+        if (! $pullRequest instanceof PullRequest && $branches === 0) {
+            return null;
+        }
+
+        return [
+            'state' => $pullRequest?->state,
+            'number' => $pullRequest?->number,
+            'checks' => $pullRequest?->checks?->value,
+            'branches' => $branches,
         ];
     }
 }

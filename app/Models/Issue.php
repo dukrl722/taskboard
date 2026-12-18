@@ -74,6 +74,22 @@ class Issue extends Model
     }
 
     /**
+     * @return BelongsToMany<Branch, $this>
+     */
+    public function branches(): BelongsToMany
+    {
+        return $this->belongsToMany(Branch::class);
+    }
+
+    /**
+     * @return BelongsToMany<PullRequest, $this>
+     */
+    public function pullRequests(): BelongsToMany
+    {
+        return $this->belongsToMany(PullRequest::class);
+    }
+
+    /**
      * @return HasMany<Subtask, $this>
      */
     public function subtasks(): HasMany

@@ -24,6 +24,45 @@ export type Issue = {
     assignee_id: number | null
     column_id: number
     sprint_id: number | null
+    development?: DevelopmentSummary | null
+}
+
+export type PullRequestState = 'open' | 'draft' | 'merged' | 'declined'
+
+export type CheckStatus = 'running' | 'passed' | 'failed'
+
+export type DevelopmentSummary = {
+    state: PullRequestState | null
+    number: number | null
+    checks: CheckStatus | null
+    branches: number
+}
+
+export type Development = {
+    provider: 'github' | 'gitlab' | 'bitbucket'
+    repositories: string[]
+    pull_requests: {
+        id: number
+        number: number
+        title: string
+        state: PullRequestState
+        checks: CheckStatus | null
+        review: 'approved' | 'changes_requested' | null
+        author: string
+        source_branch: string
+        target_branch: string
+        repository: string
+        url: string
+        updated_at: string | null
+    }[]
+    branches: {
+        id: number
+        name: string
+        repository: string
+        commits: number
+        last_commit_at: string | null
+        new_pull_request_url: string
+    }[]
 }
 
 export type Filters = {
@@ -69,6 +108,7 @@ export type IssueDetail = Issue & {
     sprints: Pick<Sprint, 'id' | 'name' | 'status'>[]
     releases: { id: number; name: string }[]
     release_options: { id: number; name: string }[]
+    development: Development | null
 }
 
 export type Release = {

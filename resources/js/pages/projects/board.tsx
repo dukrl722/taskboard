@@ -21,6 +21,7 @@ import type {
     Person,
     Sprint,
 } from '@/components/board/types'
+import type { CodeHostValue } from '@/components/code-host/code-host-logo'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import PersonAvatar from '@/components/person-avatar'
@@ -38,6 +39,7 @@ type Props = {
     people: Person[]
     categories: { value: Column['category']; label: string }[]
     issue: IssueDetail | null
+    codeHost: CodeHostValue | null
 }
 
 type Slot = { column: number; lane: string }
@@ -372,6 +374,7 @@ export default function Board(props: Readonly<Props>) {
                                             <IssueCard
                                                 key={issue.id}
                                                 issue={issue}
+                                                codeHost={props.codeHost}
                                                 assignee={person(issue.assignee_id)}
                                                 dragging={dragIssue === issue.id}
                                                 draggable={props.can.contribute}

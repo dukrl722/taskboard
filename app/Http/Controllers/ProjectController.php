@@ -5,6 +5,8 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\CreateProject;
+use App\Actions\StartCodeHostAuthorization;
+use App\Enums\CodeHost;
 use App\Enums\ColumnCategory;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
@@ -21,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class ProjectController extends Controller
 {
@@ -79,12 +82,23 @@ class ProjectController extends Controller
             'managements' => $this->options(ProjectManagement::cases()),
             'accesses' => $this->options(ProjectAccess::cases()),
             'templates' => $this->options(ProjectTemplate::cases()),
+            'codeHosts' => array_map(fn(CodeHost $codeHost): array => [
+                'value' => $codeHost->value,
+                'label' => $codeHost->label(),
+                'server' => $codeHost->server(),
+                'configured' => $codeHost->isConfigured(),
+            ], CodeHost::cases()),
         ]);
     }
 
-    public function store(StoreProjectRequest $request, CreateProject $createProject): RedirectResponse
+    public function store(StoreProjectRequest $request, CreateProject $createProject, StartCodeHostAuthorization $start): RedirectResponse|HttpResponse
     {
         $project = $createProject->handle($request->toData());
+        $codeHost = $request->enum('code_host', CodeHost::class);
+
+        if ($codeHost instanceof CodeHost) {
+            return Inertia::location($start->handle($project, $codeHost, $request->string('repository')->toString()));
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$project->name} created"]);
 

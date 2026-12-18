@@ -4,6 +4,9 @@ import { ArrowLeft, Bookmark, Bug, CircleCheck, Clock, Lock, LockOpen, User, Use
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 
+import type { CodeHostOption } from '@/components/code-host/code-host-logo'
+import CodeHostLogo from '@/components/code-host/code-host-logo'
+import InputError from '@/components/input-error'
 import { cn } from '@/lib/utils'
 import { index, store } from '@/routes/projects'
 
@@ -19,6 +22,7 @@ type Props = {
     managements: Option[]
     accesses: Option[]
     templates: Option[]
+    codeHosts: CodeHostOption[]
 }
 
 const accessIcons: Record<string, LucideIcon> = { open: LockOpen, limited: Clock, private: Lock }
@@ -75,7 +79,14 @@ function SelectField({
     )
 }
 
-export default function CreateProject({ users, currentUserId, managements, accesses, templates }: Readonly<Props>) {
+export default function CreateProject({
+    users,
+    currentUserId,
+    managements,
+    accesses,
+    templates,
+    codeHosts,
+}: Readonly<Props>) {
     const form = useForm({
         name: '',
         key: '',
@@ -83,6 +94,8 @@ export default function CreateProject({ users, currentUserId, managements, acces
         access: accesses[0].value,
         template: templates[0].value,
         lead_id: String(currentUserId),
+        code_host: '',
+        repository: '',
     })
     const [keyEdited, setKeyEdited] = useState(false)
     const { data, setData, errors, processing } = form
@@ -90,6 +103,8 @@ export default function CreateProject({ users, currentUserId, managements, acces
     const management = managements.find((option) => option.value === data.management)
     const access = accesses.find((option) => option.value === data.access)
     const error = errors.name ?? errors.key
+    const configured = codeHosts.filter((codeHost) => codeHost.configured)
+    const codeHost = configured.find((option) => option.value === data.code_host)
 
     useEffect(() => {
         const leave = (event: KeyboardEvent) => {
@@ -266,6 +281,73 @@ export default function CreateProject({ users, currentUserId, managements, acces
                             </label>
                         ))}
                     </fieldset>
+
+                    {configured.length > 0 && (
+                        <>
+                            <p className="mt-6.5 mb-1 text-sm font-semibold text-muted-foreground">Code host</p>
+                            <p className="mb-2.5 text-xs text-muted-foreground">
+                                Optional. Follow branches and pull requests of this project on its board.
+                            </p>
+                            <fieldset className="grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2">
+                                <legend className="sr-only">Code host</legend>
+                                {[{ value: '', label: 'None', server: '' }, ...configured].map((option) => (
+                                    <label
+                                        key={option.value || 'none'}
+                                        data-test={`code-host-${option.value || 'none'}`}
+                                        className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3 py-2.5 text-sm font-medium has-checked:border-link has-checked:shadow-[0_0_0_1px_var(--link)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-link"
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="code_host"
+                                            value={option.value}
+                                            checked={data.code_host === option.value}
+                                            onChange={() => {
+                                                setData('code_host', option.value)
+                                                form.clearErrors('code_host', 'repository')
+                                            }}
+                                            className="sr-only"
+                                        />
+                                        {option.value !== '' && 'configured' in option && (
+                                            <CodeHostLogo codeHost={option.value} className="size-6 rounded-md" />
+                                        )}
+                                        {option.label}
+                                    </label>
+                                ))}
+                            </fieldset>
+                            <InputError message={errors.code_host} className="mt-2" />
+
+                            {codeHost && (
+                                <div className="mt-4 grid gap-1.5 text-xs font-semibold text-muted-foreground">
+                                    <label htmlFor="repository">
+                                        {codeHost.value === 'gitlab' ? 'Project' : 'Repository'}
+                                        <Required />
+                                    </label>
+                                    <input
+                                        id="repository"
+                                        value={data.repository}
+                                        onChange={(event) => {
+                                            setData('repository', event.target.value)
+                                            form.clearErrors('repository')
+                                        }}
+                                        placeholder={
+                                            codeHost.value === 'gitlab'
+                                                ? 'group/subgroup/project or its URL'
+                                                : 'owner/repository or its URL'
+                                        }
+                                        autoComplete="off"
+                                        aria-invalid={Boolean(errors.repository)}
+                                        className={inputClass}
+                                        data-test="repository-input"
+                                    />
+                                    <small className="font-normal">
+                                        On {codeHost.server}. You’ll authorize {codeHost.label} next, and a webhook is
+                                        added to this repository.
+                                    </small>
+                                    <InputError message={errors.repository} />
+                                </div>
+                            )}
+                        </>
+                    )}
                 </form>
 
                 <div className="flex items-center gap-2 border-t border-border px-9 py-4 text-sm max-[860px]:px-5 max-[860px]:py-3.5">

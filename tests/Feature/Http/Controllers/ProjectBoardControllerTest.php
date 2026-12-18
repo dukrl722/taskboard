@@ -2,14 +2,19 @@
 
 declare(strict_types = 1);
 
+use App\Enums\CheckStatus;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectTemplate;
+use App\Models\Branch;
+use App\Models\CodeHostConnection;
 use App\Models\Column;
 use App\Models\Comment;
 use App\Models\Issue;
 use App\Models\IssueChange;
 use App\Models\Project;
 use App\Models\ProjectMember;
+use App\Models\PullRequest;
+use App\Models\Repository;
 use App\Models\Sprint;
 use App\Models\Subtask;
 use App\Models\User;
@@ -119,4 +124,26 @@ it('marks only the people who work in the project as assignable', function (): v
                     && $assignable[$viewer->user_id] === false
                     && $assignable[$outsider->id] === false;
             }));
+});
+
+it('shows the branches and pull requests linked to the issues', function (): void {
+    $project = Project::factory()->create(['key' => 'MH']);
+    $issue = Issue::factory()->for(Column::factory()->for($project))->create(['number' => 7, 'sprint_id' => null]);
+    $repository = Repository::factory()->for(CodeHostConnection::factory()->gitLab()->for($project), 'connection')->create(['full_name' => 'acme/app']);
+    $branch = Branch::factory()->for($repository)->create(['name' => 'feature/mh-7-login']);
+    $pullRequest = PullRequest::factory()->for($repository)->create(['number' => 12, 'source_branch' => 'feature/mh-7-login', 'checks' => CheckStatus::Failed]);
+    $issue->branches()->attach($branch);
+    $issue->pullRequests()->attach($pullRequest);
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.board.show', [$project, 'issue' => 'MH-7']))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('codeHost', 'gitlab')
+            ->where('issues.0.development.number', 12)
+            ->where('issues.0.development.checks', 'failed')
+            ->where('issues.0.development.branches', 1)
+            ->where('issue.development.provider', 'gitlab')
+            ->where('issue.development.pull_requests.0.number', 12)
+            ->where('issue.development.branches.0.name', 'feature/mh-7-login')
+            ->where('issue.development.branches.0.new_pull_request_url', fn(string $url): bool => str_contains($url, '/-/merge_requests/new')));
 });

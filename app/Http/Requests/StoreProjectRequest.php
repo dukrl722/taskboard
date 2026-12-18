@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests;
 
+use App\Enums\CodeHost;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
 use App\Enums\ProjectTemplate;
@@ -25,6 +26,8 @@ class StoreProjectRequest extends FormRequest
             'access' => ['required', Rule::enum(ProjectAccess::class)],
             'template' => ['required', Rule::enum(ProjectTemplate::class)],
             'lead_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
+            'code_host' => ['nullable', Rule::enum(CodeHost::class)->only(array_filter(CodeHost::cases(), fn(CodeHost $codeHost): bool => $codeHost->isConfigured()))],
+            'repository' => ['nullable', 'required_with:code_host', 'string', 'max:255', 'regex:/^[\w.-]+(\/[\w.-]+)+$/'],
         ];
     }
 
@@ -38,6 +41,9 @@ class StoreProjectRequest extends FormRequest
             'key.required' => 'Enter a key for your project.',
             'key.regex' => 'Key must start with a letter and have 2 to 6 letters or numbers.',
             'key.unique' => 'Another project already uses the key :input.',
+            'code_host.enum' => 'This code host isn’t set up on this server yet.',
+            'repository.required_with' => 'Enter the repository to link.',
+            'repository.regex' => 'Enter the repository as owner/name, or paste its URL.',
         ];
     }
 
@@ -58,6 +64,9 @@ class StoreProjectRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['key' => mb_strtoupper(trim((string) $this->input('key')))]);
+        $this->merge([
+            'key' => mb_strtoupper(trim((string) $this->input('key'))),
+            'repository' => preg_replace(['#^https?://[^/]+/#', '#\.git$#', '#/+$#'], '', trim((string) $this->input('repository'))) ?: null,
+        ]);
     }
 }

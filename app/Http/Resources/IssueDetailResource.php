@@ -5,9 +5,12 @@ declare(strict_types = 1);
 namespace App\Http\Resources;
 
 use App\Enums\SprintStatus;
+use App\Models\Branch;
+use App\Models\CodeHostConnection;
 use App\Models\Comment;
 use App\Models\Issue;
 use App\Models\IssueChange;
+use App\Models\PullRequest;
 use App\Models\Release;
 use App\Models\Sprint;
 use App\Models\Subtask;
@@ -66,6 +69,48 @@ class IssueDetailResource extends JsonResource
                     ->orWhere('id', $this->sprint_id))
                 ->get()
                 ->map(fn(Sprint $sprint): array => $sprint->only('id', 'name', 'status')),
+            'development' => $this->development(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function development(): ?array
+    {
+        $connection = $this->project->codeHost;
+
+        if (! $connection instanceof CodeHostConnection) {
+            return null;
+        }
+
+        $driver = $connection->provider->driver();
+
+        return [
+            'provider' => $connection->provider,
+            'repositories' => $connection->repositories()->pluck('full_name'),
+            'pull_requests' => $this->pullRequests()->with('repository')->latest('updated_at')->get()->map(fn(PullRequest $pullRequest): array => [
+                'id' => $pullRequest->id,
+                'number' => $pullRequest->number,
+                'title' => $pullRequest->title,
+                'state' => $pullRequest->state,
+                'checks' => $pullRequest->checks,
+                'review' => $pullRequest->review,
+                'author' => $pullRequest->author,
+                'source_branch' => $pullRequest->source_branch,
+                'target_branch' => $pullRequest->target_branch,
+                'repository' => $pullRequest->repository->full_name,
+                'url' => $pullRequest->url,
+                'updated_at' => $pullRequest->updated_at?->toIso8601String(),
+            ]),
+            'branches' => $this->branches()->with('repository')->latest('last_commit_at')->get()->map(fn(Branch $branch): array => [
+                'id' => $branch->id,
+                'name' => $branch->name,
+                'repository' => $branch->repository->full_name,
+                'commits' => $branch->commits_count,
+                'last_commit_at' => $branch->last_commit_at?->toIso8601String(),
+                'new_pull_request_url' => $driver->newPullRequestUrl($branch->repository, $branch->name),
+            ]),
         ];
     }
 }

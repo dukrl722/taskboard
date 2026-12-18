@@ -43,9 +43,11 @@ class ProjectBoardController extends Controller
                     ->when($project->template === ProjectTemplate::Scrum, fn(Builder $query): Builder => $query
                         ->whereNotNull('sprint_id')
                         ->where('sprint_id', $sprint?->id))
+                    ->with(['pullRequests', 'branches:id'])
                     ->orderBy('position')
                     ->get(),
             )->resolve(),
+            'codeHost' => $project->codeHost?->provider,
             'sprint' => $sprint instanceof Sprint ? [
                 'id' => $sprint->id,
                 'name' => $sprint->name,

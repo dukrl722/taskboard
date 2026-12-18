@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
@@ -95,6 +96,22 @@ class Project extends Model
     public function memberships(): HasMany
     {
         return $this->hasMany(ProjectMember::class);
+    }
+
+    /**
+     * @return HasOne<CodeHostConnection, $this>
+     */
+    public function codeHost(): HasOne
+    {
+        return $this->hasOne(CodeHostConnection::class);
+    }
+
+    /**
+     * @return HasManyThrough<Repository, CodeHostConnection, $this>
+     */
+    public function repositories(): HasManyThrough
+    {
+        return $this->hasManyThrough(Repository::class, CodeHostConnection::class);
     }
 
     public function roleFor(User $user): ?ProjectRole

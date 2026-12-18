@@ -123,6 +123,41 @@ it('opens the board of a new kanban project', function (): void {
         ->assertRedirect(route('projects.board.show', Project::query()->sole()));
 });
 
+it('sends the creator to the code host to link the repository of a new project', function (): void {
+    config(['services.gitlab.client_id' => 'test-client', 'services.gitlab.client_secret' => 'test-secret']);
+
+    actingAs(User::factory()->admin()->create())
+        ->post(route('projects.store'), [
+            'name' => 'Partner API',
+            'key' => 'PA',
+            'management' => ProjectManagement::Team->value,
+            'access' => ProjectAccess::Open->value,
+            'template' => ProjectTemplate::Kanban->value,
+            'code_host' => 'gitlab',
+            'repository' => 'https://gitlab.com/acme/backend/partner-api.git',
+        ])
+        ->assertRedirectContains('https://gitlab.com/oauth/authorize')
+        ->assertSessionHas('code_host_authorization.repository', 'acme/backend/partner-api')
+        ->assertSessionHas('code_host_authorization.project_id', Project::query()->sole()->id);
+});
+
+it('asks for the repository when a code host is chosen', function (): void {
+    config(['services.github.client_id' => 'test-client', 'services.github.client_secret' => 'test-secret']);
+
+    actingAs(User::factory()->admin()->create())
+        ->post(route('projects.store'), [
+            'name' => 'Field Ops',
+            'key' => 'FO',
+            'management' => ProjectManagement::Team->value,
+            'access' => ProjectAccess::Open->value,
+            'template' => ProjectTemplate::Kanban->value,
+            'code_host' => 'github',
+        ])
+        ->assertSessionHasErrors('repository');
+
+    expect(Project::query()->count())->toBe(0);
+});
+
 it('rejects a key that another project already uses', function (): void {
     Project::factory()->create(['key' => 'APP']);
 

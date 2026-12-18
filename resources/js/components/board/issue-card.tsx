@@ -1,10 +1,16 @@
+import { GitBranch } from 'lucide-react'
+
 import { Label, PriorityIcon, TypeIcon } from '@/components/board/icons'
 import type { Issue, Person } from '@/components/board/types'
+import type { CodeHostValue } from '@/components/code-host/code-host-logo'
+import { pullRequestTerms } from '@/components/code-host/code-host-logo'
+import { pullRequestColors, pullRequestIcons } from '@/components/issue/development-section'
 import PersonAvatar from '@/components/person-avatar'
 import { cn } from '@/lib/utils'
 
 type Props = {
     issue: Issue
+    codeHost?: CodeHostValue | null
     assignee: Person | undefined
     dragging: boolean
     draggable: boolean
@@ -15,6 +21,7 @@ type Props = {
 
 export default function IssueCard({
     issue,
+    codeHost,
     assignee,
     dragging,
     draggable,
@@ -57,6 +64,7 @@ export default function IssueCard({
                 <TypeIcon type={issue.type} />
                 <span className="font-medium">{issue.key}</span>
                 <PriorityIcon priority={issue.priority} />
+                {issue.development && <DevelopmentIcon development={issue.development} codeHost={codeHost} />}
                 <span
                     title="Story points"
                     className={cn(
@@ -69,5 +77,30 @@ export default function IssueCard({
                 <PersonAvatar person={assignee} className="size-6 border-0" />
             </div>
         </div>
+    )
+}
+
+function DevelopmentIcon({
+    development,
+    codeHost,
+}: Readonly<{ development: NonNullable<Issue['development']>; codeHost: CodeHostValue | null | undefined }>) {
+    const terms = pullRequestTerms(codeHost)
+    const Icon = development.state ? pullRequestIcons[development.state] : GitBranch
+    const failing = development.checks === 'failed'
+    const label = development.state
+        ? `${terms.name.charAt(0).toUpperCase()}${terms.name.slice(1)} ${terms.prefix}${development.number} ${development.state}${failing ? ', checks failing' : ''}`
+        : `${development.branches} ${development.branches === 1 ? 'branch' : 'branches'}`
+
+    return (
+        <span title={label} className="relative inline-flex" data-test="issue-development-icon">
+            <span className="sr-only">{label}</span>
+            <Icon
+                aria-hidden="true"
+                className={cn('size-3.5', development.state && pullRequestColors[development.state])}
+            />
+            {failing && (
+                <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-destructive ring-1 ring-card" />
+            )}
+        </span>
     )
 }

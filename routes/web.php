@@ -4,6 +4,9 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserRoleController;
+use App\Http\Controllers\CodeHostAuthorizationController;
+use App\Http\Controllers\CodeHostCallbackController;
+use App\Http\Controllers\CodeHostConnectionController;
 use App\Http\Controllers\ColumnController;
 use App\Http\Controllers\ColumnOrderController;
 use App\Http\Controllers\CommentController;
@@ -17,10 +20,13 @@ use App\Http\Controllers\ProjectAccessController;
 use App\Http\Controllers\ProjectBacklogController;
 use App\Http\Controllers\ProjectBoardController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectIntegrationController;
 use App\Http\Controllers\ProjectMemberController;
 use App\Http\Controllers\ProjectStarController;
 use App\Http\Controllers\ReleaseController;
 use App\Http\Controllers\ReleasePublicationController;
+use App\Http\Controllers\RepositoryController;
+use App\Http\Controllers\RepositoryEventController;
 use App\Http\Controllers\SprintActivationController;
 use App\Http\Controllers\SprintCompletionController;
 use App\Http\Controllers\SprintController;
@@ -68,13 +74,22 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::post('members', [ProjectMemberController::class, 'store'])->name('members.store');
             Route::put('members/{membership}', [ProjectMemberController::class, 'update'])->name('members.update')->middleware('can:update,membership');
             Route::delete('members/{membership}', [ProjectMemberController::class, 'destroy'])->name('members.destroy')->middleware('can:delete,membership');
+            Route::get('integration', [ProjectIntegrationController::class, 'show'])->name('integration.show');
+            Route::post('code-host/authorization', [CodeHostAuthorizationController::class, 'store'])->name('code-host.authorization.store');
+            Route::put('code-host', [CodeHostConnectionController::class, 'update'])->name('code-host.update');
+            Route::delete('code-host', [CodeHostConnectionController::class, 'destroy'])->name('code-host.destroy');
+            Route::resource('repositories', RepositoryController::class)->only(['store', 'destroy']);
         });
     });
+
+    Route::get('code-hosts/{codeHost}/callback', [CodeHostCallbackController::class, 'show'])->name('code-hosts.callback');
 
     Route::prefix('admin')->name('admin.')->middleware('can:viewAny,'.User::class)->group(function (): void {
         Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy'])->middlewareFor('destroy', 'can:delete,user');
         Route::put('users/{user}/role', [UserRoleController::class, 'update'])->name('users.role.update')->middleware('can:changeRole,user');
     });
 });
+
+Route::post('repositories/{repository}/events', [RepositoryEventController::class, 'store'])->name('repositories.events.store');
 
 require __DIR__.'/settings.php';

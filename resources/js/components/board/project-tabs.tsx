@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/react'
 import { show as access } from '@/routes/projects/access'
 import { show as backlog } from '@/routes/projects/backlog'
 import { show as board } from '@/routes/projects/board'
+import { show as integration } from '@/routes/projects/integration'
 import { index as releases } from '@/routes/projects/releases'
 
 const tabs = [
@@ -46,17 +47,35 @@ const tabs = [
             </>
         ),
     },
+    {
+        name: 'Integrations',
+        route: integration,
+        icon: (
+            <>
+                <circle cx="4.5" cy="3.5" r="1.5" />
+                <circle cx="4.5" cy="12.5" r="1.5" />
+                <circle cx="11.5" cy="6" r="1.5" />
+                <path d="M4.5 5v6M11.5 7.5c0 2.5-2 3-7 3.5" />
+            </>
+        ),
+    },
 ]
+
+const managerTabs = new Set(['Access', 'Integrations'])
 
 export default function ProjectTabs({
     projectId,
     current,
     canManage,
-}: Readonly<{ projectId: number; current: 'Board' | 'Backlog' | 'Releases' | 'Access'; canManage: boolean }>) {
+}: Readonly<{
+    projectId: number
+    current: 'Board' | 'Backlog' | 'Releases' | 'Access' | 'Integrations'
+    canManage: boolean
+}>) {
     return (
         <nav aria-label="Project views" className="-mt-3 mb-1.5 flex gap-1 overflow-x-auto">
             {tabs
-                .filter((tab) => canManage || tab.name !== 'Access')
+                .filter((tab) => canManage || !managerTabs.has(tab.name))
                 .map((tab) => (
                     <Link
                         key={tab.name}

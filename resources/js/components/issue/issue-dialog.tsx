@@ -11,6 +11,7 @@ import { ago } from '@/components/board/dates'
 import { issueTypes, labelColor, PriorityIcon, priorityOptions, TypeIcon } from '@/components/board/icons'
 import Menu, { buttonClass, menuItemClass } from '@/components/board/menu'
 import type { Can, Column, IssueDetail, IssueType, Person, Sprint } from '@/components/board/types'
+import DevelopmentSection from '@/components/issue/development-section'
 import PersonAvatar from '@/components/person-avatar'
 import { cn } from '@/lib/utils'
 
@@ -622,6 +623,19 @@ export default function IssueDialog({
                             />
                         </Section>
                     </fieldset>
+                    {issue?.development && (
+                        <Section
+                            title="Development"
+                            open={!collapsed.has('development')}
+                            onToggle={() => toggle('development')}
+                        >
+                            <DevelopmentSection
+                                development={issue.development}
+                                issueKey={issue.key}
+                                title={fields.title}
+                            />
+                        </Section>
+                    )}
                     {issue && (
                         <section className="mt-4.5">
                             <h3 className="m-0 py-1 text-base font-semibold">Activity</h3>
