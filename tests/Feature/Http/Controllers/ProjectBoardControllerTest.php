@@ -2,16 +2,19 @@
 
 declare(strict_types = 1);
 
+use App\Enums\ProjectAccess;
 use App\Enums\ProjectTemplate;
 use App\Models\Column;
 use App\Models\Comment;
 use App\Models\Issue;
 use App\Models\IssueChange;
 use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\Sprint;
 use App\Models\Subtask;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
+use Symfony\Component\HttpFoundation\Response;
 
 use function Pest\Laravel\actingAs;
 
@@ -80,4 +83,22 @@ it('includes the details of the issue named in the query', function (): void {
     actingAs($user)
         ->get(route('projects.board.show', $project))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page->where('issue', null));
+});
+
+it('hides the board of a private project from people who were not added', function (): void {
+    $project = Project::factory()->create(['access' => ProjectAccess::Private]);
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.board.show', $project))
+        ->assertStatus(Response::HTTP_FORBIDDEN);
+});
+
+it('tells a viewer they can only look', function (): void {
+    $viewer = ProjectMember::factory()->viewer()->create();
+
+    actingAs($viewer->user)
+        ->get(route('projects.board.show', $viewer->project))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('can.contribute', false)
+            ->where('can.manage', false));
 });

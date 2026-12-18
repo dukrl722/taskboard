@@ -28,6 +28,10 @@ class ProjectBoardController extends Controller
 
         return Inertia::render('projects/board', [
             'project' => $project->only('id', 'name', 'key', 'template'),
+            'can' => [
+                'contribute' => $request->user()?->can('contribute', $project) ?? false,
+                'manage' => $request->user()?->can('manage', $project) ?? false,
+            ],
             'columns' => $project->columns()->get()->map(fn(Column $column): array => [
                 'id' => $column->id,
                 'name' => $column->name,

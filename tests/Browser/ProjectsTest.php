@@ -8,7 +8,7 @@ use App\Models\User;
 use function Pest\Laravel\actingAs;
 
 it('creates a scrum project from the full-page form and opens its backlog', function (): void {
-    actingAs(User::factory()->create());
+    actingAs(User::factory()->admin()->create());
 
     visit(route('projects.index'))
         ->click('@create-project')

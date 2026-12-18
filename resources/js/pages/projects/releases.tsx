@@ -3,10 +3,11 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import ReleasePublicationController from '@/actions/App/Http/Controllers/ReleasePublicationController'
+import ViewOnlyBadge from '@/components/access/view-only-badge'
 import { TypeIcon } from '@/components/board/icons'
 import { buttonClass } from '@/components/board/menu'
 import ProjectTabs from '@/components/board/project-tabs'
-import type { Column, IssueDetail, Person, Release, Sprint } from '@/components/board/types'
+import type { Can, Column, IssueDetail, Person, Release, Sprint } from '@/components/board/types'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import ReleaseDialog from '@/components/release/release-dialog'
@@ -16,6 +17,7 @@ import { index as releasesIndex } from '@/routes/projects/releases'
 
 type Props = {
     project: { id: number; name: string; key: string; template: 'kanban' | 'scrum' }
+    can: Can
     releases: Release[]
     columns: Pick<Column, 'id' | 'name' | 'category'>[]
     sprints: Pick<Sprint, 'id' | 'name' | 'status'>[]
@@ -55,21 +57,25 @@ export default function Releases(props: Readonly<Props>) {
         <>
             <Head title={`${props.project.name} releases`} />
 
-            <ProjectTabs projectId={props.project.id} current="Releases" />
+            <ProjectTabs projectId={props.project.id} current="Releases" canManage={props.can.manage} />
 
             <div className="mt-3 flex flex-wrap items-center gap-2 pb-1.5">
                 <span className="flex-1" />
-                <button
-                    type="button"
-                    onClick={() => setCreating(true)}
-                    className={cn(
-                        buttonClass,
-                        'border-primary bg-primary text-white hover:bg-primary hover:brightness-110',
-                    )}
-                    data-test="create-release"
-                >
-                    Create release
-                </button>
+                {props.can.manage ? (
+                    <button
+                        type="button"
+                        onClick={() => setCreating(true)}
+                        className={cn(
+                            buttonClass,
+                            'border-primary bg-primary text-white hover:bg-primary hover:brightness-110',
+                        )}
+                        data-test="create-release"
+                    >
+                        Create release
+                    </button>
+                ) : (
+                    !props.can.contribute && <ViewOnlyBadge />
+                )}
             </div>
 
             <div className="relative -mx-[max(16px,3vw)] min-h-0 flex-1 overflow-auto px-[max(16px,3vw)] pt-3.5 pb-6">
@@ -96,7 +102,7 @@ export default function Releases(props: Readonly<Props>) {
                                     {statusNames[release.status]}
                                 </span>
                                 <span className="flex-1" />
-                                {release.status !== 'released' && (
+                                {release.status !== 'released' && props.can.manage && (
                                     <button
                                         type="button"
                                         onClick={() => publish(release)}
@@ -162,6 +168,7 @@ export default function Releases(props: Readonly<Props>) {
                     columns={props.columns}
                     people={props.people}
                     sprints={props.sprints}
+                    can={props.can}
                     onClose={detail.close}
                 />
             )}

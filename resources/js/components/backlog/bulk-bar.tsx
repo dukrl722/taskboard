@@ -10,7 +10,7 @@ type Props = {
     onMove: (sprint: number | null) => void
     onStatus: (column: number) => void
     onAssign: (person: number | null) => void
-    onDelete: () => void
+    onDelete: (() => void) | null
     onClear: () => void
 }
 
@@ -76,14 +76,16 @@ export default function BulkBar({
                 ))}
                 <option value="none">Unassigned</option>
             </select>
-            <button
-                type="button"
-                onClick={onDelete}
-                className={cn(buttonClass, 'h-8.5 text-sm text-destructive')}
-                data-test="bulk-delete"
-            >
-                Delete
-            </button>
+            {onDelete && (
+                <button
+                    type="button"
+                    onClick={onDelete}
+                    className={cn(buttonClass, 'h-8.5 text-sm text-destructive')}
+                    data-test="bulk-delete"
+                >
+                    Delete
+                </button>
+            )}
             <button type="button" onClick={onClear} className={cn(buttonClass, 'h-8.5 text-sm')}>
                 Clear selection
             </button>

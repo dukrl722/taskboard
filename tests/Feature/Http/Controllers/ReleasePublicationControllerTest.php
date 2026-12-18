@@ -11,7 +11,7 @@ use function Pest\Laravel\actingAs;
 it('releases a version', function (): void {
     $release = Release::factory()->create();
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->post(route('projects.releases.publication.store', [$release->project, $release]))
         ->assertSessionHasNoErrors();
 
@@ -21,7 +21,7 @@ it('releases a version', function (): void {
 it('does not release a version through another project', function (): void {
     $release = Release::factory()->create();
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->post(route('projects.releases.publication.store', [Project::factory()->create(), $release]))
         ->assertNotFound();
 });

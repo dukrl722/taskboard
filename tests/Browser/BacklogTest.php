@@ -32,7 +32,7 @@ it('moves the selected items into a sprint from the bulk bar', function (): void
 });
 
 it('starts a sprint and shows it on the board', function (): void {
-    actingAs(User::factory()->create());
+    actingAs(User::factory()->admin()->create());
     $sprint = Sprint::factory()->create(['name' => 'Sprint 7']);
 
     visit(route('projects.backlog.show', $sprint->project))

@@ -11,7 +11,7 @@ use function Pest\Laravel\actingAs;
 it('completes the active sprint', function (): void {
     $sprint = Sprint::factory()->active()->create();
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->post(route('projects.sprints.completion.store', [$sprint->project, $sprint]))
         ->assertSessionHasNoErrors();
 
@@ -21,7 +21,7 @@ it('completes the active sprint', function (): void {
 it('only completes an active sprint', function (): void {
     $sprint = Sprint::factory()->create();
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->post(route('projects.sprints.completion.store', [$sprint->project, $sprint]))
         ->assertSessionHasErrors('sprint');
 

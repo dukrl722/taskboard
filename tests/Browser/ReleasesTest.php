@@ -11,7 +11,7 @@ use App\Models\User;
 use function Pest\Laravel\actingAs;
 
 it('creates a release, adds an item to it and releases it', function (): void {
-    actingAs(User::factory()->create());
+    actingAs(User::factory()->admin()->create());
     $project = Project::factory()->create(['key' => 'OPS']);
     $issue = Issue::factory()->for(Column::factory()->for($project))->create(['number' => 1]);
 

@@ -5,8 +5,10 @@ declare(strict_types = 1);
 use App\Enums\IssueType;
 use App\Models\Column;
 use App\Models\Issue;
+use App\Models\ProjectMember;
 use App\Models\Sprint;
 use App\Models\User;
+use Symfony\Component\HttpFoundation\Response;
 
 use function Pest\Laravel\actingAs;
 
@@ -64,7 +66,7 @@ it('deletes the selected issues', function (): void {
     $issues = Issue::factory()->for($column)->count(2)->create();
     $kept = Issue::factory()->for($column)->create();
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->delete(route('projects.issues.destroy', $column->project), ['issues' => $issues->modelKeys()])
         ->assertSessionHasNoErrors();
 
@@ -104,4 +106,13 @@ it('does not update an issue through another project', function (): void {
     actingAs(User::factory()->create())
         ->patch(route('projects.issues.update', [Column::factory()->create()->project, $issue]), ['title' => 'Hijacked'])
         ->assertNotFound();
+});
+
+it('does not let a viewer create issues', function (): void {
+    $column = Column::factory()->create();
+    $viewer = ProjectMember::factory()->viewer()->for($column->project)->create();
+
+    actingAs($viewer->user)
+        ->post(route('projects.issues.store', $column->project), ['column_id' => $column->id, 'title' => 'Blocked', 'type' => IssueType::Task->value])
+        ->assertStatus(Response::HTTP_FORBIDDEN);
 });

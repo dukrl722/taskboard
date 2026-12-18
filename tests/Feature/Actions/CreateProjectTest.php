@@ -6,7 +6,9 @@ use App\Actions\CreateProject;
 use App\Enums\ColumnCategory;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
+use App\Enums\ProjectRole;
 use App\Enums\ProjectTemplate;
+use App\Models\User;
 
 it('gives each new project the next color in the rotation', function (): void {
     $attributes = fn(string $key): array => [
@@ -66,4 +68,19 @@ it('plans no sprint for kanban projects', function (): void {
     ]);
 
     expect($project->sprints()->exists())->toBeFalse();
+});
+
+it('makes the lead an admin of the new project', function (): void {
+    $lead = User::factory()->create();
+
+    $project = resolve(CreateProject::class)->handle([
+        'name' => 'Board',
+        'key' => 'BRD',
+        'management' => ProjectManagement::Team,
+        'access' => ProjectAccess::Private,
+        'template' => ProjectTemplate::Kanban,
+        'lead_id' => $lead->id,
+    ]);
+
+    expect($project->roleFor($lead))->toBe(ProjectRole::Admin);
 });

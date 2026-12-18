@@ -4,13 +4,16 @@ declare(strict_types = 1);
 
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
+use App\Enums\ProjectRole;
 use App\Enums\ProjectTemplate;
 use App\Models\Column;
 use App\Models\Issue;
 use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\Sprint;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
+use Symfony\Component\HttpFoundation\Response;
 
 use function Pest\Laravel\actingAs;
 
@@ -82,7 +85,7 @@ it('shows the active sprint with its points done', function (): void {
 });
 
 it('creates a project from the form', function (): void {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $lead = User::factory()->create();
 
     actingAs($user)
@@ -109,7 +112,7 @@ it('creates a project from the form', function (): void {
 });
 
 it('opens the board of a new kanban project', function (): void {
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->post(route('projects.store'), [
             'name' => 'Field Ops',
             'key' => 'FO',
@@ -123,7 +126,7 @@ it('opens the board of a new kanban project', function (): void {
 it('rejects a key that another project already uses', function (): void {
     Project::factory()->create(['key' => 'APP']);
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->post(route('projects.store'), [
             'name' => 'Another App',
             'key' => 'app',
@@ -137,7 +140,7 @@ it('rejects a key that another project already uses', function (): void {
 });
 
 it('rejects a key that is not 2 to 6 letters or numbers starting with a letter', function (string $key): void {
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->post(route('projects.store'), [
             'name' => 'Mobile App',
             'key' => $key,
@@ -147,3 +150,26 @@ it('rejects a key that is not 2 to 6 letters or numbers starting with a letter',
         ])
         ->assertSessionHasErrors('key');
 })->with(['A', '1APP', 'TOOLONG', 'AP-P']);
+
+it('lists only the projects the user can see, with their role', function (): void {
+    $user = User::factory()->create();
+    Project::factory()->create(['access' => ProjectAccess::Private]);
+    $limited = Project::factory()->create(['access' => ProjectAccess::Limited]);
+    $private = ProjectMember::factory()->for($user)->for(Project::factory()->state(['access' => ProjectAccess::Private]))->create();
+
+    actingAs($user)
+        ->get(route('projects.index'))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->has('projects', 2)
+            ->where('projects.0.id', $limited->id)
+            ->where('projects.0.role', ProjectRole::Viewer->value)
+            ->where('projects.1.id', $private->project_id)
+            ->where('projects.1.role', ProjectRole::Member->value)
+            ->where('canCreate', false));
+});
+
+it('keeps people who are not administrators from creating projects', function (): void {
+    actingAs(User::factory()->create())
+        ->get(route('projects.create'))
+        ->assertStatus(Response::HTTP_FORBIDDEN);
+});

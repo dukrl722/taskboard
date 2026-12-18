@@ -10,6 +10,7 @@ type Props = {
     assignee: Person | undefined
     selected: boolean
     dragging: boolean
+    editable: boolean
     onSelect: (selected: boolean, range: boolean) => void
     onStatusChange: (column: number) => void
     onDragStart: (event: React.DragEvent) => void
@@ -23,6 +24,7 @@ export default function BacklogRow({
     assignee,
     selected,
     dragging,
+    editable,
     onSelect,
     onStatusChange,
     onDragStart,
@@ -32,31 +34,36 @@ export default function BacklogRow({
     return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
         <div
-            draggable
+            draggable={editable}
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
             data-row={issue.id}
             data-test={`row-${issue.key}`}
             className={cn(
-                'relative grid min-h-9 cursor-grab grid-cols-[16px_18px_70px_minmax(0,1fr)_auto_150px_34px_18px_26px] items-center gap-2 border-b border-border bg-card px-3 py-1 text-[13px] last:border-b-0 hover:shadow-[0_0_0_1px_var(--link)] max-[600px]:grid-cols-[16px_18px_minmax(0,1fr)_110px_26px]',
+                'relative grid min-h-9 grid-cols-[16px_18px_70px_minmax(0,1fr)_auto_150px_34px_18px_26px] items-center gap-2 border-b border-border bg-card px-3 py-1 text-[13px] last:border-b-0 hover:shadow-[0_0_0_1px_var(--link)] max-[600px]:grid-cols-[16px_18px_minmax(0,1fr)_110px_26px]',
+                editable && 'cursor-grab',
                 selected && 'bg-drop',
                 dragging && 'opacity-40',
             )}
         >
-            <input
-                type="checkbox"
-                className="check relative z-1"
-                checked={selected}
-                onChange={(event) => onSelect(event.target.checked, (event.nativeEvent as MouseEvent).shiftKey)}
-                aria-label={`Select ${issue.key}`}
-                data-test={`select-${issue.key}`}
-            />
+            {editable ? (
+                <input
+                    type="checkbox"
+                    className="check relative z-1"
+                    checked={selected}
+                    onChange={(event) => onSelect(event.target.checked, (event.nativeEvent as MouseEvent).shiftKey)}
+                    aria-label={`Select ${issue.key}`}
+                    data-test={`select-${issue.key}`}
+                />
+            ) : (
+                <span />
+            )}
             <TypeIcon type={issue.type} className="size-3.5" />
             <span className="text-[13px] text-muted-foreground max-[600px]:hidden">{issue.key}</span>
             <button
                 type="button"
                 onClick={onOpen}
-                className="cursor-grab truncate text-left after:absolute after:inset-0 focus-visible:outline-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-link"
+                className="truncate text-left after:absolute after:inset-0 focus-visible:outline-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-link"
                 data-test={`open-${issue.key}`}
             >
                 {issue.title}
@@ -66,14 +73,14 @@ export default function BacklogRow({
                     <Label key={label} label={label} className="px-1.5 text-[11px]/4" />
                 ))}
             </span>
-            <span className="relative z-1 justify-self-start">
+            <fieldset disabled={!editable} className="relative z-1 justify-self-start">
                 <StatusSelect
                     label={`Status of ${issue.key}`}
                     value={issue.column_id}
                     columns={columns}
                     onChange={onStatusChange}
                 />
-            </span>
+            </fieldset>
             <span className="h-4 min-w-6 justify-self-center rounded-[3px] bg-points px-1.25 text-center text-[11px]/4 font-semibold text-foreground max-[600px]:hidden">
                 {issue.points || '–'}
             </span>

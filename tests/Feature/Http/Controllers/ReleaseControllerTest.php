@@ -32,7 +32,7 @@ it('lists open releases by due date before the released ones', function (): void
 
 it('creates a release with a unique name within the project', function (): void {
     $project = Project::factory()->create();
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     actingAs($user)
         ->post(route('projects.releases.store', $project), ['name' => ' v2.0.0 ', 'due_on' => '2027-03-01'])

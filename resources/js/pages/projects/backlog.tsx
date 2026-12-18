@@ -9,6 +9,7 @@ import IssueStatusController from '@/actions/App/Http/Controllers/IssueStatusCon
 import SprintActivationController from '@/actions/App/Http/Controllers/SprintActivationController'
 import SprintCompletionController from '@/actions/App/Http/Controllers/SprintCompletionController'
 import SprintController from '@/actions/App/Http/Controllers/SprintController'
+import ViewOnlyBadge from '@/components/access/view-only-badge'
 import BacklogRow from '@/components/backlog/backlog-row'
 import BacklogSection from '@/components/backlog/backlog-section'
 import BulkBar from '@/components/backlog/bulk-bar'
@@ -16,7 +17,7 @@ import FilterControls from '@/components/board/filter-controls'
 import { buttonClass } from '@/components/board/menu'
 import ProjectTabs from '@/components/board/project-tabs'
 import SprintMenu from '@/components/board/sprint-menu'
-import type { Column, Filters, Issue, IssueDetail, Person, Sprint } from '@/components/board/types'
+import type { Can, Column, Filters, Issue, IssueDetail, Person, Sprint } from '@/components/board/types'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import { cn } from '@/lib/utils'
@@ -25,6 +26,7 @@ import { show } from '@/routes/projects/backlog'
 
 type Props = {
     project: { id: number; name: string; key: string; template: 'kanban' | 'scrum' }
+    can: Can
     sprints: Sprint[]
     issues: Issue[]
     columns: Pick<Column, 'id' | 'name' | 'category'>[]
@@ -186,21 +188,25 @@ export default function Backlog(props: Readonly<Props>) {
         <>
             <Head title={`${props.project.name} backlog`} />
 
-            <ProjectTabs projectId={props.project.id} current="Backlog" />
+            <ProjectTabs projectId={props.project.id} current="Backlog" canManage={props.can.manage} />
 
             <div className="mt-3 flex flex-wrap items-center gap-2 pb-1.5">
                 <FilterControls filters={filters} people={props.people} onFiltersChange={setFilters} />
                 <span className="flex-1" />
-                <button
-                    type="button"
-                    onClick={detail.create}
-                    className={cn(
-                        buttonClass,
-                        'border-primary bg-primary text-white hover:bg-primary hover:brightness-110',
-                    )}
-                >
-                    Create
-                </button>
+                {props.can.contribute ? (
+                    <button
+                        type="button"
+                        onClick={detail.create}
+                        className={cn(
+                            buttonClass,
+                            'border-primary bg-primary text-white hover:bg-primary hover:brightness-110',
+                        )}
+                    >
+                        Create
+                    </button>
+                ) : (
+                    <ViewOnlyBadge />
+                )}
                 <SprintMenu
                     sprint={active}
                     projectId={props.project.id}
@@ -226,6 +232,7 @@ export default function Backlog(props: Readonly<Props>) {
                         <BacklogSection
                             key={key}
                             sprint={sprint}
+                            can={props.can}
                             total={all.length}
                             sums={sums}
                             selectedCount={selectedHere}
@@ -291,6 +298,7 @@ export default function Backlog(props: Readonly<Props>) {
                                           assignee={props.people.find((person) => person.id === issue.assignee_id)}
                                           selected={selected.has(issue.id)}
                                           dragging={dragging.includes(issue.id)}
+                                          editable={props.can.contribute}
                                           onSelect={(checked, range) => select(visible, issue, checked, range)}
                                           onStatusChange={(column) => changeStatus([issue.id], column)}
                                           onDragStart={(event) => {
@@ -309,7 +317,7 @@ export default function Backlog(props: Readonly<Props>) {
                     )
                 })}
 
-                {selected.size > 0 && (
+                {selected.size > 0 && props.can.contribute && (
                     <BulkBar
                         count={selected.size}
                         sprints={props.sprints}
@@ -321,7 +329,7 @@ export default function Backlog(props: Readonly<Props>) {
                         }}
                         onStatus={(column) => changeStatus(ids, column)}
                         onAssign={assign}
-                        onDelete={remove}
+                        onDelete={props.can.manage ? remove : null}
                         onClear={() => setSelected(new Set())}
                     />
                 )}
@@ -336,6 +344,7 @@ export default function Backlog(props: Readonly<Props>) {
                     columns={props.columns}
                     people={props.people}
                     sprints={props.sprints}
+                    can={props.can}
                     onClose={detail.close}
                 />
             )}

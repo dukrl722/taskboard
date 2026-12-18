@@ -7,9 +7,12 @@ namespace App\Actions;
 use App\Enums\ColumnCategory;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
+use App\Enums\ProjectRole;
 use App\Enums\ProjectTemplate;
 use App\Enums\SprintStatus;
+use App\Enums\UserRole;
 use App\Models\Project;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -45,6 +48,10 @@ class CreateProject
                     'category' => $category,
                     'position' => $index + 1,
                 ]);
+            }
+
+            if (User::query()->whereKey($project->lead_id)->where('role', UserRole::Member)->exists()) {
+                $project->memberships()->create(['user_id' => $project->lead_id, 'role' => ProjectRole::Admin]);
             }
 
             if ($project->template === ProjectTemplate::Scrum) {

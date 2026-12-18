@@ -79,3 +79,5 @@ export type Release = {
     status: 'planned' | 'in_progress' | 'released'
     issues: Pick<Issue, 'id' | 'key' | 'title' | 'type' | 'column_id'>[]
 }
+
+export type Can = { contribute: boolean; manage: boolean }

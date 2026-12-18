@@ -23,6 +23,10 @@ class ProjectBacklogController extends Controller
     {
         return Inertia::render('projects/backlog', [
             'project' => $project->only('id', 'name', 'key', 'template'),
+            'can' => [
+                'contribute' => $request->user()?->can('contribute', $project) ?? false,
+                'manage' => $request->user()?->can('manage', $project) ?? false,
+            ],
             'sprints' => $project->sprints()
                 ->whereNot('status', SprintStatus::Closed)
                 ->get()

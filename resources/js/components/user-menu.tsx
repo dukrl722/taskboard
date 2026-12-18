@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import UserAvatar from '@/components/user-avatar'
 import { logout } from '@/routes'
+import { index as administration } from '@/routes/admin/users'
 import { edit } from '@/routes/profile'
 import type { User } from '@/types'
 
@@ -35,6 +36,13 @@ export default function UserMenu({ user }: Readonly<{ user: User }>) {
                         <small className="text-xs text-muted-foreground">{user.email}</small>
                     </span>
                 </DropdownMenuLabel>
+                {user.role === 'admin' && (
+                    <DropdownMenuItem asChild className={itemClass}>
+                        <Link href={administration()} data-test="administration-link">
+                            Administration
+                        </Link>
+                    </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild className={itemClass}>
                     <Link href={edit()} prefetch>
                         Settings

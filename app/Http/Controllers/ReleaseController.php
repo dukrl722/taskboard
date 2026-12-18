@@ -38,6 +38,10 @@ class ReleaseController extends Controller
 
         return Inertia::render('projects/releases', [
             'project' => $project->only('id', 'name', 'key', 'template'),
+            'can' => [
+                'contribute' => $request->user()?->can('contribute', $project) ?? false,
+                'manage' => $request->user()?->can('manage', $project) ?? false,
+            ],
             'releases' => ReleaseResource::collection($releases)->resolve(),
             'columns' => $project->columns()->get()->map(fn(Column $column): array => [
                 'id' => $column->id,

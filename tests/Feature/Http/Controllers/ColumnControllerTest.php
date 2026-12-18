@@ -13,7 +13,7 @@ use function Pest\Laravel\actingAs;
 it('adds a column to the board', function (): void {
     $project = Project::factory()->create();
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->post(route('projects.columns.store', $project), [
             'name' => 'Design',
             'wip_limit' => 3,
@@ -29,7 +29,7 @@ it('adds a column to the board', function (): void {
 it('edits a column', function (): void {
     $column = Column::factory()->create();
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->put(route('projects.columns.update', [$column->project, $column]), [
             'name' => 'Ready',
             'wip_limit' => 0,
@@ -47,7 +47,7 @@ it('refuses to delete a column that still has issues', function (): void {
     Column::factory()->for($column->project)->create();
     Issue::factory()->for($column)->create();
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->delete(route('projects.columns.destroy', [$column->project, $column]))
         ->assertSessionHasErrors('column');
 
@@ -57,7 +57,7 @@ it('refuses to delete a column that still has issues', function (): void {
 it('does not reach a column through another project', function (): void {
     $column = Column::factory()->create();
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->delete(route('projects.columns.destroy', [Project::factory()->create(), $column]))
         ->assertNotFound();
 });

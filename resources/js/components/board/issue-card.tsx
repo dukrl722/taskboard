@@ -7,22 +7,32 @@ type Props = {
     issue: Issue
     assignee: Person | undefined
     dragging: boolean
+    draggable: boolean
     onDragStart: (event: React.DragEvent) => void
     onDragEnd: () => void
     onOpen: () => void
 }
 
-export default function IssueCard({ issue, assignee, dragging, onDragStart, onDragEnd, onOpen }: Readonly<Props>) {
+export default function IssueCard({
+    issue,
+    assignee,
+    dragging,
+    draggable,
+    onDragStart,
+    onDragEnd,
+    onOpen,
+}: Readonly<Props>) {
     return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
         <div
-            draggable
+            draggable={draggable}
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
             data-issue={issue.id}
             data-test={`issue-${issue.key}`}
             className={cn(
-                'relative block w-full cursor-grab rounded-md bg-card px-2.5 pt-2.5 pb-2 text-left shadow-[0_1px_0_var(--border),0_0_0_1px_var(--border)] hover:shadow-[0_0_0_1px_var(--link)]',
+                'relative block w-full rounded-md bg-card px-2.5 pt-2.5 pb-2 text-left shadow-[0_1px_0_var(--border),0_0_0_1px_var(--border)] hover:shadow-[0_0_0_1px_var(--link)]',
+                draggable && 'cursor-grab',
                 dragging && 'opacity-40',
             )}
         >

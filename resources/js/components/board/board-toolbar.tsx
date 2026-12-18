@@ -1,7 +1,8 @@
+import ViewOnlyBadge from '@/components/access/view-only-badge'
 import FilterControls, { toolbarIcon as icon } from '@/components/board/filter-controls'
 import Menu, { buttonClass, menuHeadingClass, menuItemClass } from '@/components/board/menu'
 import SprintMenu from '@/components/board/sprint-menu'
-import type { Column, Filters, Issue, Person, Sprint } from '@/components/board/types'
+import type { Can, Column, Filters, Issue, Person, Sprint } from '@/components/board/types'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
     kanban: boolean
     columns: Column[]
     issues: Issue[]
+    can: Can
     onFiltersChange: (filters: Filters) => void
     onCreate: () => void
     onEditColumn: (column: Column | null) => void
@@ -26,6 +28,7 @@ export default function BoardToolbar({
     kanban,
     columns,
     issues,
+    can,
     onFiltersChange,
     onCreate,
     onEditColumn,
@@ -82,17 +85,21 @@ export default function BoardToolbar({
 
             <span className="flex-1" />
 
-            <button
-                type="button"
-                onClick={onCreate}
-                className={cn(
-                    buttonClass,
-                    'border-primary bg-primary text-white hover:bg-primary hover:brightness-110',
-                )}
-                data-test="create-issue"
-            >
-                Create
-            </button>
+            {can.contribute ? (
+                <button
+                    type="button"
+                    onClick={onCreate}
+                    className={cn(
+                        buttonClass,
+                        'border-primary bg-primary text-white hover:bg-primary hover:brightness-110',
+                    )}
+                    data-test="create-issue"
+                >
+                    Create
+                </button>
+            ) : (
+                <ViewOnlyBadge />
+            )}
 
             <SprintMenu sprint={sprint} projectId={projectId} kanban={kanban} columns={columns} issues={issues} />
 
@@ -124,66 +131,68 @@ export default function BoardToolbar({
                 ))}
             </Menu>
 
-            <Menu
-                label="Configure columns"
-                iconOnly
-                align="right"
-                wide
-                test="columns-menu"
-                trigger={
-                    <svg viewBox="0 0 16 16" className={icon} aria-hidden="true">
-                        <path d="M2 4h7M12 4h2M2 12h2M7 12h7" />
-                        <circle cx="10.5" cy="4" r="1.5" />
-                        <circle cx="5.5" cy="12" r="1.5" />
-                    </svg>
-                }
-            >
-                {(close) => (
-                    <>
-                        <p className={menuHeadingClass}>Columns · drag headers or use the arrows to reorder</p>
-                        {columns.map((column, index) => (
-                            <div key={column.id} className="flex items-center gap-0.5">
-                                <button
-                                    type="button"
-                                    className={cn(menuItemClass, 'flex-1')}
-                                    onClick={() => {
-                                        close()
-                                        onEditColumn(column)
-                                    }}
-                                >
-                                    {column.name}
-                                    <kbd className="ml-auto font-sans text-xs text-muted-foreground">
-                                        {column.wip_limit > 0 ? `WIP ${column.wip_limit}` : ''}
-                                    </kbd>
-                                </button>
-                                {([-1, 1] as const).map((offset) => (
+            {can.manage && (
+                <Menu
+                    label="Configure columns"
+                    iconOnly
+                    align="right"
+                    wide
+                    test="columns-menu"
+                    trigger={
+                        <svg viewBox="0 0 16 16" className={icon} aria-hidden="true">
+                            <path d="M2 4h7M12 4h2M2 12h2M7 12h7" />
+                            <circle cx="10.5" cy="4" r="1.5" />
+                            <circle cx="5.5" cy="12" r="1.5" />
+                        </svg>
+                    }
+                >
+                    {(close) => (
+                        <>
+                            <p className={menuHeadingClass}>Columns · drag headers or use the arrows to reorder</p>
+                            {columns.map((column, index) => (
+                                <div key={column.id} className="flex items-center gap-0.5">
                                     <button
-                                        key={offset}
                                         type="button"
-                                        disabled={offset === -1 ? index === 0 : index === columns.length - 1}
-                                        onClick={() => onMoveColumn(column, offset)}
-                                        aria-label={`Move ${column.name} ${offset === -1 ? 'left' : 'right'}`}
-                                        className="size-8 shrink-0 rounded-md text-[15px] text-muted-foreground hover:enabled:bg-column hover:enabled:text-foreground disabled:cursor-default disabled:opacity-30"
+                                        className={cn(menuItemClass, 'flex-1')}
+                                        onClick={() => {
+                                            close()
+                                            onEditColumn(column)
+                                        }}
                                     >
-                                        {offset === -1 ? '←' : '→'}
+                                        {column.name}
+                                        <kbd className="ml-auto font-sans text-xs text-muted-foreground">
+                                            {column.wip_limit > 0 ? `WIP ${column.wip_limit}` : ''}
+                                        </kbd>
                                     </button>
-                                ))}
-                            </div>
-                        ))}
-                        <button
-                            type="button"
-                            className={menuItemClass}
-                            onClick={() => {
-                                close()
-                                onEditColumn(null)
-                            }}
-                            data-test="new-column"
-                        >
-                            + New column
-                        </button>
-                    </>
-                )}
-            </Menu>
+                                    {([-1, 1] as const).map((offset) => (
+                                        <button
+                                            key={offset}
+                                            type="button"
+                                            disabled={offset === -1 ? index === 0 : index === columns.length - 1}
+                                            onClick={() => onMoveColumn(column, offset)}
+                                            aria-label={`Move ${column.name} ${offset === -1 ? 'left' : 'right'}`}
+                                            className="size-8 shrink-0 rounded-md text-[15px] text-muted-foreground hover:enabled:bg-column hover:enabled:text-foreground disabled:cursor-default disabled:opacity-30"
+                                        >
+                                            {offset === -1 ? '←' : '→'}
+                                        </button>
+                                    ))}
+                                </div>
+                            ))}
+                            <button
+                                type="button"
+                                className={menuItemClass}
+                                onClick={() => {
+                                    close()
+                                    onEditColumn(null)
+                                }}
+                                data-test="new-column"
+                            >
+                                + New column
+                            </button>
+                        </>
+                    )}
+                </Menu>
+            )}
         </div>
     )
 }

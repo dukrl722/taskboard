@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 import { useState } from 'react'
 
 import ProjectStarController from '@/actions/App/Http/Controllers/ProjectStarController'
+import ViewOnlyBadge from '@/components/access/view-only-badge'
 import ProjectIcon from '@/components/project-icon'
 import UserAvatar from '@/components/user-avatar'
 import { create, index } from '@/routes/projects'
@@ -16,6 +17,7 @@ type Project = {
     color: string
     lead: { id: number; name: string } | null
     starred: boolean
+    role: 'viewer' | 'member' | 'admin'
     open: number
     sprint: { name: string; points: number; done: number } | null
 }
@@ -23,7 +25,7 @@ type Project = {
 const columns =
     'grid grid-cols-[36px_minmax(180px,2fr)_70px_minmax(130px,1fr)_minmax(120px,1fr)_minmax(130px,1fr)_70px] items-center gap-3 px-3.5 max-[760px]:grid-cols-[36px_minmax(0,1fr)_60px]'
 
-export default function Projects({ projects }: Readonly<{ projects: Project[] }>) {
+export default function Projects({ projects, canCreate }: Readonly<{ projects: Project[]; canCreate: boolean }>) {
     const [query, setQuery] = useState('')
     const term = query.trim().toLowerCase()
     const visible = projects.filter((project) =>
@@ -37,13 +39,15 @@ export default function Projects({ projects }: Readonly<{ projects: Project[] }>
             <div className="mt-1 mb-3.5 flex flex-wrap items-center gap-3">
                 <h1 className="text-[28px]/[1.1] font-semibold">Projects</h1>
                 <span className="flex-1" />
-                <Link
-                    href={create()}
-                    className="inline-flex h-9.5 items-center rounded-md border border-primary bg-primary px-3 text-[15px] font-medium text-white hover:brightness-110"
-                    data-test="create-project"
-                >
-                    Create project
-                </Link>
+                {canCreate && (
+                    <Link
+                        href={create()}
+                        className="inline-flex h-9.5 items-center rounded-md border border-primary bg-primary px-3 text-[15px] font-medium text-white hover:brightness-110"
+                        data-test="create-project"
+                    >
+                        Create project
+                    </Link>
+                )}
             </div>
 
             <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -119,13 +123,16 @@ export default function Projects({ projects }: Readonly<{ projects: Project[] }>
                                 <td className="flex min-w-0 items-center gap-2.5">
                                     <ProjectIcon projectKey={project.key} color={project.color} />
                                     <span className="min-w-0">
-                                        <Link
-                                            href={show(project.id)}
-                                            className="block truncate font-semibold after:absolute after:inset-0"
-                                            data-test={`open-${project.key}`}
-                                        >
-                                            {project.name}
-                                        </Link>
+                                        <span className="flex min-w-0 items-center gap-2">
+                                            <Link
+                                                href={show(project.id)}
+                                                className="truncate font-semibold after:absolute after:inset-0"
+                                                data-test={`open-${project.key}`}
+                                            >
+                                                {project.name}
+                                            </Link>
+                                            {project.role === 'viewer' && <ViewOnlyBadge className="shrink-0" />}
+                                        </span>
                                         <small className="block truncate text-xs text-muted-foreground">
                                             {project.description}
                                         </small>
@@ -176,7 +183,11 @@ export default function Projects({ projects }: Readonly<{ projects: Project[] }>
 
                 {visible.length === 0 && (
                     <p className="p-7 text-center text-muted-foreground">
-                        {projects.length === 0 ? 'No projects yet' : 'No projects match your search'}
+                        {projects.length === 0
+                            ? canCreate
+                                ? 'No projects yet'
+                                : 'You don’t have access to any projects yet. Ask an administrator to add you.'
+                            : 'No projects match your search'}
                     </p>
                 )}
             </div>

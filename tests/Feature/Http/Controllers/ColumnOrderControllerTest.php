@@ -13,7 +13,7 @@ it('saves the new column order', function (): void {
     $first = Column::factory()->for($project)->create(['position' => 1]);
     $second = Column::factory()->for($project)->create(['position' => 2]);
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->put(route('projects.column-order.update', $project), ['columns' => [$second->id, $first->id]])
         ->assertSessionHasNoErrors();
 
@@ -24,7 +24,7 @@ it('rejects an order that does not list exactly the board columns', function ():
     $project = Project::factory()->create();
     $column = Column::factory()->for($project)->create();
 
-    actingAs(User::factory()->create())
+    actingAs(User::factory()->admin()->create())
         ->put(route('projects.column-order.update', $project), ['columns' => [$column->id, Column::factory()->create()->id]])
         ->assertSessionHasErrors('columns');
 });

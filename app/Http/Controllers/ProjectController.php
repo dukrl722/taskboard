@@ -8,9 +8,11 @@ use App\Actions\CreateProject;
 use App\Enums\ColumnCategory;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
+use App\Enums\ProjectRole;
 use App\Enums\ProjectTemplate;
 use App\Http\Requests\StoreProjectRequest;
 use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\Sprint;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,16 +26,22 @@ class ProjectController extends Controller
 {
     public function index(Request $request): Response
     {
+        /** @var User $user */
         $user = $request->user();
 
         $projects = Project::query()
+            ->visibleTo($user)
+            ->addSelect(['member_role' => ProjectMember::query()
+                ->select('role')
+                ->whereColumn('project_id', 'projects.id')
+                ->where('user_id', $user->id)])
             ->with([
                 'lead:id,name',
                 'activeSprint' => fn(HasOne $query): HasOne => $query
                     ->withSum('issues as points', 'points')
                     ->withSum(['issues as done_points' => fn(Builder $query): Builder => $query->whereRelation('column', 'category', ColumnCategory::Done)], 'points'),
             ])
-            ->withExists(['starredBy as starred' => fn(Builder $query): Builder => $query->whereKey($user?->id)])
+            ->withExists(['starredBy as starred' => fn(Builder $query): Builder => $query->whereKey($user->id)])
             ->withCount(['issues as open' => fn(Builder $query): Builder => $query->whereRelation('column', 'category', '!=', ColumnCategory::Done)])
             ->orderByDesc('starred')
             ->orderBy('id')
@@ -46,6 +54,9 @@ class ProjectController extends Controller
                 'color' => $project->color,
                 'lead' => $project->lead?->only('id', 'name'),
                 'starred' => (bool) $project->getAttribute('starred'),
+                'role' => $user->isAdmin()
+                    ? ProjectRole::Admin
+                    : (ProjectRole::tryFrom((string) $project->getAttribute('member_role')) ?? $project->access->defaultRole()),
                 'open' => (int) $project->getAttribute('open'),
                 'sprint' => $project->activeSprint instanceof Sprint ? [
                     'name' => $project->activeSprint->name,
@@ -54,7 +65,10 @@ class ProjectController extends Controller
                 ] : null,
             ]);
 
-        return Inertia::render('projects/index', ['projects' => $projects]);
+        return Inertia::render('projects/index', [
+            'projects' => $projects,
+            'canCreate' => $user->can('create', Project::class),
+        ]);
     }
 
     public function create(Request $request): Response

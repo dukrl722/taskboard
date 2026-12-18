@@ -6,10 +6,13 @@ namespace App\Models;
 
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
+use App\Enums\ProjectRole;
 use App\Enums\ProjectTemplate;
 use App\Enums\SprintStatus;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -84,6 +87,38 @@ class Project extends Model
     public function issues(): HasMany
     {
         return $this->hasMany(Issue::class)->chaperone();
+    }
+
+    /**
+     * @return HasMany<ProjectMember, $this>
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(ProjectMember::class);
+    }
+
+    public function roleFor(User $user): ?ProjectRole
+    {
+        if ($user->isAdmin()) {
+            return ProjectRole::Admin;
+        }
+
+        return $this->memberships()->where('user_id', $user->id)->first()->role ?? $this->access->defaultRole();
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user): void
+    {
+        if ($user->isAdmin()) {
+            return;
+        }
+
+        $query->where(fn(Builder $query): Builder => $query
+            ->where('access', '!=', ProjectAccess::Private)
+            ->orWhereHas('memberships', fn(Builder $query): Builder => $query->where('user_id', $user->id)));
     }
 
     /**

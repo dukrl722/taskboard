@@ -10,7 +10,7 @@ import StatusSelect from '@/components/backlog/status-select'
 import { ago } from '@/components/board/dates'
 import { issueTypes, labelColor, PriorityIcon, priorityOptions, TypeIcon } from '@/components/board/icons'
 import Menu, { buttonClass, menuItemClass } from '@/components/board/menu'
-import type { Column, IssueDetail, IssueType, Person, Sprint } from '@/components/board/types'
+import type { Can, Column, IssueDetail, IssueType, Person, Sprint } from '@/components/board/types'
 import PersonAvatar from '@/components/person-avatar'
 import { cn } from '@/lib/utils'
 
@@ -35,6 +35,7 @@ type Props = {
     columns: Pick<Column, 'id' | 'name' | 'category'>[]
     people: Person[]
     sprints: Pick<Sprint, 'id' | 'name' | 'status'>[]
+    can: Can
     onClose: () => void
 }
 
@@ -148,6 +149,7 @@ function FixVersions({
                         type="button"
                         onClick={() => onChange(ids.filter((id) => id !== release.id))}
                         aria-label={`Remove fix version ${release.name}`}
+                        data-edit
                         className="size-5 rounded-[3px] text-[13px] text-muted-foreground hover:bg-column hover:text-foreground"
                     >
                         ×
@@ -159,6 +161,7 @@ function FixVersions({
                     value=""
                     onChange={(event) => onChange([...ids, Number(event.target.value)])}
                     aria-label="Add fix version"
+                    data-edit
                     className={cn(fieldSelect, 'w-auto flex-1 text-muted-foreground')}
                     data-test="issue-add-release"
                 >
@@ -176,7 +179,16 @@ function FixVersions({
     )
 }
 
-export default function IssueDialog({ project, issue, defaults, columns, people, sprints, onClose }: Readonly<Props>) {
+export default function IssueDialog({
+    project,
+    issue,
+    defaults,
+    columns,
+    people,
+    sprints,
+    can,
+    onClose,
+}: Readonly<Props>) {
     const dialog = useRef<HTMLDialogElement>(null)
     const titleField = useRef<HTMLTextAreaElement>(null)
     const closeButton = useRef<HTMLButtonElement>(null)
@@ -422,28 +434,30 @@ export default function IssueDialog({ project, issue, defaults, columns, people,
                                 <path d="M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8" />
                             </svg>
                         </button>
-                        <Menu
-                            label="More actions"
-                            iconOnly
-                            align="right"
-                            test="issue-more"
-                            trigger={
-                                <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-current">
-                                    <circle cx="3.5" cy="8" r="1" />
-                                    <circle cx="8" cy="8" r="1" />
-                                    <circle cx="12.5" cy="8" r="1" />
-                                </svg>
-                            }
-                        >
-                            <button
-                                type="button"
-                                onClick={remove}
-                                className={cn(menuItemClass, 'text-destructive')}
-                                data-test="issue-delete"
+                        {can.manage && (
+                            <Menu
+                                label="More actions"
+                                iconOnly
+                                align="right"
+                                test="issue-more"
+                                trigger={
+                                    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-current">
+                                        <circle cx="3.5" cy="8" r="1" />
+                                        <circle cx="8" cy="8" r="1" />
+                                        <circle cx="12.5" cy="8" r="1" />
+                                    </svg>
+                                }
                             >
-                                Delete item
-                            </button>
-                        </Menu>
+                                <button
+                                    type="button"
+                                    onClick={remove}
+                                    className={cn(menuItemClass, 'text-destructive')}
+                                    data-test="issue-delete"
+                                >
+                                    Delete item
+                                </button>
+                            </Menu>
+                        )}
                     </>
                 )}
                 <button
@@ -460,143 +474,154 @@ export default function IssueDialog({ project, issue, defaults, columns, people,
 
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(300px,400px)] gap-6 pr-3.5 pb-3 pl-5 max-[820px]:grid-cols-1 max-[820px]:overflow-auto max-[820px]:pr-5">
                 <div className="min-h-0 overflow-auto px-1.5 pt-1 pb-6 max-[820px]:overflow-visible">
-                    <textarea
-                        ref={titleField}
-                        rows={1}
-                        value={fields.title}
-                        onChange={(event) => setFields({ ...fields, title: event.target.value.replaceAll('\n', '') })}
-                        onFocus={() => setTyping('title')}
-                        onBlur={() => {
-                            setTyping(null)
-                            saveText('title')
-                        }}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                                event.preventDefault()
-
-                                if (isNew) {
-                                    create()
-                                } else {
-                                    event.currentTarget.blur()
-                                }
-                            }
-                        }}
-                        placeholder="What needs to be done?"
-                        aria-label="Summary"
-                        className="block [field-sizing:content] w-full resize-none rounded-md border border-transparent bg-transparent px-2 py-1.5 text-2xl/tight font-semibold text-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0"
-                        data-test="issue-title"
-                    />
-
-                    <Section
-                        title="Description"
-                        open={!collapsed.has('description')}
-                        onToggle={() => toggle('description')}
-                    >
+                    <fieldset disabled={!can.contribute} className="contents [&_[data-edit]:disabled]:hidden">
                         <textarea
-                            value={fields.description}
-                            onChange={(event) => setFields({ ...fields, description: event.target.value })}
-                            onFocus={() => setTyping('description')}
+                            ref={titleField}
+                            rows={1}
+                            value={fields.title}
+                            onChange={(event) =>
+                                setFields({ ...fields, title: event.target.value.replaceAll('\n', '') })
+                            }
+                            onFocus={() => setTyping('title')}
                             onBlur={() => {
                                 setTyping(null)
-                                saveText('description')
+                                saveText('title')
                             }}
-                            placeholder="Add a description…"
-                            aria-label="Description"
-                            className="block [field-sizing:content] min-h-37.5 w-full resize-y rounded-md border border-transparent bg-transparent px-2.5 py-2 text-[15px]/[1.55] text-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0"
-                            data-test="issue-description"
-                        />
-                    </Section>
-
-                    <Section
-                        title="Subtasks"
-                        open={!collapsed.has('subtasks')}
-                        onToggle={() => toggle('subtasks')}
-                        extra={
-                            subtasks.length > 0 && (
-                                <span className="rounded bg-border px-1.5 text-xs font-semibold text-foreground">
-                                    {done}/{subtasks.length} done
-                                </span>
-                            )
-                        }
-                    >
-                        {subtasks.length > 0 && (
-                            <>
-                                <div className="mb-2 h-1.5 overflow-hidden rounded-[3px] bg-border">
-                                    <i
-                                        className="block h-full bg-success"
-                                        style={{ width: `${(done / subtasks.length) * 100}%` }}
-                                    />
-                                </div>
-                                <ul className="mb-1 rounded-md border border-border">
-                                    {subtasks.map((item) => (
-                                        <li
-                                            key={item.id}
-                                            className="flex items-center gap-2.5 border-b border-border py-1 pr-1.5 pl-2.5 text-sm last:border-b-0"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                className="check"
-                                                checked={item.done}
-                                                onChange={(event) =>
-                                                    target
-                                                        ? router.put(
-                                                              SubtaskController.update({ ...target, subtask: item.id })
-                                                                  .url,
-                                                              { done: event.target.checked },
-                                                              options,
-                                                          )
-                                                        : setDraftSubtasks(
-                                                              draftSubtasks.map((draft) =>
-                                                                  draft.key === item.id
-                                                                      ? { ...draft, done: event.target.checked }
-                                                                      : draft,
-                                                              ),
-                                                          )
-                                                }
-                                                aria-label={`Mark “${item.title}” done`}
-                                            />
-                                            <span className={cn(item.done && 'text-muted-foreground line-through')}>
-                                                {item.title}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    target
-                                                        ? router.delete(
-                                                              SubtaskController.destroy({ ...target, subtask: item.id })
-                                                                  .url,
-                                                              options,
-                                                          )
-                                                        : setDraftSubtasks(
-                                                              draftSubtasks.filter((draft) => draft.key !== item.id),
-                                                          )
-                                                }
-                                                aria-label={`Remove subtask ${item.title}`}
-                                                className="ml-auto size-7.5 shrink-0 rounded text-base text-muted-foreground hover:bg-column hover:text-foreground"
-                                            >
-                                                ×
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </>
-                        )}
-                        <input
-                            value={subtask}
-                            onChange={(event) => setSubtask(event.target.value)}
                             onKeyDown={(event) => {
                                 if (event.key === 'Enter') {
                                     event.preventDefault()
-                                    addSubtask()
+
+                                    if (isNew) {
+                                        create()
+                                    } else {
+                                        event.currentTarget.blur()
+                                    }
                                 }
                             }}
-                            placeholder="+ Add subtask"
-                            aria-label="Add subtask"
-                            className={inlineInput}
-                            data-test="issue-add-subtask"
+                            placeholder="What needs to be done?"
+                            aria-label="Summary"
+                            className="block [field-sizing:content] w-full resize-none rounded-md border border-transparent bg-transparent px-2 py-1.5 text-2xl/tight font-semibold text-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0"
+                            data-test="issue-title"
                         />
-                    </Section>
 
+                        <Section
+                            title="Description"
+                            open={!collapsed.has('description')}
+                            onToggle={() => toggle('description')}
+                        >
+                            <textarea
+                                value={fields.description}
+                                onChange={(event) => setFields({ ...fields, description: event.target.value })}
+                                onFocus={() => setTyping('description')}
+                                onBlur={() => {
+                                    setTyping(null)
+                                    saveText('description')
+                                }}
+                                placeholder="Add a description…"
+                                aria-label="Description"
+                                className="block [field-sizing:content] min-h-37.5 w-full resize-y rounded-md border border-transparent bg-transparent px-2.5 py-2 text-[15px]/[1.55] text-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0"
+                                data-test="issue-description"
+                            />
+                        </Section>
+
+                        <Section
+                            title="Subtasks"
+                            open={!collapsed.has('subtasks')}
+                            onToggle={() => toggle('subtasks')}
+                            extra={
+                                subtasks.length > 0 && (
+                                    <span className="rounded bg-border px-1.5 text-xs font-semibold text-foreground">
+                                        {done}/{subtasks.length} done
+                                    </span>
+                                )
+                            }
+                        >
+                            {subtasks.length > 0 && (
+                                <>
+                                    <div className="mb-2 h-1.5 overflow-hidden rounded-[3px] bg-border">
+                                        <i
+                                            className="block h-full bg-success"
+                                            style={{ width: `${(done / subtasks.length) * 100}%` }}
+                                        />
+                                    </div>
+                                    <ul className="mb-1 rounded-md border border-border">
+                                        {subtasks.map((item) => (
+                                            <li
+                                                key={item.id}
+                                                className="flex items-center gap-2.5 border-b border-border py-1 pr-1.5 pl-2.5 text-sm last:border-b-0"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    className="check"
+                                                    checked={item.done}
+                                                    onChange={(event) =>
+                                                        target
+                                                            ? router.put(
+                                                                  SubtaskController.update({
+                                                                      ...target,
+                                                                      subtask: item.id,
+                                                                  }).url,
+                                                                  { done: event.target.checked },
+                                                                  options,
+                                                              )
+                                                            : setDraftSubtasks(
+                                                                  draftSubtasks.map((draft) =>
+                                                                      draft.key === item.id
+                                                                          ? { ...draft, done: event.target.checked }
+                                                                          : draft,
+                                                                  ),
+                                                              )
+                                                    }
+                                                    aria-label={`Mark “${item.title}” done`}
+                                                />
+                                                <span className={cn(item.done && 'text-muted-foreground line-through')}>
+                                                    {item.title}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        target
+                                                            ? router.delete(
+                                                                  SubtaskController.destroy({
+                                                                      ...target,
+                                                                      subtask: item.id,
+                                                                  }).url,
+                                                                  options,
+                                                              )
+                                                            : setDraftSubtasks(
+                                                                  draftSubtasks.filter(
+                                                                      (draft) => draft.key !== item.id,
+                                                                  ),
+                                                              )
+                                                    }
+                                                    aria-label={`Remove subtask ${item.title}`}
+                                                    data-edit
+                                                    className="ml-auto size-7.5 shrink-0 rounded text-base text-muted-foreground hover:bg-column hover:text-foreground"
+                                                >
+                                                    ×
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </>
+                            )}
+                            <input
+                                value={subtask}
+                                onChange={(event) => setSubtask(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter') {
+                                        event.preventDefault()
+                                        addSubtask()
+                                    }
+                                }}
+                                placeholder="+ Add subtask"
+                                aria-label="Add subtask"
+                                data-edit
+                                className={inlineInput}
+                                data-test="issue-add-subtask"
+                            />
+                        </Section>
+                    </fieldset>
                     {issue && (
                         <section className="mt-4.5">
                             <h3 className="m-0 py-1 text-base font-semibold">Activity</h3>
@@ -619,68 +644,73 @@ export default function IssueDialog({ project, issue, defaults, columns, people,
                                     </button>
                                 ))}
                             </div>
-                            <div className="flex items-start gap-2.5">
-                                <PersonAvatar person={me} className="size-7.5 border-0 text-xs" />
-                                <div className="flex-1 rounded-lg border border-border px-2.5 py-2 focus-within:border-link">
-                                    <textarea
-                                        ref={commentField}
-                                        rows={1}
-                                        value={comment}
-                                        onChange={(event) => setComment(event.target.value)}
-                                        onKeyDown={(event) => {
-                                            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                                                event.preventDefault()
-                                                addComment()
-                                            }
-                                        }}
-                                        placeholder="Add a comment…"
-                                        aria-label="Add a comment"
-                                        className="block [field-sizing:content] min-h-6 w-full resize-none border-0 bg-transparent text-sm text-foreground outline-0"
-                                        data-test="issue-comment"
-                                    />
-                                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                        {(
-                                            [
-                                                ['Status update…', 'Status update: '],
-                                                ['Thanks…', 'Thanks! '],
-                                                ['Agree…', 'Agree, '],
-                                            ] as const
-                                        ).map(([name, text]) => (
-                                            <button
-                                                key={name}
-                                                type="button"
-                                                onClick={() => {
-                                                    setComment(comment + text)
-                                                    commentField.current?.focus()
+                            {can.contribute && (
+                                <>
+                                    <div className="flex items-start gap-2.5">
+                                        <PersonAvatar person={me} className="size-7.5 border-0 text-xs" />
+                                        <div className="flex-1 rounded-lg border border-border px-2.5 py-2 focus-within:border-link">
+                                            <textarea
+                                                ref={commentField}
+                                                rows={1}
+                                                value={comment}
+                                                onChange={(event) => setComment(event.target.value)}
+                                                onKeyDown={(event) => {
+                                                    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                                                        event.preventDefault()
+                                                        addComment()
+                                                    }
                                                 }}
-                                                className="min-h-7 rounded border border-border px-2 py-0.5 text-[13px] text-foreground hover:bg-column"
-                                            >
-                                                {name}
-                                            </button>
-                                        ))}
-                                        <span className="flex-1" />
-                                        {comment.trim() !== '' && (
-                                            <button
-                                                type="button"
-                                                onClick={addComment}
-                                                className={cn(
-                                                    buttonClass,
-                                                    'h-8 border-primary bg-primary px-3 text-sm text-white hover:bg-primary hover:brightness-110',
+                                                placeholder="Add a comment…"
+                                                aria-label="Add a comment"
+                                                className="block [field-sizing:content] min-h-6 w-full resize-none border-0 bg-transparent text-sm text-foreground outline-0"
+                                                data-test="issue-comment"
+                                            />
+                                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                                {(
+                                                    [
+                                                        ['Status update…', 'Status update: '],
+                                                        ['Thanks…', 'Thanks! '],
+                                                        ['Agree…', 'Agree, '],
+                                                    ] as const
+                                                ).map(([name, text]) => (
+                                                    <button
+                                                        key={name}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setComment(comment + text)
+                                                            commentField.current?.focus()
+                                                        }}
+                                                        className="min-h-7 rounded border border-border px-2 py-0.5 text-[13px] text-foreground hover:bg-column"
+                                                    >
+                                                        {name}
+                                                    </button>
+                                                ))}
+                                                <span className="flex-1" />
+                                                {comment.trim() !== '' && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={addComment}
+                                                        className={cn(
+                                                            buttonClass,
+                                                            'h-8 border-primary bg-primary px-3 text-sm text-white hover:bg-primary hover:brightness-110',
+                                                        )}
+                                                        data-test="issue-comment-save"
+                                                    >
+                                                        Save
+                                                    </button>
                                                 )}
-                                                data-test="issue-comment-save"
-                                            >
-                                                Save
-                                            </button>
-                                        )}
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
-                            <p className="mt-1.5 ml-10 text-xs text-muted-foreground">
-                                Tip: press{' '}
-                                <kbd className="rounded-[3px] border border-border px-1 text-[11px]">Ctrl</kbd> +{' '}
-                                <kbd className="rounded-[3px] border border-border px-1 text-[11px]">Enter</kbd> to save
-                                a comment
-                            </p>
+                                    <p className="mt-1.5 ml-10 text-xs text-muted-foreground">
+                                        Tip: press{' '}
+                                        <kbd className="rounded-[3px] border border-border px-1 text-[11px]">Ctrl</kbd>{' '}
+                                        +{' '}
+                                        <kbd className="rounded-[3px] border border-border px-1 text-[11px]">Enter</kbd>{' '}
+                                        to save a comment
+                                    </p>
+                                </>
+                            )}
                             <ul className="mt-4 grid gap-3.5" data-test="issue-activity">
                                 {feed.length === 0 && (
                                     <li className="text-sm text-muted-foreground">
@@ -708,7 +738,7 @@ export default function IssueDialog({ project, issue, defaults, columns, people,
                                                     {entry.item.created_at && ` · ${ago(entry.item.created_at)}`}
                                                 </div>
                                                 <p className="my-0.5 whitespace-pre-wrap">{entry.item.body}</p>
-                                                {entry.item.can_delete && (
+                                                {entry.item.can_delete && can.contribute && (
                                                     <button
                                                         type="button"
                                                         onClick={() =>
@@ -760,242 +790,252 @@ export default function IssueDialog({ project, issue, defaults, columns, people,
                 </div>
 
                 <div className="min-h-0 overflow-auto px-1.5 pt-1 pb-6 max-[820px]:overflow-visible">
-                    <div className="mt-0.5 mb-3.5 flex gap-2">
-                        <StatusSelect
-                            large
-                            label="Status"
-                            value={fields.column_id}
-                            columns={columns}
-                            onChange={(column) => save('column_id', column)}
-                        />
-                    </div>
-                    <section className="rounded-lg border border-border px-3.5 pt-2 pb-3">
-                        <button
-                            type="button"
-                            aria-expanded={!collapsed.has('details')}
-                            onClick={() => toggle('details')}
-                            className="group flex min-h-8 items-center gap-1.5 py-1 text-base font-semibold text-foreground"
-                        >
-                            <Chevron />
-                            Details
-                        </button>
-                        {!collapsed.has('details') && (
-                            <dl className="m-0 grid grid-cols-[minmax(100px,40%)_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 pt-1.5 [&_dd]:m-0 [&_dd]:flex [&_dd]:min-h-9 [&_dd]:flex-wrap [&_dd]:items-center [&_dd]:gap-1 [&_dt]:py-2 [&_dt]:text-sm [&_dt]:font-semibold [&_dt]:text-muted-foreground">
-                                <dt>Assignee</dt>
-                                <dd>
-                                    <span className="flex w-full items-center gap-1.5">
-                                        <PersonAvatar
-                                            person={person(fields.assignee_id)}
-                                            className="size-6 border-0 text-[10px]"
-                                        />
-                                        <select
-                                            value={fields.assignee_id ?? ''}
-                                            onChange={(event) =>
-                                                save(
-                                                    'assignee_id',
-                                                    event.target.value ? Number(event.target.value) : null,
-                                                )
-                                            }
-                                            aria-label="Assignee"
-                                            className={fieldSelect}
-                                        >
-                                            <option value="">Unassigned</option>
-                                            {people.map((candidate) => (
-                                                <option key={candidate.id} value={candidate.id}>
-                                                    {candidate.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </span>
-                                </dd>
-
-                                <dt>Labels</dt>
-                                <dd>
-                                    {fields.labels.map((item) => (
-                                        <span
-                                            key={item}
-                                            className="inline-flex min-h-6 items-center gap-0.5 rounded border py-0 pr-0.5 pl-1.5 text-xs"
-                                            style={{
-                                                borderColor: `color-mix(in srgb, ${labelColor(item)} 60%, var(--border))`,
-                                            }}
-                                        >
-                                            {item}
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    save(
-                                                        'labels',
-                                                        fields.labels.filter((existing) => existing !== item),
-                                                    )
-                                                }
-                                                aria-label={`Remove label ${item}`}
-                                                className="size-5 rounded-[3px] text-[13px] text-muted-foreground hover:bg-column hover:text-foreground"
-                                            >
-                                                ×
-                                            </button>
-                                        </span>
-                                    ))}
-                                    <input
-                                        value={label}
-                                        onChange={(event) => setLabel(event.target.value)}
-                                        onKeyDown={(event) => {
-                                            if (event.key === 'Enter' || event.key === ',') {
-                                                event.preventDefault()
-                                                addLabel()
-                                            }
-                                        }}
-                                        onBlur={addLabel}
-                                        placeholder={fields.labels.length > 0 ? '+ Add' : 'Add labels'}
-                                        aria-label="Add label"
-                                        className={cn(inlineInput, 'h-7.5 w-auto min-w-20 flex-1')}
-                                        data-test="issue-add-label"
-                                    />
-                                </dd>
-
-                                <dt>Sprint</dt>
-                                <dd>
-                                    <select
-                                        value={fields.sprint_id ?? ''}
-                                        onChange={(event) =>
-                                            save('sprint_id', event.target.value ? Number(event.target.value) : null)
-                                        }
-                                        aria-label="Sprint"
-                                        className={cn(fieldSelect, 'text-link')}
-                                    >
-                                        {sprintOptions.map((sprint) => (
-                                            <option key={sprint.id} value={sprint.id}>
-                                                {sprint.name}
-                                                {sprint.status === 'active' ? ' (active)' : ''}
-                                            </option>
-                                        ))}
-                                        <option value="">Backlog</option>
-                                    </select>
-                                </dd>
-
-                                <dt>Story point estimate</dt>
-                                <dd>
-                                    <input
-                                        type="text"
-                                        inputMode="numeric"
-                                        maxLength={2}
-                                        value={fields.points}
-                                        onChange={(event) =>
-                                            setFields({ ...fields, points: event.target.value.replaceAll(/\D/g, '') })
-                                        }
-                                        onBlur={savePoints}
-                                        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-                                        placeholder="–"
-                                        aria-label="Story point estimate"
-                                        className="box-content [field-sizing:content] h-5 min-w-[1ch] rounded-[3px] border border-transparent bg-points px-1.5 text-center text-[13px] font-semibold text-foreground tabular-nums placeholder:text-foreground focus:border-link focus:outline-0"
-                                        data-test="issue-points"
-                                    />
-                                </dd>
-
-                                <dt>Priority</dt>
-                                <dd>
-                                    <span className="flex w-full items-center gap-1.5">
-                                        <PriorityIcon priority={fields.priority} />
-                                        <select
-                                            value={fields.priority}
-                                            onChange={(event) =>
-                                                save('priority', Number(event.target.value) as Fields['priority'])
-                                            }
-                                            aria-label="Priority"
-                                            data-test="issue-priority"
-                                            className={fieldSelect}
-                                        >
-                                            {priorityOptions.map((option) => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </span>
-                                </dd>
-
-                                <dt>Work type</dt>
-                                <dd>
-                                    <span className="flex w-full items-center gap-1.5">
-                                        <TypeIcon type={fields.type} />
-                                        <select
-                                            value={fields.type}
-                                            onChange={(event) => save('type', event.target.value as IssueType)}
-                                            aria-label="Work type"
-                                            className={fieldSelect}
-                                        >
-                                            {issueTypes.map((option) => (
-                                                <option key={option.value} value={option.value}>
-                                                    {option.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </span>
-                                </dd>
-
-                                <dt>Due date</dt>
-                                <dd>
-                                    <input
-                                        type="date"
-                                        value={fields.due_on}
-                                        onChange={(event) =>
-                                            save('due_on', event.target.value, event.target.value || null)
-                                        }
-                                        aria-label="Due date"
-                                        className={cn(fieldSelect, 'cursor-text [color-scheme:inherit]')}
-                                    />
-                                </dd>
-
-                                <dt>Fix versions</dt>
-                                <dd>
-                                    {issue && target ? (
-                                        <FixVersions
-                                            releases={issue.releases}
-                                            options={issue.release_options}
-                                            onChange={(ids) =>
-                                                router.put(
-                                                    IssueReleaseController.update(target).url,
-                                                    { releases: ids },
-                                                    options,
-                                                )
-                                            }
-                                        />
-                                    ) : (
-                                        <span className="text-sm text-muted-foreground">None</span>
-                                    )}
-                                </dd>
-
-                                <dt>Reporter</dt>
-                                <dd>
-                                    <span className="flex w-full items-center gap-1.5">
-                                        {fields.reporter_id !== null && (
+                    <fieldset disabled={!can.contribute} className="contents [&_[data-edit]:disabled]:hidden">
+                        <div className="mt-0.5 mb-3.5 flex gap-2">
+                            <StatusSelect
+                                large
+                                label="Status"
+                                value={fields.column_id}
+                                columns={columns}
+                                onChange={(column) => save('column_id', column)}
+                            />
+                        </div>
+                        <section className="rounded-lg border border-border px-3.5 pt-2 pb-3">
+                            <button
+                                type="button"
+                                aria-expanded={!collapsed.has('details')}
+                                onClick={() => toggle('details')}
+                                className="group flex min-h-8 items-center gap-1.5 py-1 text-base font-semibold text-foreground"
+                            >
+                                <Chevron />
+                                Details
+                            </button>
+                            {!collapsed.has('details') && (
+                                <dl className="m-0 grid grid-cols-[minmax(100px,40%)_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 pt-1.5 [&_dd]:m-0 [&_dd]:flex [&_dd]:min-h-9 [&_dd]:flex-wrap [&_dd]:items-center [&_dd]:gap-1 [&_dt]:py-2 [&_dt]:text-sm [&_dt]:font-semibold [&_dt]:text-muted-foreground">
+                                    <dt>Assignee</dt>
+                                    <dd>
+                                        <span className="flex w-full items-center gap-1.5">
                                             <PersonAvatar
-                                                person={person(fields.reporter_id)}
+                                                person={person(fields.assignee_id)}
                                                 className="size-6 border-0 text-[10px]"
                                             />
-                                        )}
+                                            <select
+                                                value={fields.assignee_id ?? ''}
+                                                onChange={(event) =>
+                                                    save(
+                                                        'assignee_id',
+                                                        event.target.value ? Number(event.target.value) : null,
+                                                    )
+                                                }
+                                                aria-label="Assignee"
+                                                className={fieldSelect}
+                                            >
+                                                <option value="">Unassigned</option>
+                                                {people.map((candidate) => (
+                                                    <option key={candidate.id} value={candidate.id}>
+                                                        {candidate.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </span>
+                                    </dd>
+
+                                    <dt>Labels</dt>
+                                    <dd>
+                                        {fields.labels.map((item) => (
+                                            <span
+                                                key={item}
+                                                className="inline-flex min-h-6 items-center gap-0.5 rounded border py-0 pr-0.5 pl-1.5 text-xs"
+                                                style={{
+                                                    borderColor: `color-mix(in srgb, ${labelColor(item)} 60%, var(--border))`,
+                                                }}
+                                            >
+                                                {item}
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        save(
+                                                            'labels',
+                                                            fields.labels.filter((existing) => existing !== item),
+                                                        )
+                                                    }
+                                                    aria-label={`Remove label ${item}`}
+                                                    data-edit
+                                                    className="size-5 rounded-[3px] text-[13px] text-muted-foreground hover:bg-column hover:text-foreground"
+                                                >
+                                                    ×
+                                                </button>
+                                            </span>
+                                        ))}
+                                        <input
+                                            value={label}
+                                            onChange={(event) => setLabel(event.target.value)}
+                                            onKeyDown={(event) => {
+                                                if (event.key === 'Enter' || event.key === ',') {
+                                                    event.preventDefault()
+                                                    addLabel()
+                                                }
+                                            }}
+                                            onBlur={addLabel}
+                                            placeholder={fields.labels.length > 0 ? '+ Add' : 'Add labels'}
+                                            aria-label="Add label"
+                                            data-edit
+                                            className={cn(inlineInput, 'h-7.5 w-auto min-w-20 flex-1')}
+                                            data-test="issue-add-label"
+                                        />
+                                    </dd>
+
+                                    <dt>Sprint</dt>
+                                    <dd>
                                         <select
-                                            value={fields.reporter_id ?? ''}
+                                            value={fields.sprint_id ?? ''}
                                             onChange={(event) =>
                                                 save(
-                                                    'reporter_id',
+                                                    'sprint_id',
                                                     event.target.value ? Number(event.target.value) : null,
                                                 )
                                             }
-                                            aria-label="Reporter"
-                                            className={fieldSelect}
+                                            aria-label="Sprint"
+                                            className={cn(fieldSelect, 'text-link')}
                                         >
-                                            <option value="">None</option>
-                                            {people.map((candidate) => (
-                                                <option key={candidate.id} value={candidate.id}>
-                                                    {candidate.name}
+                                            {sprintOptions.map((sprint) => (
+                                                <option key={sprint.id} value={sprint.id}>
+                                                    {sprint.name}
+                                                    {sprint.status === 'active' ? ' (active)' : ''}
                                                 </option>
                                             ))}
+                                            <option value="">Backlog</option>
                                         </select>
-                                    </span>
-                                </dd>
-                            </dl>
-                        )}
-                    </section>
+                                    </dd>
+
+                                    <dt>Story point estimate</dt>
+                                    <dd>
+                                        <input
+                                            type="text"
+                                            inputMode="numeric"
+                                            maxLength={2}
+                                            value={fields.points}
+                                            onChange={(event) =>
+                                                setFields({
+                                                    ...fields,
+                                                    points: event.target.value.replaceAll(/\D/g, ''),
+                                                })
+                                            }
+                                            onBlur={savePoints}
+                                            onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+                                            placeholder="–"
+                                            aria-label="Story point estimate"
+                                            className="box-content [field-sizing:content] h-5 min-w-[1ch] rounded-[3px] border border-transparent bg-points px-1.5 text-center text-[13px] font-semibold text-foreground tabular-nums placeholder:text-foreground focus:border-link focus:outline-0"
+                                            data-test="issue-points"
+                                        />
+                                    </dd>
+
+                                    <dt>Priority</dt>
+                                    <dd>
+                                        <span className="flex w-full items-center gap-1.5">
+                                            <PriorityIcon priority={fields.priority} />
+                                            <select
+                                                value={fields.priority}
+                                                onChange={(event) =>
+                                                    save('priority', Number(event.target.value) as Fields['priority'])
+                                                }
+                                                aria-label="Priority"
+                                                data-test="issue-priority"
+                                                className={fieldSelect}
+                                            >
+                                                {priorityOptions.map((option) => (
+                                                    <option key={option.value} value={option.value}>
+                                                        {option.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </span>
+                                    </dd>
+
+                                    <dt>Work type</dt>
+                                    <dd>
+                                        <span className="flex w-full items-center gap-1.5">
+                                            <TypeIcon type={fields.type} />
+                                            <select
+                                                value={fields.type}
+                                                onChange={(event) => save('type', event.target.value as IssueType)}
+                                                aria-label="Work type"
+                                                className={fieldSelect}
+                                            >
+                                                {issueTypes.map((option) => (
+                                                    <option key={option.value} value={option.value}>
+                                                        {option.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </span>
+                                    </dd>
+
+                                    <dt>Due date</dt>
+                                    <dd>
+                                        <input
+                                            type="date"
+                                            value={fields.due_on}
+                                            onChange={(event) =>
+                                                save('due_on', event.target.value, event.target.value || null)
+                                            }
+                                            aria-label="Due date"
+                                            className={cn(fieldSelect, 'cursor-text [color-scheme:inherit]')}
+                                        />
+                                    </dd>
+
+                                    <dt>Fix versions</dt>
+                                    <dd>
+                                        {issue && target ? (
+                                            <FixVersions
+                                                releases={issue.releases}
+                                                options={issue.release_options}
+                                                onChange={(ids) =>
+                                                    router.put(
+                                                        IssueReleaseController.update(target).url,
+                                                        { releases: ids },
+                                                        options,
+                                                    )
+                                                }
+                                            />
+                                        ) : (
+                                            <span className="text-sm text-muted-foreground">None</span>
+                                        )}
+                                    </dd>
+
+                                    <dt>Reporter</dt>
+                                    <dd>
+                                        <span className="flex w-full items-center gap-1.5">
+                                            {fields.reporter_id !== null && (
+                                                <PersonAvatar
+                                                    person={person(fields.reporter_id)}
+                                                    className="size-6 border-0 text-[10px]"
+                                                />
+                                            )}
+                                            <select
+                                                value={fields.reporter_id ?? ''}
+                                                onChange={(event) =>
+                                                    save(
+                                                        'reporter_id',
+                                                        event.target.value ? Number(event.target.value) : null,
+                                                    )
+                                                }
+                                                aria-label="Reporter"
+                                                className={fieldSelect}
+                                            >
+                                                <option value="">None</option>
+                                                {people.map((candidate) => (
+                                                    <option key={candidate.id} value={candidate.id}>
+                                                        {candidate.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </span>
+                                    </dd>
+                                </dl>
+                            )}
+                        </section>
+                    </fieldset>
                     {issue && (
                         <p className="mx-1 my-3 text-[13px] text-muted-foreground">
                             {issue.created_at && <>Created {ago(issue.created_at)}</>}

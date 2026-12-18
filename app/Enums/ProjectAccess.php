@@ -19,6 +19,15 @@ enum ProjectAccess: string
         };
     }
 
+    public function defaultRole(): ?ProjectRole
+    {
+        return match ($this) {
+            self::Open => ProjectRole::Member,
+            self::Limited => ProjectRole::Viewer,
+            self::Private => null,
+        };
+    }
+
     public function description(): string
     {
         return match ($this) {

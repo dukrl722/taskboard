@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 
 import { plural, shortDate } from '@/components/board/dates'
 import { buttonClass } from '@/components/board/menu'
-import type { Sprint } from '@/components/board/types'
+import type { Can, Sprint } from '@/components/board/types'
 import { cn } from '@/lib/utils'
 
 type Props = {
     sprint: Sprint | null
+    can: Can
     total: number
     sums: [number, number, number]
     selectedCount: number
@@ -29,6 +30,7 @@ const actions = { active: 'Complete sprint', future: 'Start sprint', closed: '' 
 
 export default function BacklogSection({
     sprint,
+    can,
     total,
     sums,
     selectedCount,
@@ -75,15 +77,17 @@ export default function BacklogSection({
             data-test={`section-${sprint?.id ?? 'backlog'}`}
         >
             <div className="flex flex-wrap items-center gap-2 py-2 pr-2.5 pl-3.25 font-semibold">
-                <input
-                    ref={selectAll}
-                    type="checkbox"
-                    className="check"
-                    checked={all}
-                    disabled={visibleCount === 0}
-                    onChange={onSelectAll}
-                    aria-label={`Select all items in ${name}`}
-                />
+                {can.contribute && (
+                    <input
+                        ref={selectAll}
+                        type="checkbox"
+                        className="check"
+                        checked={all}
+                        disabled={visibleCount === 0}
+                        onChange={onSelectAll}
+                        aria-label={`Select all items in ${name}`}
+                    />
+                )}
                 <button
                     type="button"
                     onClick={onToggle}
@@ -126,14 +130,16 @@ export default function BacklogSection({
                         </i>
                     ))}
                 </span>
-                <button
-                    type="button"
-                    onClick={onAction}
-                    className={cn(buttonClass, 'h-8 px-2.5 text-sm')}
-                    data-test={`section-action-${sprint?.id ?? 'backlog'}`}
-                >
-                    {sprint ? actions[sprint.status ?? 'future'] : 'Create sprint'}
-                </button>
+                {can.manage && (
+                    <button
+                        type="button"
+                        onClick={onAction}
+                        className={cn(buttonClass, 'h-8 px-2.5 text-sm')}
+                        data-test={`section-action-${sprint?.id ?? 'backlog'}`}
+                    >
+                        {sprint ? actions[sprint.status ?? 'future'] : 'Create sprint'}
+                    </button>
+                )}
             </div>
 
             {!collapsed && (
@@ -144,7 +150,7 @@ export default function BacklogSection({
                     <div className="overflow-hidden rounded-md border border-border">
                         {children ?? <div className="p-4 text-center text-sm text-muted-foreground">{emptyText}</div>}
                     </div>
-                    {creating ? (
+                    {!can.contribute ? null : creating ? (
                         <input
                             ref={field}
                             value={title}

@@ -9,8 +9,10 @@ use App\Enums\IssuePriority;
 use App\Enums\IssueType;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
+use App\Enums\ProjectRole;
 use App\Enums\ProjectTemplate;
 use App\Enums\SprintStatus;
+use App\Enums\UserRole;
 use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
@@ -108,6 +110,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+        $user->update(['role' => UserRole::Admin]);
 
         $people = [
             'ana' => User::factory()->create(['name' => 'Ana Ribeiro', 'email' => 'ana@example.com']),
@@ -117,23 +120,27 @@ class DatabaseSeeder extends Seeder
         ];
 
         $projects = [
-            ['MH Portal', 'MH', '#3566c8', 'Customer portal for orders, billing and support', 'ana', true],
-            ['Mobile App', 'APP', '#0b7fb3', 'iOS and Android app for field teams', 'bru', true],
-            ['Billing Service', 'BIL', '#2f7d46', 'Invoices, payments and tax rules', 'car', false],
-            ['Marketing Site', 'WEB', '#c23d68', 'Public website and landing pages', 'dan', false],
+            ['MH Portal', 'MH', '#3566c8', 'Customer portal for orders, billing and support', 'ana', true, ProjectAccess::Private, ['bru' => ProjectRole::Member, 'car' => ProjectRole::Member, 'dan' => ProjectRole::Viewer]],
+            ['Mobile App', 'APP', '#0b7fb3', 'iOS and Android app for field teams', 'bru', true, ProjectAccess::Limited, ['dan' => ProjectRole::Member]],
+            ['Billing Service', 'BIL', '#2f7d46', 'Invoices, payments and tax rules', 'car', false, ProjectAccess::Private, ['dan' => ProjectRole::Member]],
+            ['Marketing Site', 'WEB', '#c23d68', 'Public website and landing pages', 'dan', false, ProjectAccess::Open, []],
         ];
 
-        foreach ($projects as [$name, $key, $color, $description, $lead, $starred]) {
+        foreach ($projects as [$name, $key, $color, $description, $lead, $starred, $access, $members]) {
             $project = resolve(CreateProject::class)->handle([
                 'name' => $name,
                 'key' => $key,
                 'description' => $description,
                 'management' => ProjectManagement::Team,
-                'access' => ProjectAccess::Open,
+                'access' => $access,
                 'template' => ProjectTemplate::Scrum,
                 'lead_id' => $people[$lead]->id,
             ]);
             $project->update(['color' => $color]);
+
+            foreach ($members as $person => $role) {
+                $project->memberships()->create(['user_id' => $people[$person]->id, 'role' => $role]);
+            }
 
             if ($starred) {
                 $project->starredBy()->attach($user);

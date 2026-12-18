@@ -7,7 +7,6 @@ import FieldInput from '@/components/field-input'
 import PasswordInput from '@/components/password-input'
 import SubmitButton from '@/components/submit-button'
 import TextLink from '@/components/text-link'
-import { register } from '@/routes'
 import { store } from '@/routes/login'
 import { request } from '@/routes/password'
 
@@ -67,9 +66,6 @@ export default function Login({ status, canResetPassword }: Readonly<Props>) {
                                     Can't log in?
                                 </TextLink>
                             )}
-                            <TextLink key="register" href={register()}>
-                                Create an account
-                            </TextLink>
                         </AuthLinks>
                     </>
                 )}

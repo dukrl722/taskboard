@@ -10,7 +10,17 @@ import ColumnDialog from '@/components/board/column-dialog'
 import IssueCard from '@/components/board/issue-card'
 import ProjectTabs from '@/components/board/project-tabs'
 import QuickAdd from '@/components/board/quick-add'
-import type { Column, Filters, Issue, IssueDetail, IssueType, Lane, Person, Sprint } from '@/components/board/types'
+import type {
+    Can,
+    Column,
+    Filters,
+    Issue,
+    IssueDetail,
+    IssueType,
+    Lane,
+    Person,
+    Sprint,
+} from '@/components/board/types'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import PersonAvatar from '@/components/person-avatar'
@@ -21,6 +31,7 @@ import { show } from '@/routes/projects/board'
 
 type Props = {
     project: { id: number; name: string; key: string; template: 'kanban' | 'scrum' }
+    can: Can
     sprint: Sprint | null
     columns: Column[]
     issues: Issue[]
@@ -200,7 +211,7 @@ export default function Board(props: Readonly<Props>) {
         <>
             <Head title={`${props.project.name} board`} />
 
-            <ProjectTabs projectId={props.project.id} current="Board" />
+            <ProjectTabs projectId={props.project.id} current="Board" canManage={props.can.manage} />
 
             <div className="mt-3 pb-1.5">
                 <BoardToolbar
@@ -211,6 +222,7 @@ export default function Board(props: Readonly<Props>) {
                     kanban={props.project.template === 'kanban'}
                     columns={columns}
                     issues={issues}
+                    can={props.can}
                     onFiltersChange={setFilters}
                     onCreate={detail.create}
                     onEditColumn={setEditing}
@@ -233,8 +245,8 @@ export default function Board(props: Readonly<Props>) {
                             // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
                             <div
                                 key={column.id}
-                                draggable
-                                title="Drag to reorder"
+                                draggable={props.can.manage}
+                                title={props.can.manage ? 'Drag to reorder' : undefined}
                                 data-column-header={column.id}
                                 onDragStart={(event) => {
                                     event.dataTransfer.effectAllowed = 'move'
@@ -255,7 +267,8 @@ export default function Board(props: Readonly<Props>) {
                                     }
                                 }}
                                 className={cn(
-                                    'sticky -top-3.5 z-2 flex cursor-grab items-center gap-2 rounded-t-lg bg-column py-2.5 pr-2 pb-1.5 pl-3',
+                                    'sticky -top-3.5 z-2 flex items-center gap-2 rounded-t-lg bg-column py-2.5 pr-2 pb-1.5 pl-3',
+                                    props.can.manage && 'cursor-grab',
                                     dragColumn === column.id && 'opacity-50',
                                     over && 'shadow-[inset_0_3px_0_var(--destructive)]',
                                     marker && columnDropAt.right && 'shadow-[inset_-3px_0_0_var(--link)]',
@@ -276,14 +289,16 @@ export default function Board(props: Readonly<Props>) {
                                     {count}
                                     {column.wip_limit > 0 && `/${column.wip_limit}`}
                                 </span>
-                                <button
-                                    type="button"
-                                    onClick={() => setEditing(column)}
-                                    aria-label={`${column.name} column options`}
-                                    className="size-8 rounded-md text-lg/none text-muted-foreground hover:bg-border"
-                                >
-                                    ⋯
-                                </button>
+                                {props.can.manage && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setEditing(column)}
+                                        aria-label={`${column.name} column options`}
+                                        className="size-8 rounded-md text-lg/none text-muted-foreground hover:bg-border"
+                                    >
+                                        ⋯
+                                    </button>
+                                )}
                             </div>
                         )
                     })}
@@ -356,6 +371,7 @@ export default function Board(props: Readonly<Props>) {
                                                 issue={issue}
                                                 assignee={person(issue.assignee_id)}
                                                 dragging={dragIssue === issue.id}
+                                                draggable={props.can.contribute}
                                                 onDragStart={(event) => {
                                                     event.stopPropagation()
                                                     event.dataTransfer.effectAllowed = 'move'
@@ -378,14 +394,16 @@ export default function Board(props: Readonly<Props>) {
                                                 onClose={closeQuickAdd}
                                             />
                                         ) : (
-                                            <button
-                                                type="button"
-                                                onClick={() => openQuickAdd(column.id, lane)}
-                                                className="min-h-10 rounded-md p-2 text-left text-muted-foreground hover:bg-border hover:text-foreground"
-                                                data-test={`add-item-${key}-${column.id}`}
-                                            >
-                                                + Add item
-                                            </button>
+                                            props.can.contribute && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openQuickAdd(column.id, lane)}
+                                                    className="min-h-10 rounded-md p-2 text-left text-muted-foreground hover:bg-border hover:text-foreground"
+                                                    data-test={`add-item-${key}-${column.id}`}
+                                                >
+                                                    + Add item
+                                                </button>
+                                            )
                                         )}
                                     </div>
                                 )
@@ -419,6 +437,7 @@ export default function Board(props: Readonly<Props>) {
                     key={detail.issue?.key ?? 'new'}
                     project={props.project}
                     issue={detail.issue}
+                    can={props.can}
                     defaults={{ column_id: columns[0].id, sprint_id: props.sprint?.id ?? null }}
                     columns={columns}
                     people={props.people}
