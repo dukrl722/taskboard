@@ -10,6 +10,7 @@ use App\Enums\IssueType;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
 use App\Enums\ProjectTemplate;
+use App\Enums\SprintStatus;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -19,38 +20,76 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /** @var array<string, list<array{int, string, string, string, int, string, int, list<string>}>> */
-    private const array ISSUES = [
+    /** @var array<string, list<array{string, string, string, string, string|null, string}>> */
+    private const array SPRINTS = [
         'MH' => [
-            [104, 'To Do', 'Two-factor authentication login', 'story', 3, 'ana', 8, ['auth', 'frontend']],
-            [105, 'To Do', '500 error when filtering clients by date', 'bug', 3, 'bru', 2, ['api']],
-            [106, 'To Do', 'Create seeders for the staging environment', 'task', 2, 'car', 3, ['infra']],
-            [107, 'In Progress', 'Order details page', 'story', 2, 'ana', 5, ['frontend']],
-            [109, 'In Progress', 'Pagination duplicates items in the list', 'bug', 3, 'bru', 3, ['api']],
-            [110, 'In Review', 'Product search endpoint', 'story', 2, 'car', 5, ['api']],
-            [111, 'Change Request', 'Adjust the welcome email layout', 'task', 1, 'ana', 1, ['frontend']],
-            [108, 'QA', 'Migrate jobs to Laravel Horizon', 'task', 2, 'dan', 5, ['infra']],
-            [112, 'Done', 'Set up the CI pipeline', 'task', 2, 'dan', 3, ['infra']],
-            [113, 'Done', 'Client registration with tax ID validation', 'story', 3, 'car', 8, ['api', 'frontend']],
-            [114, 'Done', 'Logo cropped on mobile Safari', 'bug', 1, 'bru', 1, ['frontend']],
+            ['s14', 'Sprint 14', '2026-12-08', '2026-12-19', 'Ship 2FA login and stabilize the orders list', 'active'],
+            ['s15', 'Sprint 15', '2026-12-22', '2027-01-08', 'Exports and notifications', 'future'],
+            ['s16', 'Sprint 16', '2027-01-11', '2027-01-22', 'Client portal, part 1', 'future'],
         ],
         'APP' => [
-            [1, 'To Do', 'Cache orders for offline use', 'story', 3, 'bru', 8, ['offline']],
-            [2, 'In Progress', 'Sync queue when the connection returns', 'story', 3, 'dan', 8, ['offline']],
-            [3, 'In Progress', 'App crashes when the camera permission is denied', 'bug', 3, 'bru', 3, ['android']],
-            [4, 'In Review', 'Push notification settings screen', 'story', 2, 'ana', 5, ['notifications']],
-            [5, 'QA', 'Upgrade React Native', 'task', 2, 'dan', 3, ['infra']],
-            [6, 'Done', 'Fix login keyboard covering the button', 'bug', 2, 'bru', 1, ['ios']],
-            [7, 'Done', 'App icon for dark mode', 'task', 1, 'ana', 1, ['design']],
+            ['s1', 'APP Sprint 7', '2026-12-14', '2026-12-25', 'Offline mode beta', 'active'],
+            ['s2', 'APP Sprint 8', '2026-12-28', '2027-01-08', null, 'future'],
         ],
         'BIL' => [
-            [1, 'To Do', 'Recurring invoice scheduler', 'story', 3, 'car', 8, ['invoices']],
-            [2, 'In Progress', 'Retry failed card payments', 'story', 3, 'car', 5, ['payments']],
-            [3, 'In Review', 'Rounding error on tax totals', 'bug', 3, 'dan', 2, ['tax']],
-            [4, 'Done', 'Invoice PDF template', 'task', 2, 'ana', 3, ['invoices']],
-            [5, 'Done', 'Webhook for paid invoices', 'task', 2, 'car', 3, ['api']],
+            ['s1', 'BIL Sprint 3', '2026-12-10', '2026-12-23', 'Recurring invoices', 'active'],
         ],
-        'WEB' => [],
+        'WEB' => [
+            ['s1', 'WEB Sprint 1', '2027-01-04', '2027-01-15', 'New pricing page', 'future'],
+        ],
+    ];
+
+    /** @var array<string, list<array{int, string, string, string, int, string, int, list<string>, string}>> */
+    private const array ISSUES = [
+        'MH' => [
+            [104, 'To Do', 'Two-factor authentication login', 'story', 3, 'ana', 8, ['auth', 'frontend'], 's14'],
+            [105, 'To Do', '500 error when filtering clients by date', 'bug', 3, 'bru', 2, ['api'], 's14'],
+            [106, 'To Do', 'Create seeders for the staging environment', 'task', 2, 'car', 3, ['infra'], 's14'],
+            [107, 'In Progress', 'Order details page', 'story', 2, 'ana', 5, ['frontend'], 's14'],
+            [109, 'In Progress', 'Pagination duplicates items in the list', 'bug', 3, 'bru', 3, ['api'], 's14'],
+            [110, 'In Review', 'Product search endpoint', 'story', 2, 'car', 5, ['api'], 's14'],
+            [111, 'Change Request', 'Adjust the welcome email layout', 'task', 1, 'ana', 1, ['frontend'], 's14'],
+            [108, 'QA', 'Migrate jobs to Laravel Horizon', 'task', 2, 'dan', 5, ['infra'], 's14'],
+            [112, 'Done', 'Set up the CI pipeline', 'task', 2, 'dan', 3, ['infra'], 's14'],
+            [113, 'Done', 'Client registration with tax ID validation', 'story', 3, 'car', 8, ['api', 'frontend'], 's14'],
+            [114, 'Done', 'Logo cropped on mobile Safari', 'bug', 1, 'bru', 1, ['frontend'], 's14'],
+            [101, 'To Do', 'Export orders to Excel', 'story', 2, 'bru', 5, ['reports'], 's15'],
+            [103, 'To Do', 'Notification preferences screen', 'story', 2, 'ana', 8, ['frontend'], 's15'],
+            [115, 'To Do', 'In-app notifications: panel and mark as read', 'story', 2, '', 8, ['notifications'], 's15'],
+            [116, 'To Do', 'Order confirmation email', 'task', 2, 'car', 3, ['notifications'], 's15'],
+            [117, 'To Do', 'Client portal: order history', 'story', 2, '', 8, ['client portal'], 's16'],
+            [118, 'To Do', 'Client portal: reissue invoices', 'story', 2, '', 5, ['client portal'], 's16'],
+            [102, 'To Do', 'Evaluate a Redis queue for sending emails', 'task', 1, 'dan', 3, ['infra'], ''],
+            [119, 'To Do', 'Sales report by period', 'story', 1, '', 0, ['reports'], ''],
+            [120, 'To Do', 'Delivery dates shown in the wrong time zone', 'bug', 2, '', 0, ['api'], ''],
+            [121, 'To Do', 'Update Laravel dependencies', 'task', 1, '', 0, ['infra'], ''],
+            [122, 'To Do', 'Dark mode in the client portal', 'story', 1, '', 0, ['client portal'], ''],
+        ],
+        'APP' => [
+            [1, 'To Do', 'Cache orders for offline use', 'story', 3, 'bru', 8, ['offline'], 's1'],
+            [2, 'In Progress', 'Sync queue when the connection returns', 'story', 3, 'dan', 8, ['offline'], 's1'],
+            [3, 'In Progress', 'App crashes when the camera permission is denied', 'bug', 3, 'bru', 3, ['android'], 's1'],
+            [4, 'In Review', 'Push notification settings screen', 'story', 2, 'ana', 5, ['notifications'], 's1'],
+            [5, 'QA', 'Upgrade React Native', 'task', 2, 'dan', 3, ['infra'], 's1'],
+            [6, 'Done', 'Fix login keyboard covering the button', 'bug', 2, 'bru', 1, ['ios'], 's1'],
+            [7, 'Done', 'App icon for dark mode', 'task', 1, 'ana', 1, ['design'], 's1'],
+            [8, 'To Do', 'Barcode scanner for deliveries', 'story', 2, '', 8, ['scanner'], 's2'],
+            [9, 'To Do', 'Tablet layout', 'story', 1, '', 0, ['design'], ''],
+        ],
+        'BIL' => [
+            [1, 'To Do', 'Recurring invoice scheduler', 'story', 3, 'car', 8, ['invoices'], 's1'],
+            [2, 'In Progress', 'Retry failed card payments', 'story', 3, 'car', 5, ['payments'], 's1'],
+            [3, 'In Review', 'Rounding error on tax totals', 'bug', 3, 'dan', 2, ['tax'], 's1'],
+            [4, 'Done', 'Invoice PDF template', 'task', 2, 'ana', 3, ['invoices'], 's1'],
+            [5, 'Done', 'Webhook for paid invoices', 'task', 2, 'car', 3, ['api'], 's1'],
+            [6, 'To Do', 'Multi-currency support', 'story', 1, '', 13, ['payments'], ''],
+        ],
+        'WEB' => [
+            [1, 'To Do', 'New pricing page', 'story', 2, 'dan', 5, ['pages'], 's1'],
+            [2, 'To Do', 'Customer stories section', 'story', 1, 'ana', 3, ['pages'], 's1'],
+            [3, 'To Do', 'Cookie banner copy', 'task', 1, '', 1, ['legal'], ''],
+            [4, 'To Do', 'Broken link in the footer', 'bug', 2, '', 1, ['bug'], ''],
+        ],
     ];
 
     public function run(): void
@@ -81,7 +120,7 @@ class DatabaseSeeder extends Seeder
                 'description' => $description,
                 'management' => ProjectManagement::Team,
                 'access' => ProjectAccess::Open,
-                'template' => ProjectTemplate::Kanban,
+                'template' => ProjectTemplate::Scrum,
                 'lead_id' => $people[$lead]->id,
             ]);
             $project->update(['color' => $color]);
@@ -90,30 +129,55 @@ class DatabaseSeeder extends Seeder
                 $project->starredBy()->attach($user);
             }
 
-            $this->seedIssues($project, self::ISSUES[$key], $people);
+            $project->sprints()->delete();
+            $this->seedIssues($project, self::ISSUES[$key], $this->seedSprints($project, self::SPRINTS[$key]), $people);
         }
     }
 
     /**
-     * @param  list<array{int, string, string, string, int, string, int, list<string>}>  $issues
+     * @param  list<array{string, string, string, string, string|null, string}>  $sprints
+     * @return array<string, int>
+     */
+    private function seedSprints(Project $project, array $sprints): array
+    {
+        $ids = [];
+
+        foreach ($sprints as [$code, $name, $start, $end, $goal, $status]) {
+            $ids[$code] = $project->sprints()->create([
+                'name' => $name,
+                'starts_on' => $start,
+                'ends_on' => $end,
+                'goal' => $goal,
+                'status' => SprintStatus::from($status),
+            ])->id;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param  list<array{int, string, string, string, int, string, int, list<string>, string}>  $issues
+     * @param  array<string, int>  $sprints
      * @param  array<string, User>  $people
      */
-    private function seedIssues(Project $project, array $issues, array $people): void
+    private function seedIssues(Project $project, array $issues, array $sprints, array $people): void
     {
         $columns = $project->columns()->pluck('id', 'name');
 
-        foreach ($issues as $position => [$number, $column, $title, $type, $priority, $assignee, $points, $labels]) {
+        foreach ($issues as $rank => [$number, $column, $title, $type, $priority, $assignee, $points, $labels, $sprint]) {
             $project->issues()->create([
                 'column_id' => $columns[$column],
+                'sprint_id' => $sprints[$sprint] ?? null,
                 'number' => $number,
                 'title' => $title,
                 'type' => IssueType::from($type),
                 'priority' => IssuePriority::from($priority),
-                'points' => $points,
+                'points' => $points ?: null,
                 'labels' => $labels,
-                'assignee_id' => $people[$assignee]->id,
+                'assignee_id' => $assignee === '' ? null : $people[$assignee]->id,
                 'reporter_id' => $people[$number % 3 === 0 ? 'ana' : 'dan']->id,
-                'position' => $position + 1,
+                'position' => $rank + 1,
+                'rank' => $rank + 1,
             ]);
         }
 

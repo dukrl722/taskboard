@@ -2,16 +2,18 @@
 
 declare(strict_types = 1);
 
+use App\Enums\ProjectTemplate;
 use App\Models\Column;
 use App\Models\Issue;
 use App\Models\Project;
+use App\Models\Sprint;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
 
 it('shows the board columns in order with their issues', function (): void {
-    $project = Project::factory()->create(['key' => 'APP']);
+    $project = Project::factory()->create(['key' => 'APP', 'template' => ProjectTemplate::Kanban]);
     $second = Column::factory()->for($project)->create(['position' => 2]);
     $first = Column::factory()->for($project)->create(['position' => 1]);
     Issue::factory()->for($first)->create(['number' => 7, 'position' => 2]);
@@ -27,4 +29,31 @@ it('shows the board columns in order with their issues', function (): void {
             ->has('columns', 2)
             ->where('issues.0.key', 'APP-3')
             ->where('issues.1.key', 'APP-7'));
+});
+
+it('shows only the active sprint on a scrum board', function (): void {
+    $project = Project::factory()->create(['template' => ProjectTemplate::Scrum]);
+    $active = Sprint::factory()->for($project)->active()->create();
+    $column = Column::factory()->for($project)->create();
+    $inSprint = Issue::factory()->for($column)->for($active)->create();
+    Issue::factory()->for($column)->for(Sprint::factory()->for($project))->create();
+    Issue::factory()->for($column)->create();
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.board.show', $project))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->has('issues', 1)
+            ->where('issues.0.id', $inSprint->id)
+            ->where('sprint.id', $active->id));
+});
+
+it('shows an empty scrum board when no sprint is active', function (): void {
+    $project = Project::factory()->create(['template' => ProjectTemplate::Scrum]);
+    Issue::factory()->for(Column::factory()->for($project))->create();
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.board.show', $project))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->has('issues', 0)
+            ->where('sprint', null));
 });

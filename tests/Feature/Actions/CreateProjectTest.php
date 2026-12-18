@@ -41,3 +41,29 @@ it('sets up a board that ends in a done column', function (): void {
         ->and($categories->last())->toBe(ColumnCategory::Done)
         ->and($categories)->toHaveCount(6);
 });
+
+it('plans a first sprint for scrum projects', function (): void {
+    $project = resolve(CreateProject::class)->handle([
+        'name' => 'Sprints',
+        'key' => 'SPR',
+        'management' => ProjectManagement::Team,
+        'access' => ProjectAccess::Open,
+        'template' => ProjectTemplate::Scrum,
+        'lead_id' => null,
+    ]);
+
+    expect($project->sprints()->sole()->name)->toBe('SPR Sprint 1');
+});
+
+it('plans no sprint for kanban projects', function (): void {
+    $project = resolve(CreateProject::class)->handle([
+        'name' => 'Flow',
+        'key' => 'FLW',
+        'management' => ProjectManagement::Team,
+        'access' => ProjectAccess::Open,
+        'template' => ProjectTemplate::Kanban,
+        'lead_id' => null,
+    ]);
+
+    expect($project->sprints()->exists())->toBeFalse();
+});

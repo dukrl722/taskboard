@@ -4,11 +4,18 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\ColumnController;
 use App\Http\Controllers\ColumnOrderController;
+use App\Http\Controllers\IssueAssigneeController;
 use App\Http\Controllers\IssueController;
 use App\Http\Controllers\IssuePlacementController;
+use App\Http\Controllers\IssueSprintController;
+use App\Http\Controllers\IssueStatusController;
+use App\Http\Controllers\ProjectBacklogController;
 use App\Http\Controllers\ProjectBoardController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectStarController;
+use App\Http\Controllers\SprintActivationController;
+use App\Http\Controllers\SprintCompletionController;
+use App\Http\Controllers\SprintController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/projects')->name('home');
@@ -20,7 +27,15 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::post('star', [ProjectStarController::class, 'store'])->name('star.store');
         Route::delete('star', [ProjectStarController::class, 'destroy'])->name('star.destroy');
         Route::get('board', [ProjectBoardController::class, 'show'])->name('board.show');
+        Route::get('backlog', [ProjectBacklogController::class, 'show'])->name('backlog.show');
         Route::post('issues', [IssueController::class, 'store'])->name('issues.store');
+        Route::delete('issues', [IssueController::class, 'destroy'])->name('issues.destroy');
+        Route::put('issue-sprint', [IssueSprintController::class, 'update'])->name('issue-sprint.update');
+        Route::put('issue-status', [IssueStatusController::class, 'update'])->name('issue-status.update');
+        Route::put('issue-assignee', [IssueAssigneeController::class, 'update'])->name('issue-assignee.update');
+        Route::post('sprints', [SprintController::class, 'store'])->name('sprints.store');
+        Route::post('sprints/{sprint}/activation', [SprintActivationController::class, 'store'])->name('sprints.activation.store');
+        Route::post('sprints/{sprint}/completion', [SprintCompletionController::class, 'store'])->name('sprints.completion.store');
         Route::put('issues/{issue}/placement', [IssuePlacementController::class, 'update'])->name('issues.placement.update');
         Route::resource('columns', ColumnController::class)->only(['store', 'update', 'destroy']);
         Route::put('column-order', [ColumnOrderController::class, 'update'])->name('column-order.update');

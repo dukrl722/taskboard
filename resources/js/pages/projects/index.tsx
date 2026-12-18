@@ -17,6 +17,7 @@ type Project = {
     lead: { id: number; name: string } | null
     starred: boolean
     open: number
+    sprint: { name: string; points: number; done: number } | null
 }
 
 const columns =
@@ -141,8 +142,32 @@ export default function Projects({ projects }: Readonly<{ projects: Project[] }>
                                         'No lead'
                                     )}
                                 </td>
-                                <td className="text-muted-foreground max-[760px]:hidden">None</td>
-                                <td className="text-muted-foreground max-[760px]:hidden">–</td>
+                                <td className="max-[760px]:hidden">
+                                    {project.sprint ? (
+                                        project.sprint.name
+                                    ) : (
+                                        <span className="text-muted-foreground">None</span>
+                                    )}
+                                </td>
+                                <td className="grid gap-1 text-xs text-muted-foreground max-[760px]:hidden">
+                                    {project.sprint ? (
+                                        <>
+                                            <span>
+                                                {project.sprint.done}/{project.sprint.points} pts done
+                                            </span>
+                                            <span className="block h-1.5 overflow-hidden rounded bg-border">
+                                                <i
+                                                    className="block h-full bg-link"
+                                                    style={{
+                                                        width: `${project.sprint.points ? (project.sprint.done / project.sprint.points) * 100 : 0}%`,
+                                                    }}
+                                                />
+                                            </span>
+                                        </>
+                                    ) : (
+                                        '–'
+                                    )}
+                                </td>
                                 <td className="max-[760px]:hidden">{project.open}</td>
                             </tr>
                         ))}

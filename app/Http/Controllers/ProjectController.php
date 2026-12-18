@@ -11,8 +11,10 @@ use App\Enums\ProjectManagement;
 use App\Enums\ProjectTemplate;
 use App\Http\Requests\StoreProjectRequest;
 use App\Models\Project;
+use App\Models\Sprint;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,7 +27,12 @@ class ProjectController extends Controller
         $user = $request->user();
 
         $projects = Project::query()
-            ->with('lead:id,name')
+            ->with([
+                'lead:id,name',
+                'activeSprint' => fn(HasOne $query): HasOne => $query
+                    ->withSum('issues as points', 'points')
+                    ->withSum(['issues as done_points' => fn(Builder $query): Builder => $query->whereRelation('column', 'category', ColumnCategory::Done)], 'points'),
+            ])
             ->withExists(['starredBy as starred' => fn(Builder $query): Builder => $query->whereKey($user?->id)])
             ->withCount(['issues as open' => fn(Builder $query): Builder => $query->whereRelation('column', 'category', '!=', ColumnCategory::Done)])
             ->orderByDesc('starred')
@@ -40,6 +47,11 @@ class ProjectController extends Controller
                 'lead' => $project->lead?->only('id', 'name'),
                 'starred' => (bool) $project->getAttribute('starred'),
                 'open' => (int) $project->getAttribute('open'),
+                'sprint' => $project->activeSprint instanceof Sprint ? [
+                    'name' => $project->activeSprint->name,
+                    'points' => (int) $project->activeSprint->getAttribute('points'),
+                    'done' => (int) $project->activeSprint->getAttribute('done_points'),
+                ] : null,
             ]);
 
         return Inertia::render('projects/index', ['projects' => $projects]);

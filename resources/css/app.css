@@ -887,6 +887,52 @@
 }
 
 @layer components {
+    .check {
+        appearance: none;
+        display: inline-grid;
+        place-content: center;
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        border: 1.5px solid var(--muted-foreground);
+        border-radius: 3px;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .check:hover {
+        border-color: var(--foreground);
+    }
+
+    .check:checked,
+    .check:indeterminate {
+        border-color: var(--primary);
+        background: var(--primary);
+    }
+
+    .check:checked::after {
+        content: '';
+        width: 4px;
+        height: 8px;
+        border: solid #fff;
+        border-width: 0 2px 2px 0;
+        transform: translateY(-1px) rotate(45deg);
+    }
+
+    .check:indeterminate::after {
+        content: '';
+        width: 8px;
+        height: 2px;
+        border-radius: 1px;
+        background: #fff;
+    }
+
+    .check:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+
     .auth-glow {
         position: fixed;
         inset: 0;

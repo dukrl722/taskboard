@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react'
+import { Head, Link, router } from '@inertiajs/react'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -8,15 +8,18 @@ import IssuePlacementController from '@/actions/App/Http/Controllers/IssuePlacem
 import BoardToolbar from '@/components/board/board-toolbar'
 import ColumnDialog from '@/components/board/column-dialog'
 import IssueCard from '@/components/board/issue-card'
+import ProjectTabs from '@/components/board/project-tabs'
 import QuickAdd from '@/components/board/quick-add'
-import type { Column, Filters, Issue, IssueType, Lane, Person } from '@/components/board/types'
+import type { Column, Filters, Issue, IssueType, Lane, Person, Sprint } from '@/components/board/types'
 import PersonAvatar from '@/components/person-avatar'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
+import { show as backlog } from '@/routes/projects/backlog'
 import { show } from '@/routes/projects/board'
 
 type Props = {
-    project: { id: number; name: string; key: string }
+    project: { id: number; name: string; key: string; template: 'kanban' | 'scrum' }
+    sprint: Sprint | null
     columns: Column[]
     issues: Issue[]
     people: Person[]
@@ -94,7 +97,13 @@ export default function Board(props: Readonly<Props>) {
     const createIssue = (column: number, title: string, done: () => void) => {
         router.post(
             IssueController.store(props.project.id).url,
-            { column_id: column, title, type: quickType, assignee_id: quickAssignee },
+            {
+                column_id: column,
+                title,
+                type: quickType,
+                assignee_id: quickAssignee,
+                sprint_id: props.sprint?.id ?? null,
+            },
             { preserveScroll: true, preserveState: true, onSuccess: done },
         )
     }
@@ -187,29 +196,15 @@ export default function Board(props: Readonly<Props>) {
         <>
             <Head title={`${props.project.name} board`} />
 
-            <nav aria-label="Project views" className="-mt-3 mb-1.5 flex gap-1 overflow-x-auto">
-                <a
-                    href={show(props.project.id).url}
-                    aria-current="page"
-                    className="flex items-center gap-2 border-b-2 border-link px-2.5 pt-2 pb-2.25 font-medium whitespace-nowrap text-link"
-                >
-                    <svg
-                        viewBox="0 0 16 16"
-                        className="size-4 fill-none stroke-current stroke-[1.5]"
-                        aria-hidden="true"
-                    >
-                        <rect x="2" y="2.5" width="3.5" height="11" rx="1" />
-                        <rect x="6.25" y="2.5" width="3.5" height="7" rx="1" />
-                        <rect x="10.5" y="2.5" width="3.5" height="9" rx="1" />
-                    </svg>
-                    Board
-                </a>
-            </nav>
+            <ProjectTabs projectId={props.project.id} current="Board" />
 
             <div className="mt-3 pb-1.5">
                 <BoardToolbar
                     filters={filters}
                     people={props.people}
+                    sprint={props.sprint}
+                    projectId={props.project.id}
+                    kanban={props.project.template === 'kanban'}
                     columns={columns}
                     issues={issues}
                     onFiltersChange={setFilters}
@@ -392,6 +387,15 @@ export default function Board(props: Readonly<Props>) {
                             }),
                         ]
                     })}
+                    {!props.sprint && props.project.template === 'scrum' && (
+                        <p className="col-span-full px-1 py-5 text-muted-foreground">
+                            No active sprint. Start one from the{' '}
+                            <Link href={backlog(props.project.id)} className="text-link">
+                                Backlog
+                            </Link>{' '}
+                            tab.
+                        </p>
+                    )}
                 </div>
             </div>
 

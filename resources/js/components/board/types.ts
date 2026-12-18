@@ -22,6 +22,7 @@ export type Issue = {
     labels: string[]
     assignee_id: number | null
     column_id: number
+    sprint_id: number | null
 }
 
 export type Filters = {
@@ -35,4 +36,13 @@ export type Filters = {
 export type Lane = {
     assignee: number | null | undefined
     name?: string
+}
+
+export type Sprint = {
+    id: number
+    name: string
+    starts_on: string
+    ends_on: string
+    goal: string | null
+    status?: 'future' | 'active' | 'closed'
 }

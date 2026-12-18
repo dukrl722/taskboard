@@ -61,10 +61,10 @@ const labelColor = (label: string): string => {
     return labelColors[hash % labelColors.length]
 }
 
-export function Label({ label }: Readonly<{ label: string }>) {
+export function Label({ label, className }: Readonly<{ label: string; className?: string }>) {
     return (
         <span
-            className="rounded-[3px] px-1.75 text-xs/4.5 font-medium text-foreground"
+            className={cn('rounded-[3px] px-1.75 text-xs/4.5 font-medium whitespace-nowrap text-foreground', className)}
             style={{ background: `color-mix(in srgb, ${labelColor(label)} 22%, var(--card))` }}
         >
             {label}

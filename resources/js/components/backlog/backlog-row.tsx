@@ -1,0 +1,75 @@
+import StatusSelect from '@/components/backlog/status-select'
+import { Label, PriorityIcon, TypeIcon } from '@/components/board/icons'
+import type { Column, Issue, Person } from '@/components/board/types'
+import PersonAvatar from '@/components/person-avatar'
+import { cn } from '@/lib/utils'
+
+type Props = {
+    issue: Issue
+    columns: Pick<Column, 'id' | 'name' | 'category'>[]
+    assignee: Person | undefined
+    selected: boolean
+    dragging: boolean
+    onSelect: (selected: boolean, range: boolean) => void
+    onStatusChange: (column: number) => void
+    onDragStart: (event: React.DragEvent) => void
+    onDragEnd: () => void
+}
+
+export default function BacklogRow({
+    issue,
+    columns,
+    assignee,
+    selected,
+    dragging,
+    onSelect,
+    onStatusChange,
+    onDragStart,
+    onDragEnd,
+}: Readonly<Props>) {
+    return (
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
+        <div
+            draggable
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            data-row={issue.id}
+            data-test={`row-${issue.key}`}
+            className={cn(
+                'grid min-h-9 cursor-grab grid-cols-[16px_18px_70px_minmax(0,1fr)_auto_150px_34px_18px_26px] items-center gap-2 border-b border-border bg-card px-3 py-1 text-[13px] last:border-b-0 hover:shadow-[0_0_0_1px_var(--link)] max-[600px]:grid-cols-[16px_18px_minmax(0,1fr)_110px_26px]',
+                selected && 'bg-drop',
+                dragging && 'opacity-40',
+            )}
+        >
+            <input
+                type="checkbox"
+                className="check"
+                checked={selected}
+                onChange={(event) => onSelect(event.target.checked, (event.nativeEvent as MouseEvent).shiftKey)}
+                aria-label={`Select ${issue.key}`}
+                data-test={`select-${issue.key}`}
+            />
+            <TypeIcon type={issue.type} className="size-3.5" />
+            <span className="text-[13px] text-muted-foreground max-[600px]:hidden">{issue.key}</span>
+            <span className="truncate">{issue.title}</span>
+            <span className="flex gap-1 max-[600px]:hidden">
+                {issue.labels.map((label) => (
+                    <Label key={label} label={label} className="px-1.5 text-[11px]/4" />
+                ))}
+            </span>
+            <StatusSelect
+                label={`Status of ${issue.key}`}
+                value={issue.column_id}
+                columns={columns}
+                onChange={onStatusChange}
+            />
+            <span className="h-4 min-w-6 justify-self-center rounded-[3px] bg-points px-1.25 text-center text-[11px]/4 font-semibold text-foreground max-[600px]:hidden">
+                {issue.points || '–'}
+            </span>
+            <span className="max-[600px]:hidden">
+                <PriorityIcon priority={issue.priority} />
+            </span>
+            <PersonAvatar person={assignee} className="size-6 border-0 text-[11px]" />
+        </div>
+    )
+}

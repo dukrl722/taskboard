@@ -8,7 +8,9 @@ use App\Enums\ColumnCategory;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
 use App\Enums\ProjectTemplate;
+use App\Enums\SprintStatus;
 use App\Models\Project;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class CreateProject
@@ -42,6 +44,15 @@ class CreateProject
                     'wip_limit' => $wipLimit,
                     'category' => $category,
                     'position' => $index + 1,
+                ]);
+            }
+
+            if ($project->template === ProjectTemplate::Scrum) {
+                $project->sprints()->create([
+                    'name' => "{$project->key} Sprint 1",
+                    'starts_on' => CarbonImmutable::today(),
+                    'ends_on' => CarbonImmutable::today()->addDays(11),
+                    'status' => SprintStatus::Future,
                 ]);
             }
 

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 class CreateIssue
 {
     /**
-     * @param  array{title: string, type: IssueType, assignee_id: int|null}  $attributes
+     * @param  array{title: string, type: IssueType, assignee_id: int|null, sprint_id: int|null}  $attributes
      */
     public function handle(Column $column, User $reporter, array $attributes): Issue
     {
@@ -32,6 +32,7 @@ class CreateIssue
                 'labels' => [],
                 'reporter_id' => $reporter->id,
                 'position' => (int) $column->issues()->max('position') + 1,
+                'rank' => (int) $project->issues()->max('rank') + 1,
             ]);
         });
     }

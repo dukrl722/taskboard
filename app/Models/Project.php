@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
 use App\Enums\ProjectTemplate;
+use App\Enums\SprintStatus;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -53,11 +55,27 @@ class Project extends Model
     }
 
     /**
+     * @return HasMany<Sprint, $this>
+     */
+    public function sprints(): HasMany
+    {
+        return $this->hasMany(Sprint::class)->oldest('starts_on')->orderBy('id');
+    }
+
+    /**
+     * @return HasOne<Sprint, $this>
+     */
+    public function activeSprint(): HasOne
+    {
+        return $this->hasOne(Sprint::class)->where('status', SprintStatus::Active);
+    }
+
+    /**
      * @return HasMany<Issue, $this>
      */
     public function issues(): HasMany
     {
-        return $this->hasMany(Issue::class);
+        return $this->hasMany(Issue::class)->chaperone();
     }
 
     /**

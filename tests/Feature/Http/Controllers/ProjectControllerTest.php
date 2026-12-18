@@ -8,6 +8,7 @@ use App\Enums\ProjectTemplate;
 use App\Models\Column;
 use App\Models\Issue;
 use App\Models\Project;
+use App\Models\Sprint;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
 
@@ -48,6 +49,22 @@ it('counts the issues that are not done yet', function (): void {
         ->get(route('projects.index'))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->where('projects.0.open', 2));
+});
+
+it('shows the active sprint with its points done', function (): void {
+    $sprint = Sprint::factory()->active()->create(['name' => 'Sprint 14']);
+    $todo = Column::factory()->for($sprint->project)->create();
+    $done = Column::factory()->for($sprint->project)->done()->create();
+    Issue::factory()->for($todo)->for($sprint)->create(['points' => 5]);
+    Issue::factory()->for($done)->for($sprint)->create(['points' => 3]);
+    Issue::factory()->for($done)->create(['points' => 8]);
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.index'))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('projects.0.sprint.name', 'Sprint 14')
+            ->where('projects.0.sprint.points', 8)
+            ->where('projects.0.sprint.done', 3));
 });
 
 it('creates a project from the form', function (): void {

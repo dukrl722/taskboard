@@ -1,0 +1,92 @@
+import { buttonClass } from '@/components/board/menu'
+import type { Column, Person, Sprint } from '@/components/board/types'
+import { cn } from '@/lib/utils'
+
+type Props = {
+    count: number
+    sprints: Sprint[]
+    columns: Pick<Column, 'id' | 'name'>[]
+    people: Person[]
+    onMove: (sprint: number | null) => void
+    onStatus: (column: number) => void
+    onAssign: (person: number | null) => void
+    onDelete: () => void
+    onClear: () => void
+}
+
+const selectClass = 'h-8.5 cursor-pointer rounded-md border border-border bg-background px-2 text-sm text-foreground'
+
+export default function BulkBar({
+    count,
+    sprints,
+    columns,
+    people,
+    onMove,
+    onStatus,
+    onAssign,
+    onDelete,
+    onClear,
+}: Readonly<Props>) {
+    return (
+        <fieldset
+            aria-label="Bulk actions"
+            className="sticky bottom-3 z-5 mx-auto mt-1 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-2 shadow-[0_10px_30px_rgb(5_12_30/0.3)]"
+            data-test="bulk-bar"
+        >
+            <b className="px-1.5 text-sm">{count} selected</b>
+            <select
+                value=""
+                aria-label="Move to"
+                className={selectClass}
+                onChange={(event) => onMove(event.target.value === 'backlog' ? null : Number(event.target.value))}
+                data-test="bulk-move"
+            >
+                <option value="">Move to…</option>
+                {sprints.map((sprint) => (
+                    <option key={sprint.id} value={sprint.id}>
+                        {sprint.name}
+                    </option>
+                ))}
+                <option value="backlog">Backlog</option>
+            </select>
+            <select
+                value=""
+                aria-label="Change status"
+                className={selectClass}
+                onChange={(event) => onStatus(Number(event.target.value))}
+            >
+                <option value="">Status…</option>
+                {columns.map((column) => (
+                    <option key={column.id} value={column.id}>
+                        {column.name}
+                    </option>
+                ))}
+            </select>
+            <select
+                value=""
+                aria-label="Change assignee"
+                className={selectClass}
+                onChange={(event) => onAssign(event.target.value === 'none' ? null : Number(event.target.value))}
+            >
+                <option value="">Assignee…</option>
+                {people.map((person) => (
+                    <option key={person.id} value={person.id}>
+                        {person.name}
+                    </option>
+                ))}
+                <option value="none">Unassigned</option>
+            </select>
+            <button
+                type="button"
+                onClick={onDelete}
+                className={cn(buttonClass, 'h-8.5 text-sm text-destructive')}
+                data-test="bulk-delete"
+            >
+                Delete
+            </button>
+            <button type="button" onClick={onClear} className={cn(buttonClass, 'h-8.5 text-sm')}>
+                Clear selection
+            </button>
+        </fieldset>
+    )
+}
