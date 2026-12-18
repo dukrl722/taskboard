@@ -82,3 +82,22 @@ it('keeps the account when the password is wrong', function (): void {
 
     expect($user->fresh())->not->toBeNull();
 });
+
+it('saves the job title and team and clears them when left blank', function (): void {
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'job_title' => ' Product designer ',
+            'team' => 'Platform',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->only('job_title', 'team'))->toBe(['job_title' => 'Product designer', 'team' => 'Platform']);
+
+    actingAs($user)->patch(route('profile.update'), ['name' => $user->name, 'email' => $user->email, 'job_title' => '', 'team' => '']);
+
+    expect($user->refresh()->only('job_title', 'team'))->toBe(['job_title' => null, 'team' => null]);
+});

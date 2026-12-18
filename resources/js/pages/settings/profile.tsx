@@ -42,7 +42,7 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                 </div>
 
                 <Form {...ProfileController.update.form()} options={{ preserveScroll: true }} noValidate>
-                    {({ processing, errors, isDirty }) => (
+                    {({ processing, errors, isDirty, reset }) => (
                         <>
                             <div className="grid gap-x-4 sm:grid-cols-2">
                                 <Field label="Full name" htmlFor="name" error={errors.name}>
@@ -65,6 +65,30 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                                         aria-invalid={Boolean(errors.email)}
                                     />
                                 </Field>
+
+                                <Field label="Job title" htmlFor="job_title" error={errors.job_title}>
+                                    <FieldInput
+                                        id="job_title"
+                                        name="job_title"
+                                        maxLength={80}
+                                        defaultValue={auth.user.job_title ?? ''}
+                                        placeholder="e.g. Product designer"
+                                        autoComplete="organization-title"
+                                        aria-invalid={Boolean(errors.job_title)}
+                                    />
+                                </Field>
+
+                                <Field label="Team" htmlFor="team" error={errors.team}>
+                                    <FieldInput
+                                        id="team"
+                                        name="team"
+                                        maxLength={80}
+                                        defaultValue={auth.user.team ?? ''}
+                                        placeholder="e.g. Platform"
+                                        autoComplete="off"
+                                        aria-invalid={Boolean(errors.team)}
+                                    />
+                                </Field>
                             </div>
 
                             {mustVerifyEmail && auth.user.email_verified_at === null && (
@@ -82,6 +106,15 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                             )}
 
                             <div className="mt-1 flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => reset()}
+                                    disabled={processing || !isDirty}
+                                    className="inline-flex h-9.5 items-center rounded-md border border-border bg-background px-3 text-[15px] font-medium text-foreground hover:bg-column disabled:cursor-default disabled:opacity-45"
+                                    data-test="reset-profile-button"
+                                >
+                                    Cancel
+                                </button>
                                 <SubmitButton
                                     processing={processing}
                                     disabled={processing || !isDirty}

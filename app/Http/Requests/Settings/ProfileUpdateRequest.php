@@ -21,15 +21,26 @@ class ProfileUpdateRequest extends FormRequest
         if (config('fortify.lowercase_usernames') && is_string($this->input('email'))) {
             $this->merge(['email' => Str::lower($this->input('email'))]);
         }
+
+        foreach (['job_title', 'team'] as $field) {
+            if ($this->has($field)) {
+                $value = trim((string) $this->input($field));
+                $this->merge([$field => $value === '' ? null : $value]);
+            }
+        }
     }
 
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array|string>
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        return [
+            ...$this->profileRules($this->user()->id),
+            'job_title' => ['nullable', 'string', 'max:80'],
+            'team' => ['nullable', 'string', 'max:80'],
+        ];
     }
 }
