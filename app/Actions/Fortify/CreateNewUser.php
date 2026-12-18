@@ -24,6 +24,9 @@ class CreateNewUser implements CreatesNewUsers
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => ['required', 'string', Password::default()],
+            'terms' => ['accepted'],
+        ], [
+            'terms.accepted' => 'Accept the terms to create your account.',
         ])->validate();
 
         return User::query()->create([

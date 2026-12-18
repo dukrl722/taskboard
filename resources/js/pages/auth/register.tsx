@@ -4,6 +4,7 @@ import { useState } from 'react'
 import AuthLinks from '@/components/auth-links'
 import Field from '@/components/field'
 import FieldInput from '@/components/field-input'
+import InputError from '@/components/input-error'
 import PasswordInput from '@/components/password-input'
 import PasswordRules from '@/components/password-rules'
 import SubmitButton from '@/components/submit-button'
@@ -58,6 +59,19 @@ export default function Register({ passwordRules }: Readonly<Props>) {
                             />
                         </Field>
                         <PasswordRules rules={passwordRules} value={password} />
+
+                        <label className="mt-0.5 mb-3.5 flex cursor-pointer items-start gap-2 text-[13px]/[1.35]">
+                            <input
+                                type="checkbox"
+                                name="terms"
+                                value="1"
+                                className="mt-px size-4 shrink-0 accent-primary"
+                                aria-invalid={Boolean(errors.terms)}
+                                data-test="register-terms"
+                            />
+                            I agree to the Terms of Service and Privacy Policy
+                        </label>
+                        <InputError message={errors.terms} className="-mt-2 mb-3" />
 
                         <SubmitButton processing={processing} className="w-full" data-test="register-user-button">
                             Sign up
