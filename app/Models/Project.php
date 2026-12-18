@@ -55,6 +55,14 @@ class Project extends Model
     }
 
     /**
+     * @return HasMany<Release, $this>
+     */
+    public function releases(): HasMany
+    {
+        return $this->hasMany(Release::class);
+    }
+
+    /**
      * @return HasMany<Sprint, $this>
      */
     public function sprints(): HasMany

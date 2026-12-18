@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react'
 
 import { show as backlog } from '@/routes/projects/backlog'
 import { show as board } from '@/routes/projects/board'
+import { index as releases } from '@/routes/projects/releases'
 
 const tabs = [
     {
@@ -24,12 +25,22 @@ const tabs = [
             </>
         ),
     },
+    {
+        name: 'Releases',
+        route: releases,
+        icon: (
+            <>
+                <path d="M2 6h12v7.5H2z" />
+                <path d="M2 6l2-3.5h8L14 6M6.5 9h3" />
+            </>
+        ),
+    },
 ]
 
 export default function ProjectTabs({
     projectId,
     current,
-}: Readonly<{ projectId: number; current: 'Board' | 'Backlog' }>) {
+}: Readonly<{ projectId: number; current: 'Board' | 'Backlog' | 'Releases' }>) {
     return (
         <nav aria-label="Project views" className="-mt-3 mb-1.5 flex gap-1 overflow-x-auto">
             {tabs.map((tab) => (

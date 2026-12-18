@@ -66,4 +66,16 @@ export type IssueDetail = Issue & {
         created_at: string | null
     }[]
     sprints: Pick<Sprint, 'id' | 'name' | 'status'>[]
+    releases: { id: number; name: string }[]
+    release_options: { id: number; name: string }[]
+}
+
+export type Release = {
+    id: number
+    name: string
+    description: string | null
+    due_on: string | null
+    released_on: string | null
+    status: 'planned' | 'in_progress' | 'released'
+    issues: Pick<Issue, 'id' | 'key' | 'title' | 'type' | 'column_id'>[]
 }

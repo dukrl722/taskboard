@@ -41,6 +41,15 @@ class DatabaseSeeder extends Seeder
     ];
 
     /** @var array<string, list<array{int, string, string, string, int, string, int, list<string>, string}>> */
+    /**
+     * @var list<array{string, string, string, string|null, list<int>}>
+     */
+    private const array RELEASES = [
+        ['v1.4.0', '2FA login and list stability', '2026-12-19', null, [104, 105, 107, 109, 110, 111]],
+        ['v1.5.0', 'Exports and notifications', '2027-01-16', null, [101, 103, 102, 106, 108]],
+        ['v1.3.0', 'Client registration and CI', '2026-12-05', '2026-12-05', [112, 113, 114]],
+    ];
+
     private const array ISSUES = [
         'MH' => [
             [104, 'To Do', 'Two-factor authentication login', 'story', 3, 'ana', 8, ['auth', 'frontend'], 's14'],
@@ -160,6 +169,18 @@ class DatabaseSeeder extends Seeder
             'user_id' => $people['dan']->id,
             'body' => 'Recovery codes should be shown only once.',
         ]);
+
+        $project = Project::query()->where('key', 'MH')->sole();
+
+        foreach (self::RELEASES as [$name, $description, $due, $released, $numbers]) {
+            $release = $project->releases()->create([
+                'name' => $name,
+                'description' => $description,
+                'due_on' => $due,
+                'released_on' => $released,
+            ]);
+            $release->issues()->attach($project->issues()->whereIn('number', $numbers)->pluck('id'));
+        }
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Enums\SprintStatus;
 use App\Models\Comment;
 use App\Models\Issue;
 use App\Models\IssueChange;
+use App\Models\Release;
 use App\Models\Sprint;
 use App\Models\Subtask;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,6 +52,14 @@ class IssueDetailResource extends JsonResource
                 'author' => $change->user?->only('id', 'name'),
                 'created_at' => $change->created_at?->toIso8601String(),
             ]),
+            'releases' => $this->releases()->get()->map(fn(Release $release): array => $release->only('id', 'name')),
+            'release_options' => $this->project->releases()
+                ->where(fn(Builder $query): Builder => $query
+                    ->whereNull('released_on')
+                    ->orWhereHas('issues', fn(Builder $issues): Builder => $issues->whereKey($this->id)))
+                ->oldest('name')
+                ->get()
+                ->map(fn(Release $release): array => $release->only('id', 'name')),
             'sprints' => $this->project->sprints()
                 ->where(fn(Builder $query): Builder => $query
                     ->whereNot('status', SprintStatus::Closed)

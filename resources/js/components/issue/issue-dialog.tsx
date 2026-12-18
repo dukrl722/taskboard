@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import CommentController from '@/actions/App/Http/Controllers/CommentController'
 import IssueController from '@/actions/App/Http/Controllers/IssueController'
+import IssueReleaseController from '@/actions/App/Http/Controllers/IssueReleaseController'
 import SubtaskController from '@/actions/App/Http/Controllers/SubtaskController'
 import StatusSelect from '@/components/backlog/status-select'
 import { ago } from '@/components/board/dates'
@@ -49,6 +50,7 @@ const fieldNames: Record<string, string> = {
     reporter_id: 'Reporter',
     column_id: 'Status',
     sprint_id: 'Sprint',
+    releases: 'Fix versions',
 }
 
 const fromIssue = (issue: IssueDetail): Fields => ({
@@ -119,6 +121,58 @@ function Section({
             </button>
             {open && <div className="pt-1.5 pl-5.5 max-[820px]:pl-0">{children}</div>}
         </section>
+    )
+}
+
+function FixVersions({
+    releases,
+    options,
+    onChange,
+}: Readonly<{
+    releases: { id: number; name: string }[]
+    options: { id: number; name: string }[]
+    onChange: (ids: number[]) => void
+}>) {
+    const ids = releases.map((release) => release.id)
+    const available = options.filter((option) => !ids.includes(option.id))
+
+    return (
+        <>
+            {releases.map((release) => (
+                <span
+                    key={release.id}
+                    className="inline-flex min-h-6 items-center gap-0.5 rounded border border-border py-0 pr-0.5 pl-1.5 text-xs"
+                >
+                    {release.name}
+                    <button
+                        type="button"
+                        onClick={() => onChange(ids.filter((id) => id !== release.id))}
+                        aria-label={`Remove fix version ${release.name}`}
+                        className="size-5 rounded-[3px] text-[13px] text-muted-foreground hover:bg-column hover:text-foreground"
+                    >
+                        ×
+                    </button>
+                </span>
+            ))}
+            {available.length > 0 ? (
+                <select
+                    value=""
+                    onChange={(event) => onChange([...ids, Number(event.target.value)])}
+                    aria-label="Add fix version"
+                    className={cn(fieldSelect, 'w-auto flex-1 text-muted-foreground')}
+                    data-test="issue-add-release"
+                >
+                    <option value="">{releases.length > 0 ? '+ Add' : 'Add a version'}</option>
+                    {available.map((option) => (
+                        <option key={option.id} value={option.id}>
+                            {option.name}
+                        </option>
+                    ))}
+                </select>
+            ) : (
+                releases.length === 0 && <span className="text-sm text-muted-foreground">None</span>
+            )}
+        </>
     )
 }
 
@@ -893,7 +947,21 @@ export default function IssueDialog({ project, issue, defaults, columns, people,
 
                                 <dt>Fix versions</dt>
                                 <dd>
-                                    <span className="text-sm text-muted-foreground">None</span>
+                                    {issue && target ? (
+                                        <FixVersions
+                                            releases={issue.releases}
+                                            options={issue.release_options}
+                                            onChange={(ids) =>
+                                                router.put(
+                                                    IssueReleaseController.update(target).url,
+                                                    { releases: ids },
+                                                    options,
+                                                )
+                                            }
+                                        />
+                                    ) : (
+                                        <span className="text-sm text-muted-foreground">None</span>
+                                    )}
                                 </dd>
 
                                 <dt>Reporter</dt>
