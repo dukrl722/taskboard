@@ -93,9 +93,12 @@ export default function Board(props: Readonly<Props>) {
         setIssues(props.issues)
     }
 
+    const involved = props.people.filter(
+        (person) => person.assignable || issues.some((issue) => issue.assignee_id === person.id),
+    )
     const lanes: Lane[] = filters.lanes
         ? [
-              ...props.people.map((person) => ({ assignee: person.id, name: person.name })),
+              ...involved.map((person) => ({ assignee: person.id, name: person.name })),
               { assignee: null, name: 'Unassigned' },
           ]
         : [{ assignee: undefined }]
@@ -216,7 +219,7 @@ export default function Board(props: Readonly<Props>) {
             <div className="mt-3 pb-1.5">
                 <BoardToolbar
                     filters={filters}
-                    people={props.people}
+                    people={involved}
                     sprint={props.sprint}
                     projectId={props.project.id}
                     kanban={props.project.template === 'kanban'}

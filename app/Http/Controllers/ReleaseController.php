@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\FindIssueByKey;
+use App\Actions\ListProjectPeople;
 use App\Enums\SprintStatus;
 use App\Http\Requests\StoreReleaseRequest;
 use App\Http\Resources\IssueDetailResource;
@@ -14,7 +15,6 @@ use App\Models\Issue;
 use App\Models\Project;
 use App\Models\Release;
 use App\Models\Sprint;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,7 +22,7 @@ use Inertia\Response;
 
 class ReleaseController extends Controller
 {
-    public function index(Request $request, Project $project, FindIssueByKey $findIssue): Response
+    public function index(Request $request, Project $project, FindIssueByKey $findIssue, ListProjectPeople $listPeople): Response
     {
         $releases = $project->releases()
             ->with(['project', 'issues' => fn($query) => $query->with('column')->orderBy('number')])
@@ -52,7 +52,7 @@ class ReleaseController extends Controller
                 ->whereNot('status', SprintStatus::Closed)
                 ->get()
                 ->map(fn(Sprint $sprint): array => $sprint->only('id', 'name', 'status')),
-            'people' => User::query()->orderBy('name')->get(['id', 'name']),
+            'people' => $listPeople->handle($project),
             'issue' => function () use ($request, $project, $findIssue): ?array {
                 $issue = $request->filled('issue') ? $findIssue->handle($project, $request->string('issue')->toString()) : null;
 

@@ -165,22 +165,24 @@ export default function QuickAdd({
                             >
                                 <Unassigned /> Unassigned
                             </button>
-                            {people.map((option) => (
-                                <button
-                                    key={option.id}
-                                    type="button"
-                                    className={optionClass}
-                                    aria-pressed={option.id === assignee}
-                                    onClick={() => {
-                                        onAssigneeChange(option.id)
-                                        setOpen(null)
-                                        field.current?.focus()
-                                    }}
-                                >
-                                    <PersonAvatar person={option} className="size-5.5 border-0 text-[10px]" />{' '}
-                                    {option.name}
-                                </button>
-                            ))}
+                            {people
+                                .filter((option) => option.assignable)
+                                .map((option) => (
+                                    <button
+                                        key={option.id}
+                                        type="button"
+                                        className={optionClass}
+                                        aria-pressed={option.id === assignee}
+                                        onClick={() => {
+                                            onAssigneeChange(option.id)
+                                            setOpen(null)
+                                            field.current?.focus()
+                                        }}
+                                    >
+                                        <PersonAvatar person={option} className="size-5.5 border-0 text-[10px]" />{' '}
+                                        {option.name}
+                                    </button>
+                                ))}
                         </div>
                     )}
                 </div>

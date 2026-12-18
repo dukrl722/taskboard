@@ -191,7 +191,13 @@ export default function Backlog(props: Readonly<Props>) {
             <ProjectTabs projectId={props.project.id} current="Backlog" canManage={props.can.manage} />
 
             <div className="mt-3 flex flex-wrap items-center gap-2 pb-1.5">
-                <FilterControls filters={filters} people={props.people} onFiltersChange={setFilters} />
+                <FilterControls
+                    filters={filters}
+                    people={props.people.filter(
+                        (person) => person.assignable || issues.some((issue) => issue.assignee_id === person.id),
+                    )}
+                    onFiltersChange={setFilters}
+                />
                 <span className="flex-1" />
                 {props.can.contribute ? (
                     <button

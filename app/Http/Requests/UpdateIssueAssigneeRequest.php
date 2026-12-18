@@ -4,8 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests;
 
+use App\Models\Project;
+use App\Rules\AssignableToProject;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Validation\Rule;
 
 class UpdateIssueAssigneeRequest extends IssueSelectionRequest
 {
@@ -14,9 +15,12 @@ class UpdateIssueAssigneeRequest extends IssueSelectionRequest
      */
     public function rules(): array
     {
+        /** @var Project $project */
+        $project = $this->route('project');
+
         return [
             ...parent::rules(),
-            'assignee_id' => ['present', 'nullable', 'integer', Rule::exists('users', 'id')],
+            'assignee_id' => ['present', 'nullable', 'integer', new AssignableToProject($project)],
         ];
     }
 }

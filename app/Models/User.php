@@ -4,11 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Enums\ProjectRole;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -48,6 +51,23 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function canContributeTo(Builder $query, Project $project): void
+    {
+        $query->where(fn(Builder $query): Builder => $query
+            ->where('role', UserRole::Admin)
+            ->orWhereHas('memberships', fn(Builder $query): Builder => $query
+                ->where('project_id', $project->id)
+                ->whereIn('role', [ProjectRole::Member, ProjectRole::Admin]))
+            ->when(
+                (bool) $project->access->defaultRole()?->canContribute(),
+                fn(Builder $query): Builder => $query->orWhereDoesntHave('memberships', fn(Builder $query): Builder => $query->where('project_id', $project->id)),
+            ));
     }
 
     /**

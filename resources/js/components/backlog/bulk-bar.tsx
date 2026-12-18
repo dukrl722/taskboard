@@ -69,11 +69,13 @@ export default function BulkBar({
                 onChange={(event) => onAssign(event.target.value === 'none' ? null : Number(event.target.value))}
             >
                 <option value="">Assignee…</option>
-                {people.map((person) => (
-                    <option key={person.id} value={person.id}>
-                        {person.name}
-                    </option>
-                ))}
+                {people
+                    .filter((person) => person.assignable)
+                    .map((person) => (
+                        <option key={person.id} value={person.id}>
+                            {person.name}
+                        </option>
+                    ))}
                 <option value="none">Unassigned</option>
             </select>
             {onDelete && (

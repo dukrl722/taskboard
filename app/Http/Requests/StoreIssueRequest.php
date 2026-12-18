@@ -8,6 +8,7 @@ use App\Enums\IssuePriority;
 use App\Enums\IssueType;
 use App\Enums\SprintStatus;
 use App\Models\Project;
+use App\Rules\AssignableToProject;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,8 +27,8 @@ class StoreIssueRequest extends FormRequest
             'column_id' => ['required', 'integer', Rule::exists('columns', 'id')->where('project_id', $project->id)],
             'title' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::enum(IssueType::class)],
-            'assignee_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
-            'reporter_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
+            'assignee_id' => ['nullable', 'integer', new AssignableToProject($project)],
+            'reporter_id' => ['nullable', 'integer', new AssignableToProject($project)],
             'description' => ['nullable', 'string', 'max:20000'],
             'priority' => ['nullable', Rule::enum(IssuePriority::class)],
             'points' => ['nullable', 'integer', 'min:0', 'max:99'],

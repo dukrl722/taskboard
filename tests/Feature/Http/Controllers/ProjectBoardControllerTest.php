@@ -102,3 +102,21 @@ it('tells a viewer they can only look', function (): void {
             ->where('can.contribute', false)
             ->where('can.manage', false));
 });
+
+it('marks only the people who work in the project as assignable', function (): void {
+    $project = Project::factory()->create(['access' => ProjectAccess::Private, 'lead_id' => null]);
+    $member = ProjectMember::factory()->for($project)->create();
+    $viewer = ProjectMember::factory()->viewer()->for($project)->create();
+    $outsider = User::factory()->create();
+
+    actingAs(User::factory()->admin()->create())
+        ->get(route('projects.board.show', $project))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('people', function (mixed $people) use ($member, $viewer, $outsider): bool {
+                $assignable = collect($people)->pluck('assignable', 'id');
+
+                return $assignable[$member->user_id] === true
+                    && $assignable[$viewer->user_id] === false
+                    && $assignable[$outsider->id] === false;
+            }));
+});

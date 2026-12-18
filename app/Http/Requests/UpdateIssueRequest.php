@@ -9,6 +9,7 @@ use App\Enums\IssueType;
 use App\Enums\SprintStatus;
 use App\Models\Issue;
 use App\Models\Project;
+use App\Rules\AssignableToProject;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -34,8 +35,8 @@ class UpdateIssueRequest extends FormRequest
             'labels' => ['sometimes', 'array', 'max:10'],
             'labels.*' => ['string', 'max:30', 'distinct'],
             'due_on' => ['sometimes', 'nullable', 'date'],
-            'assignee_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')],
-            'reporter_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')],
+            'assignee_id' => ['sometimes', 'nullable', 'integer', new AssignableToProject($project)],
+            'reporter_id' => ['sometimes', 'nullable', 'integer', new AssignableToProject($project)],
             'column_id' => ['sometimes', 'integer', Rule::exists('columns', 'id')->where('project_id', $project->id)],
             'sprint_id' => [
                 'sometimes',

@@ -3,6 +3,7 @@ export type IssueType = 'story' | 'task' | 'bug'
 export type Person = {
     id: number
     name: string
+    assignable?: boolean
 }
 
 export type Column = {

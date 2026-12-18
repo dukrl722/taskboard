@@ -831,11 +831,16 @@ export default function IssueDialog({
                                                 className={fieldSelect}
                                             >
                                                 <option value="">Unassigned</option>
-                                                {people.map((candidate) => (
-                                                    <option key={candidate.id} value={candidate.id}>
-                                                        {candidate.name}
-                                                    </option>
-                                                ))}
+                                                {people
+                                                    .filter(
+                                                        (candidate) =>
+                                                            candidate.assignable || candidate.id === fields.assignee_id,
+                                                    )
+                                                    .map((candidate) => (
+                                                        <option key={candidate.id} value={candidate.id}>
+                                                            {candidate.name}
+                                                        </option>
+                                                    ))}
                                             </select>
                                         </span>
                                     </dd>
