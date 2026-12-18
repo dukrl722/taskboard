@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\CreateProject;
+use App\Enums\ColumnCategory;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
 use App\Enums\ProjectTemplate;
@@ -22,4 +23,21 @@ it('gives each new project the next color in the rotation', function (): void {
 
     expect($colors->take(8)->unique())->toHaveCount(8)
         ->and($colors->last())->toBe($colors->first());
+});
+
+it('sets up a board that ends in a done column', function (): void {
+    $project = resolve(CreateProject::class)->handle([
+        'name' => 'Board',
+        'key' => 'BRD',
+        'management' => ProjectManagement::Team,
+        'access' => ProjectAccess::Open,
+        'template' => ProjectTemplate::Kanban,
+        'lead_id' => null,
+    ]);
+
+    $categories = $project->columns()->get()->pluck('category');
+
+    expect($categories->first())->toBe(ColumnCategory::ToDo)
+        ->and($categories->last())->toBe(ColumnCategory::Done)
+        ->and($categories)->toHaveCount(6);
 });

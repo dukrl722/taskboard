@@ -6,6 +6,7 @@ import ProjectStarController from '@/actions/App/Http/Controllers/ProjectStarCon
 import ProjectIcon from '@/components/project-icon'
 import UserAvatar from '@/components/user-avatar'
 import { create, index } from '@/routes/projects'
+import { show } from '@/routes/projects/board'
 
 type Project = {
     id: number
@@ -15,6 +16,7 @@ type Project = {
     color: string
     lead: { id: number; name: string } | null
     starred: boolean
+    open: number
 }
 
 const columns =
@@ -93,7 +95,7 @@ export default function Projects({ projects }: Readonly<{ projects: Project[] }>
                         {visible.map((project) => (
                             <tr
                                 key={project.id}
-                                className={`${columns} min-h-14 border-b border-border text-sm last:border-b-0 hover:bg-drop max-[760px]:py-2`}
+                                className={`${columns} relative min-h-14 border-b border-border text-sm last:border-b-0 hover:bg-drop max-[760px]:py-2`}
                             >
                                 <td>
                                     <Link
@@ -107,7 +109,7 @@ export default function Projects({ projects }: Readonly<{ projects: Project[] }>
                                         aria-pressed={project.starred}
                                         aria-label={`${project.starred ? 'Unstar' : 'Star'} ${project.name}`}
                                         title={project.starred ? 'Starred' : 'Star'}
-                                        className="grid size-8 place-items-center rounded-md text-lg/none text-muted-foreground hover:bg-column aria-pressed:text-[#e0a400]"
+                                        className="relative z-1 grid size-8 place-items-center rounded-md text-lg/none text-muted-foreground hover:bg-column aria-pressed:text-[#e0a400]"
                                         data-test={`star-${project.key}`}
                                     >
                                         {project.starred ? '★' : '☆'}
@@ -116,7 +118,13 @@ export default function Projects({ projects }: Readonly<{ projects: Project[] }>
                                 <td className="flex min-w-0 items-center gap-2.5">
                                     <ProjectIcon projectKey={project.key} color={project.color} />
                                     <span className="min-w-0">
-                                        <b className="block truncate font-semibold">{project.name}</b>
+                                        <Link
+                                            href={show(project.id)}
+                                            className="block truncate font-semibold after:absolute after:inset-0"
+                                            data-test={`open-${project.key}`}
+                                        >
+                                            {project.name}
+                                        </Link>
                                         <small className="block truncate text-xs text-muted-foreground">
                                             {project.description}
                                         </small>
@@ -135,7 +143,7 @@ export default function Projects({ projects }: Readonly<{ projects: Project[] }>
                                 </td>
                                 <td className="text-muted-foreground max-[760px]:hidden">None</td>
                                 <td className="text-muted-foreground max-[760px]:hidden">–</td>
-                                <td className="max-[760px]:hidden">0</td>
+                                <td className="max-[760px]:hidden">{project.open}</td>
                             </tr>
                         ))}
                     </tbody>

@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Enums;
+
+enum ColumnCategory: string
+{
+    case ToDo = 'todo';
+    case InProgress = 'in_progress';
+    case Done = 'done';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::ToDo => 'To do',
+            self::InProgress => 'In progress',
+            self::Done => 'Done',
+        };
+    }
+}

@@ -31,5 +31,5 @@ it('stars a project and moves it to the top of the list', function (): void {
     visit(route('projects.index'))
         ->click('@star-ZUL')
         ->assertAriaAttribute('@star-ZUL', 'pressed', 'true')
-        ->assertScript("document.querySelector('tbody tr b').textContent", 'Zulu');
+        ->assertScript("document.querySelector('tbody tr [data-test^=open-]').textContent", 'Zulu');
 });

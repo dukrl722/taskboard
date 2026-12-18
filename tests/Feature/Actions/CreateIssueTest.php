@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Actions\CreateIssue;
+use App\Enums\IssueType;
+use App\Models\Column;
+use App\Models\Issue;
+use App\Models\User;
+
+it('numbers issues in sequence within their project', function (): void {
+    $column = Column::factory()->create();
+    $reporter = User::factory()->create();
+    $create = resolve(CreateIssue::class);
+
+    $first = $create->handle($column, $reporter, ['title' => 'First', 'type' => IssueType::Task, 'assignee_id' => null]);
+    $second = $create->handle($column, $reporter, ['title' => 'Second', 'type' => IssueType::Bug, 'assignee_id' => null]);
+    $elsewhere = $create->handle(Column::factory()->create(), $reporter, ['title' => 'Other project', 'type' => IssueType::Task, 'assignee_id' => null]);
+
+    expect([$first->number, $second->number, $elsewhere->number])->toBe([1, 2, 1])
+        ->and($second->reporter_id)->toBe($reporter->id);
+});
+
+it('adds the new issue to the bottom of its column', function (): void {
+    $column = Column::factory()->create();
+    Issue::factory()->for($column)->create(['position' => 7]);
+
+    $issue = resolve(CreateIssue::class)->handle($column, User::factory()->create(), [
+        'title' => 'New',
+        'type' => IssueType::Story,
+        'assignee_id' => null,
+    ]);
+
+    expect($issue->position)->toBe(8);
+});

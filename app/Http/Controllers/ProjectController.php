@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\CreateProject;
+use App\Enums\ColumnCategory;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
 use App\Enums\ProjectTemplate;
@@ -26,6 +27,7 @@ class ProjectController extends Controller
         $projects = Project::query()
             ->with('lead:id,name')
             ->withExists(['starredBy as starred' => fn(Builder $query): Builder => $query->whereKey($user?->id)])
+            ->withCount(['issues as open' => fn(Builder $query): Builder => $query->whereRelation('column', 'category', '!=', ColumnCategory::Done)])
             ->orderByDesc('starred')
             ->orderBy('name')
             ->get()
@@ -37,6 +39,7 @@ class ProjectController extends Controller
                 'color' => $project->color,
                 'lead' => $project->lead?->only('id', 'name'),
                 'starred' => (bool) $project->getAttribute('starred'),
+                'open' => (int) $project->getAttribute('open'),
             ]);
 
         return Inertia::render('projects/index', ['projects' => $projects]);

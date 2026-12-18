@@ -1,0 +1,53 @@
+import { Label, PriorityIcon, TypeIcon } from '@/components/board/icons'
+import type { Issue, Person } from '@/components/board/types'
+import PersonAvatar from '@/components/person-avatar'
+import { cn } from '@/lib/utils'
+
+type Props = {
+    issue: Issue
+    assignee: Person | undefined
+    dragging: boolean
+    onDragStart: (event: React.DragEvent) => void
+    onDragEnd: () => void
+}
+
+export default function IssueCard({ issue, assignee, dragging, onDragStart, onDragEnd }: Readonly<Props>) {
+    return (
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
+        <div
+            draggable
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            data-issue={issue.id}
+            data-test={`issue-${issue.key}`}
+            className={cn(
+                'block w-full cursor-grab rounded-md bg-card px-2.5 pt-2.5 pb-2 text-left shadow-[0_1px_0_var(--border),0_0_0_1px_var(--border)] hover:shadow-[0_0_0_1px_var(--link)]',
+                dragging && 'opacity-40',
+            )}
+        >
+            {issue.labels.length > 0 && (
+                <div className="mb-1.5 flex flex-wrap gap-1">
+                    {issue.labels.map((label) => (
+                        <Label key={label} label={label} />
+                    ))}
+                </div>
+            )}
+            <p className="mb-2 text-[15px]">{issue.title}</p>
+            <div className="flex items-center gap-1.75 text-[13px] text-muted-foreground">
+                <TypeIcon type={issue.type} />
+                <span className="font-medium">{issue.key}</span>
+                <PriorityIcon priority={issue.priority} />
+                <span
+                    title="Story points"
+                    className={cn(
+                        'ml-auto h-4 min-w-6 rounded-[3px] bg-points px-1.25 text-center text-xs/4 font-semibold text-foreground',
+                        !issue.points && 'invisible',
+                    )}
+                >
+                    {issue.points ?? 0}
+                </span>
+                <PersonAvatar person={assignee} className="size-6 border-0" />
+            </div>
+        </div>
+    )
+}

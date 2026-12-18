@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property ProjectAccess $access
  * @property ProjectTemplate $template
  * @property int|null $lead_id
+ * @property int $last_issue_number
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -40,6 +42,22 @@ class Project extends Model
     public function lead(): BelongsTo
     {
         return $this->belongsTo(User::class, 'lead_id');
+    }
+
+    /**
+     * @return HasMany<Column, $this>
+     */
+    public function columns(): HasMany
+    {
+        return $this->hasMany(Column::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<Issue, $this>
+     */
+    public function issues(): HasMany
+    {
+        return $this->hasMany(Issue::class);
     }
 
     /**

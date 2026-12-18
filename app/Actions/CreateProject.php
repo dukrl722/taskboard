@@ -4,13 +4,25 @@ declare(strict_types = 1);
 
 namespace App\Actions;
 
+use App\Enums\ColumnCategory;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
 use App\Enums\ProjectTemplate;
 use App\Models\Project;
+use Illuminate\Support\Facades\DB;
 
 class CreateProject
 {
+    /** @var list<array{string, int, ColumnCategory}> */
+    private const array COLUMNS = [
+        ['To Do', 0, ColumnCategory::ToDo],
+        ['In Progress', 3, ColumnCategory::InProgress],
+        ['In Review', 2, ColumnCategory::InProgress],
+        ['Change Request', 0, ColumnCategory::InProgress],
+        ['QA', 2, ColumnCategory::InProgress],
+        ['Done', 0, ColumnCategory::Done],
+    ];
+
     private const array COLORS = ['#3566c8', '#0b7fb3', '#2f7d46', '#c23d68', '#b7791f', '#8e3fa6', '#1f7a7a', '#4b4fd6'];
 
     /**
@@ -18,9 +30,22 @@ class CreateProject
      */
     public function handle(array $attributes): Project
     {
-        return Project::query()->create([
-            ...$attributes,
-            'color' => self::COLORS[Project::query()->count() % count(self::COLORS)],
-        ]);
+        return DB::transaction(function () use ($attributes): Project {
+            $project = Project::query()->create([
+                ...$attributes,
+                'color' => self::COLORS[Project::query()->count() % count(self::COLORS)],
+            ]);
+
+            foreach (self::COLUMNS as $index => [$name, $wipLimit, $category]) {
+                $project->columns()->create([
+                    'name' => $name,
+                    'wip_limit' => $wipLimit,
+                    'category' => $category,
+                    'position' => $index + 1,
+                ]);
+            }
+
+            return $project;
+        });
     }
 }

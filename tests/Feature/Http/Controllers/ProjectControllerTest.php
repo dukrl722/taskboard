@@ -5,6 +5,8 @@ declare(strict_types = 1);
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
 use App\Enums\ProjectTemplate;
+use App\Models\Column;
+use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
@@ -35,6 +37,17 @@ it('ignores stars from other users', function (): void {
         ->get(route('projects.index'))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->where('projects.0.starred', false));
+});
+
+it('counts the issues that are not done yet', function (): void {
+    $column = Column::factory()->create();
+    Issue::factory()->for($column)->count(2)->create();
+    Issue::factory()->for(Column::factory()->for($column->project)->done())->create();
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.index'))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('projects.0.open', 2));
 });
 
 it('creates a project from the form', function (): void {
