@@ -36,7 +36,7 @@ class ProjectController extends Controller
             ->withExists(['starredBy as starred' => fn(Builder $query): Builder => $query->whereKey($user?->id)])
             ->withCount(['issues as open' => fn(Builder $query): Builder => $query->whereRelation('column', 'category', '!=', ColumnCategory::Done)])
             ->orderByDesc('starred')
-            ->orderBy('name')
+            ->orderBy('id')
             ->get()
             ->map(fn(Project $project): array => [
                 'id' => $project->id,

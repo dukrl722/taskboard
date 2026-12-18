@@ -30,6 +30,20 @@ it('lists the projects the user starred before the others', function (): void {
             ->where('projects.1.starred', false));
 });
 
+it('keeps the projects in creation order within starred and unstarred', function (): void {
+    $user = User::factory()->create();
+    $first = Project::factory()->create(['name' => 'Zulu']);
+    $second = Project::factory()->create(['name' => 'Alpha']);
+    $first->starredBy()->attach($user);
+    $second->starredBy()->attach($user);
+
+    actingAs($user)
+        ->get(route('projects.index'))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('projects.0.name', 'Zulu')
+            ->where('projects.1.name', 'Alpha'));
+});
+
 it('ignores stars from other users', function (): void {
     $project = Project::factory()->create();
     $project->starredBy()->attach(User::factory()->create());
