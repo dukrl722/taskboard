@@ -95,7 +95,7 @@ it('creates a project from the form', function (): void {
             'lead_id' => $lead->id,
         ])
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('projects.index'));
+        ->assertRedirect(route('projects.backlog.show', Project::query()->sole()));
 
     $project = Project::query()->sole();
 
@@ -106,6 +106,18 @@ it('creates a project from the form', function (): void {
         ->access->toBe(ProjectAccess::Private)
         ->template->toBe(ProjectTemplate::Scrum)
         ->lead_id->toBe($lead->id);
+});
+
+it('opens the board of a new kanban project', function (): void {
+    actingAs(User::factory()->create())
+        ->post(route('projects.store'), [
+            'name' => 'Field Ops',
+            'key' => 'FO',
+            'management' => ProjectManagement::Team->value,
+            'access' => ProjectAccess::Open->value,
+            'template' => ProjectTemplate::Kanban->value,
+        ])
+        ->assertRedirect(route('projects.board.show', Project::query()->sole()));
 });
 
 it('rejects a key that another project already uses', function (): void {

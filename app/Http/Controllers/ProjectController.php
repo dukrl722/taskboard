@@ -74,7 +74,9 @@ class ProjectController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$project->name} created"]);
 
-        return to_route('projects.index');
+        return $project->template === ProjectTemplate::Scrum
+            ? to_route('projects.backlog.show', $project)
+            : to_route('projects.board.show', $project);
     }
 
     /**

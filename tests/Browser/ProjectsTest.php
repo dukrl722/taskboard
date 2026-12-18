@@ -7,7 +7,7 @@ use App\Models\User;
 
 use function Pest\Laravel\actingAs;
 
-it('creates a project from the full-page form and lists it', function (): void {
+it('creates a scrum project from the full-page form and opens its backlog', function (): void {
     actingAs(User::factory()->create());
 
     visit(route('projects.index'))
@@ -16,8 +16,9 @@ it('creates a project from the full-page form and lists it', function (): void {
         ->assertValue('#key', 'FO')
         ->click('@template-scrum')
         ->click('@create-project-submit')
-        ->assertPathIs('/projects')
-        ->assertSee('Field Operations')
+        ->assertPathEndsWith('/backlog')
+        ->assertSee('Field Operations created')
+        ->assertSee('FO Sprint 1')
         ->assertNoJavaScriptErrors();
 
     expect(Project::query()->where('key', 'FO')->exists())->toBeTrue();
