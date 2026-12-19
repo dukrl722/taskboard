@@ -8,6 +8,7 @@ import IssuePlacementController from '@/actions/App/Http/Controllers/IssuePlacem
 import BoardToolbar from '@/components/board/board-toolbar'
 import ColumnDialog from '@/components/board/column-dialog'
 import IssueCard from '@/components/board/issue-card'
+import ProjectTabs from '@/components/board/project-tabs'
 import QuickAdd from '@/components/board/quick-add'
 import type {
     Can,
@@ -214,6 +215,8 @@ export default function Board(props: Readonly<Props>) {
     return (
         <>
             <Head title={`${props.project.name} board`} />
+
+            <ProjectTabs projectId={props.project.id} current="Board" canManage={props.can.manage} />
 
             <div className="mt-3 pb-1.5">
                 <BoardToolbar
@@ -457,6 +460,5 @@ Board.layout = (props: Props) => ({
     breadcrumbs: [
         { title: 'Projects', href: index() },
         { title: props.project.name, href: show(props.project.id) },
-        { title: 'Board', href: show(props.project.id) },
     ],
 })

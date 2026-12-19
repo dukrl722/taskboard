@@ -23,5 +23,5 @@ export type SidebarProject = {
 export type SidebarData = {
     starred: SidebarProject[]
     recent: SidebarProject[]
-    project: (SidebarProject & { template: 'kanban' | 'scrum'; can: { manage: boolean } }) | null
+    current: number | null
 }

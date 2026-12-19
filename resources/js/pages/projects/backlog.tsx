@@ -15,6 +15,7 @@ import BacklogSection from '@/components/backlog/backlog-section'
 import BulkBar from '@/components/backlog/bulk-bar'
 import FilterControls from '@/components/board/filter-controls'
 import { buttonClass } from '@/components/board/menu'
+import ProjectTabs from '@/components/board/project-tabs'
 import SprintMenu from '@/components/board/sprint-menu'
 import type { Can, Column, Filters, Issue, IssueDetail, Person, Sprint } from '@/components/board/types'
 import IssueDialog from '@/components/issue/issue-dialog'
@@ -22,7 +23,6 @@ import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
 import { show } from '@/routes/projects/backlog'
-import { show as board } from '@/routes/projects/board'
 
 type Props = {
     project: { id: number; name: string; key: string; template: 'kanban' | 'scrum' }
@@ -187,6 +187,8 @@ export default function Backlog(props: Readonly<Props>) {
     return (
         <>
             <Head title={`${props.project.name} backlog`} />
+
+            <ProjectTabs projectId={props.project.id} current="Backlog" canManage={props.can.manage} />
 
             <div className="mt-3 flex flex-wrap items-center gap-2 pb-1.5">
                 <FilterControls
@@ -360,7 +362,6 @@ Backlog.layout = (props: Props) => ({
     fill: true,
     breadcrumbs: [
         { title: 'Projects', href: index() },
-        { title: props.project.name, href: board(props.project.id) },
-        { title: 'Backlog', href: show(props.project.id) },
+        { title: props.project.name, href: show(props.project.id) },
     ],
 })

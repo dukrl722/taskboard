@@ -68,10 +68,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...resolve(ListSidebarProjects::class)->handle($user),
-            'project' => $project instanceof Project ? [
-                ...$project->only('id', 'name', 'key', 'color', 'template'),
-                'can' => ['manage' => $user->can('manage', $project)],
-            ] : null,
+            'current' => $project instanceof Project ? $project->id : null,
         ];
     }
 }

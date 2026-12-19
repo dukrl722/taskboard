@@ -6,13 +6,13 @@ import ReleasePublicationController from '@/actions/App/Http/Controllers/Release
 import ViewOnlyBadge from '@/components/access/view-only-badge'
 import { TypeIcon } from '@/components/board/icons'
 import { buttonClass } from '@/components/board/menu'
+import ProjectTabs from '@/components/board/project-tabs'
 import type { Can, Column, IssueDetail, Person, Release, Sprint } from '@/components/board/types'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import ReleaseDialog from '@/components/release/release-dialog'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
-import { show as board } from '@/routes/projects/board'
 import { index as releasesIndex } from '@/routes/projects/releases'
 
 type Props = {
@@ -56,6 +56,8 @@ export default function Releases(props: Readonly<Props>) {
     return (
         <>
             <Head title={`${props.project.name} releases`} />
+
+            <ProjectTabs projectId={props.project.id} current="Releases" canManage={props.can.manage} />
 
             <div className="mt-3 flex flex-wrap items-center gap-2 pb-1.5">
                 <span className="flex-1" />
@@ -178,7 +180,6 @@ Releases.layout = (props: Props) => ({
     fill: true,
     breadcrumbs: [
         { title: 'Projects', href: index() },
-        { title: props.project.name, href: board(props.project.id) },
-        { title: 'Releases', href: releasesIndex(props.project.id) },
+        { title: props.project.name, href: releasesIndex(props.project.id) },
     ],
 })

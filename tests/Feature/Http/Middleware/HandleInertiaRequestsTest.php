@@ -24,7 +24,7 @@ it('shares the starred projects the person can still open', function (): void {
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->has('sidebar.starred', 1)
             ->where('sidebar.starred.0', $open->only('id', 'name', 'key', 'color'))
-            ->where('sidebar.project', null));
+            ->where('sidebar.current', null));
 });
 
 it('shares the recent projects the person can open that are not starred, newest first', function (): void {
@@ -45,16 +45,13 @@ it('shares the recent projects the person can open that are not starred, newest 
             ->where('sidebar.recent.2.id', $second->id));
 });
 
-it('shares the open project and whether the person manages it', function (bool $manager): void {
-    $member = $manager ? ProjectMember::factory()->admin()->create() : ProjectMember::factory()->create();
+it('shares which project is open', function (): void {
+    $member = ProjectMember::factory()->create();
 
     actingAs($member->user)
         ->get(route('projects.backlog.show', $member->project))
-        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
-            ->where('sidebar.project.id', $member->project->id)
-            ->where('sidebar.project.template', $member->project->template->value)
-            ->where('sidebar.project.can.manage', $manager));
-})->with([true, false]);
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page->where('sidebar.current', $member->project->id));
+});
 
 it('opens the sidebar unless the person collapsed it', function (?string $cookie, bool $open): void {
     $request = actingAs(User::factory()->create());

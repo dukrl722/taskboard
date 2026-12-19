@@ -12,12 +12,12 @@ import type { RoleOption } from '@/components/access/role-cards'
 import RoleSelect from '@/components/access/role-select'
 import RolesLegend from '@/components/access/roles-legend'
 import { buttonClass } from '@/components/board/menu'
+import ProjectTabs from '@/components/board/project-tabs'
 import SettingsCard from '@/components/settings-card'
 import UserAvatar from '@/components/user-avatar'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
 import { show } from '@/routes/projects/access'
-import { show as board } from '@/routes/projects/board'
 import type { Auth } from '@/types'
 
 type Member = {
@@ -87,6 +87,8 @@ export default function Access({
     return (
         <>
             <Head title={`${project.name} access`} />
+
+            <ProjectTabs projectId={project.id} current="Access" canManage />
 
             <header className="mt-4 mb-4">
                 <h1 className="text-[28px]/[1.2] font-semibold">Access</h1>
@@ -227,7 +229,6 @@ export default function Access({
 Access.layout = (props: Props) => ({
     breadcrumbs: [
         { title: 'Projects', href: index() },
-        { title: props.project.name, href: board(props.project.id) },
-        { title: 'Access', href: show(props.project.id) },
+        { title: props.project.name, href: show(props.project.id) },
     ],
 })
