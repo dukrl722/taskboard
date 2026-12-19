@@ -27,3 +27,16 @@ it('moves an issue to the bottom of the column when no issue follows it', functi
 
     expect($column->issues()->orderBy('position')->pluck('id')->all())->toBe([$other->id, $moving->id]);
 });
+
+it('records the move when the issue changes column', function (): void {
+    $from = Column::factory()->create();
+    $to = Column::factory()->for($from->project)->create();
+    $issue = Issue::factory()->for($from)->create();
+
+    resolve(MoveIssue::class)->handle($issue, $to, null);
+    resolve(MoveIssue::class)->handle($issue, $to, null);
+
+    expect($issue->transitions()->get(['from_column_id', 'column_id'])->toArray())->toBe([
+        ['from_column_id' => $from->id, 'column_id' => $to->id],
+    ]);
+});

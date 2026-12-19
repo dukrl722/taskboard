@@ -50,3 +50,18 @@ it('creates the subtasks in order and keeps the chosen reporter', function (): v
     expect($issue->subtasks()->pluck('title')->all())->toBe(['Design', 'Build'])
         ->and($issue->reporter_id)->toBe($reporter->id);
 });
+
+it('records the column the issue starts in', function (): void {
+    $column = Column::factory()->create();
+
+    $issue = resolve(CreateIssue::class)->handle($column, User::factory()->create(), [
+        'title' => 'New',
+        'type' => IssueType::Task,
+        'assignee_id' => null,
+        'sprint_id' => null,
+    ]);
+
+    expect($issue->transitions()->get(['from_column_id', 'column_id'])->toArray())->toBe([
+        ['from_column_id' => null, 'column_id' => $column->id],
+    ]);
+});

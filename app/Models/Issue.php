@@ -114,6 +114,14 @@ class Issue extends Model
     }
 
     /**
+     * @return HasMany<IssueTransition, $this>
+     */
+    public function transitions(): HasMany
+    {
+        return $this->hasMany(IssueTransition::class)->oldest()->orderBy('id');
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function reporter(): BelongsTo

@@ -40,6 +40,8 @@ class CreateIssue
                 'rank' => (int) $project->issues()->max('rank') + 1,
             ]);
 
+            $issue->transitions()->create(['column_id' => $column->id]);
+
             foreach ($subtasks as $title) {
                 $this->createSubtask->handle($issue, $title);
             }

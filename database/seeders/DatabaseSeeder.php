@@ -16,6 +16,7 @@ use App\Enums\UserRole;
 use App\Models\Issue;
 use App\Models\Project;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -148,6 +149,7 @@ class DatabaseSeeder extends Seeder
 
             $project->sprints()->delete();
             $this->seedIssues($project, self::ISSUES[$key], $this->seedSprints($project, self::SPRINTS[$key]), $people);
+            $this->seedHistory($project);
         }
 
         $this->seedDetails($people);
@@ -188,6 +190,30 @@ class DatabaseSeeder extends Seeder
             ]);
             $release->issues()->attach($project->issues()->whereIn('number', $numbers)->pluck('id'));
         }
+    }
+
+    private function seedHistory(Project $project): void
+    {
+        $now = CarbonImmutable::now();
+        $start = $project->sprints()->where('status', SprintStatus::Active)->value('starts_on');
+        $since = $start === null ? $now->subDays(13)->startOfDay() : CarbonImmutable::parse($start)->min($now);
+        $columns = $project->columns()->pluck('id')->all();
+
+        $project->issues()->each(function (Issue $issue) use ($columns, $since, $now): void {
+            $target = (int) array_search($issue->column_id, $columns, true);
+            $span = $since->diffInSeconds($now) * (0.15 + ($issue->number % 7) / 10);
+
+            $issue->forceFill(['created_at' => $since])->save();
+            $issue->transitions()->create(['column_id' => $columns[0], 'created_at' => $since]);
+
+            for ($step = 1; $step <= $target; $step++) {
+                $issue->transitions()->create([
+                    'from_column_id' => $columns[$step - 1],
+                    'column_id' => $columns[$step],
+                    'created_at' => $since->addSeconds((int) ($span * ($step / $target) ** 0.7)),
+                ]);
+            }
+        });
     }
 
     /**

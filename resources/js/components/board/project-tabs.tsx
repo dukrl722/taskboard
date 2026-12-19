@@ -6,6 +6,7 @@ import { show as backlog } from '@/routes/projects/backlog'
 import { show as board } from '@/routes/projects/board'
 import { show as integration } from '@/routes/projects/integration'
 import { index as releases } from '@/routes/projects/releases'
+import { show as reports } from '@/routes/projects/reports'
 
 const tabs = [
     {
@@ -35,6 +36,16 @@ const tabs = [
             <>
                 <path d="M2 6h12v7.5H2z" />
                 <path d="M2 6l2-3.5h8L14 6M6.5 9h3" />
+            </>
+        ),
+    },
+    {
+        name: 'Reports',
+        route: reports,
+        icon: (
+            <>
+                <path d="M2 13.5h12" />
+                <path d="M4 11V7.5M8 11V3.5M12 11V6" />
             </>
         ),
     },
@@ -70,7 +81,7 @@ export default function ProjectTabs({
     canManage,
 }: Readonly<{
     projectId: number
-    current: 'Board' | 'Backlog' | 'Releases' | 'Access' | 'Integrations'
+    current: 'Board' | 'Backlog' | 'Releases' | 'Reports' | 'Access' | 'Integrations'
     canManage: boolean
 }>) {
     const nav = useRef<HTMLElement>(null)

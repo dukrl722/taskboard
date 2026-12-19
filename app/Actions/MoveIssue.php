@@ -24,6 +24,10 @@ class MoveIssue
             $index = $before instanceof Issue ? array_search($before->id, $order, true) : false;
             array_splice($order, $index === false ? count($order) : $index, 0, [$issue->id]);
 
+            if ($issue->column_id !== $column->id) {
+                $issue->transitions()->create(['from_column_id' => $issue->column_id, 'column_id' => $column->id]);
+            }
+
             $issue->update(['column_id' => $column->id]);
 
             foreach ($order as $position => $id) {

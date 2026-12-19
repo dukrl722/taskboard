@@ -22,6 +22,7 @@ use App\Http\Controllers\ProjectBoardController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectIntegrationController;
 use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\ProjectReportController;
 use App\Http\Controllers\ProjectStarController;
 use App\Http\Controllers\ReleaseController;
 use App\Http\Controllers\ReleasePublicationController;
@@ -48,6 +49,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::get('board', [ProjectBoardController::class, 'show'])->name('board.show');
         Route::get('backlog', [ProjectBacklogController::class, 'show'])->name('backlog.show');
         Route::get('releases', [ReleaseController::class, 'index'])->name('releases.index');
+        Route::get('reports', [ProjectReportController::class, 'show'])->name('reports.show');
 
         Route::middleware('can:contribute,project')->group(function (): void {
             Route::post('issues', [IssueController::class, 'store'])->name('issues.store');
