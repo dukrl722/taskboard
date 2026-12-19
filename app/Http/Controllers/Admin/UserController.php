@@ -15,6 +15,7 @@ use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -22,21 +23,34 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
-    public function index(): Response
+    private const int PER_PAGE = 10;
+
+    public function index(Request $request): Response|RedirectResponse
     {
+        $search = $request->string('search')->trim()->toString();
+
+        $users = User::query()
+            ->matching($search)
+            ->with(['memberships' => fn($query) => $query->with('project:id,key')->orderBy('project_id')])
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+
+        if ($users->isEmpty() && $users->currentPage() > 1) {
+            return redirect($users->url($users->lastPage()));
+        }
+
         return Inertia::render('admin/users', [
-            'users' => User::query()
-                ->with(['memberships' => fn($query) => $query->with('project:id,key')->orderBy('project_id')])
-                ->orderBy('name')
-                ->get()
-                ->map(fn(User $user): array => [
-                    ...$user->only('id', 'name', 'email', 'job_title', 'team', 'role'),
-                    'projects' => $user->memberships->map(fn(ProjectMember $member): array => [
-                        'id' => $member->project_id,
-                        'key' => $member->project->key,
-                        'role' => $member->role,
-                    ]),
+            'users' => $users->through(fn(User $user): array => [
+                ...$user->only('id', 'name', 'email', 'job_title', 'team', 'role'),
+                'projects' => $user->memberships->map(fn(ProjectMember $member): array => [
+                    'id' => $member->project_id,
+                    'key' => $member->project->key,
+                    'role' => $member->role,
                 ]),
+            ]),
+            'search' => $search,
             'projects' => Project::query()->orderBy('id')->get(['id', 'name', 'key', 'color']),
             'userRoles' => array_map(fn(UserRole $role): array => [
                 'value' => $role->value,

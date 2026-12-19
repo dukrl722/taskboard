@@ -21,10 +21,43 @@ it('lists people with the projects they were added to', function (): void {
         ->get(route('admin.users.index'))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->component('admin/users')
-            ->where('users.0.id', $member->user_id)
-            ->where('users.0.projects.0.id', $member->project_id)
-            ->where('users.0.projects.0.role', ProjectRole::Viewer->value)
+            ->where('users.data.0.id', $member->user_id)
+            ->where('users.data.0.projects.0.id', $member->project_id)
+            ->where('users.data.0.projects.0.role', ProjectRole::Viewer->value)
             ->has('projects', 1));
+});
+
+it('lists people in pages of ten', function (): void {
+    User::factory()->count(10)->create();
+
+    actingAs(User::factory()->admin()->create())
+        ->get(route('admin.users.index', ['page' => 2]))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->has('users.data', 1)
+            ->where('users.current_page', 2)
+            ->where('users.total', 11));
+});
+
+it('searches people by name or email across every page', function (): void {
+    User::factory()->count(12)->create();
+    $byName = User::factory()->create(['name' => 'Quirina Souza', 'email' => 'q.souza@example.com']);
+    $byEmail = User::factory()->create(['name' => 'Daniel Melo', 'email' => 'quirina.team@example.com']);
+
+    actingAs(User::factory()->admin()->create(['name' => 'Zoe']))
+        ->get(route('admin.users.index', ['search' => 'quirina']))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('search', 'quirina')
+            ->has('users.data', 2)
+            ->where('users.data.0.id', $byEmail->id)
+            ->where('users.data.1.id', $byName->id));
+});
+
+it('goes back to the last page when the current one no longer has people', function (): void {
+    User::factory()->count(10)->create();
+
+    actingAs(User::factory()->admin()->create())
+        ->get(route('admin.users.index', ['page' => 5]))
+        ->assertRedirect(route('admin.users.index', ['page' => 2]));
 });
 
 it('keeps people who are not administrators out', function (): void {

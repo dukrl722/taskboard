@@ -57,6 +57,25 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      * @param  Builder<self>  $query
      */
     #[Scope]
+    protected function matching(Builder $query, string $term): void
+    {
+        $term = mb_trim($term);
+
+        if ($term === '') {
+            return;
+        }
+
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        $query->where(fn(Builder $query): Builder => $query
+            ->whereLike('name', $like)
+            ->orWhereLike('email', $like));
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
     protected function canContributeTo(Builder $query, Project $project): void
     {
         $query->where(fn(Builder $query): Builder => $query

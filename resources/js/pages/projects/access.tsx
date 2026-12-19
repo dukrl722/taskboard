@@ -9,6 +9,7 @@ import type { Candidate } from '@/components/access/add-people-dialog'
 import AddPeopleDialog from '@/components/access/add-people-dialog'
 import ConfirmDialog from '@/components/access/confirm-dialog'
 import type { RoleOption } from '@/components/access/role-cards'
+import RoleSelect from '@/components/access/role-select'
 import RolesLegend from '@/components/access/roles-legend'
 import { buttonClass } from '@/components/board/menu'
 import ProjectTabs from '@/components/board/project-tabs'
@@ -35,9 +36,6 @@ type Props = {
 }
 
 const accessIcons: Record<string, LucideIcon> = { open: LockOpen, limited: Clock, private: Lock }
-
-const selectClass =
-    'h-8.5 cursor-pointer rounded-md border border-border bg-background px-2 text-sm text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0 disabled:cursor-default disabled:opacity-65 [&>option]:bg-card'
 
 const afterRemoval: Record<string, string> = {
     open: 'They’ll still be able to work in it as a member, because general access is Open.',
@@ -168,21 +166,15 @@ export default function Access({
                                                 {[member.user.email, member.user.job_title].filter(Boolean).join(' · ')}
                                             </small>
                                         </span>
-                                        <select
+                                        <RoleSelect
                                             value={member.role}
+                                            options={[...projectRoles].reverse()}
                                             disabled={self}
                                             title={self ? 'Ask another admin to change your role' : undefined}
-                                            onChange={(event) => changeRole(member, event.target.value)}
+                                            onChange={(role) => changeRole(member, role)}
                                             aria-label={`Role of ${member.user.name}`}
-                                            className={selectClass}
                                             data-test={`member-role-${member.user.id}`}
-                                        >
-                                            {[...projectRoles].reverse().map((role) => (
-                                                <option key={role.value} value={role.value}>
-                                                    {role.label}
-                                                </option>
-                                            ))}
-                                        </select>
+                                        />
                                         {!self && (
                                             <button
                                                 type="button"

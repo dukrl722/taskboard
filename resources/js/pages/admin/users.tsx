@@ -1,15 +1,18 @@
 import { Head, router, usePage } from '@inertiajs/react'
 import { Search } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController'
 import UserRoleController from '@/actions/App/Http/Controllers/Admin/UserRoleController'
 import ConfirmDialog from '@/components/access/confirm-dialog'
+import RoleSelect from '@/components/access/role-select'
 import RolesLegend from '@/components/access/roles-legend'
 import ProjectAccessSummary from '@/components/admin/project-access-summary'
 import type { AdminProject, AdminUser, RoleOptions } from '@/components/admin/types'
 import UserDialog from '@/components/admin/user-dialog'
 import { buttonClass } from '@/components/board/menu'
+import type { Paginated } from '@/components/pagination'
+import Pagination from '@/components/pagination'
 import UserAvatar from '@/components/user-avatar'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/admin/users'
@@ -17,26 +20,43 @@ import { index as projectsIndex } from '@/routes/projects'
 import type { Auth } from '@/types'
 
 type Props = RoleOptions & {
-    users: AdminUser[]
+    users: Paginated<AdminUser>
+    search: string
     projects: AdminProject[]
 }
 
 const columns =
     'grid grid-cols-[minmax(220px,2fr)_150px_minmax(160px,2fr)_200px] items-center gap-3 px-3.5 max-[860px]:grid-cols-[minmax(0,1fr)_auto]'
 
-const selectClass =
-    'h-8.5 w-full cursor-pointer rounded-md border border-border bg-background px-2 text-sm text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0 disabled:cursor-default disabled:opacity-65 [&>option]:bg-card'
-
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
-export default function Users({ users, projects, userRoles, projectRoles }: Readonly<Props>) {
+export default function Users({ users, search, projects, userRoles, projectRoles }: Readonly<Props>) {
     const { auth } = usePage<{ auth: Auth }>().props
-    const [query, setQuery] = useState('')
+    const [query, setQuery] = useState(search)
     const [editing, setEditing] = useState<AdminUser | 'new' | null>(null)
     const [removing, setRemoving] = useState<AdminUser | null>(null)
     const [processing, setProcessing] = useState(false)
-    const term = query.trim().toLowerCase()
-    const visible = users.filter((user) => `${user.name} ${user.email}`.toLowerCase().includes(term))
+    const visible = users.data
+
+    useEffect(() => {
+        const term = query.trim()
+
+        if (term === search) {
+            return
+        }
+
+        const timer = setTimeout(
+            () =>
+                router.get(index.url(), term === '' ? {} : { search: term }, {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                }),
+            300,
+        )
+
+        return () => clearTimeout(timer)
+    }, [query, search])
 
     const changeRole = (user: AdminUser, role: string) =>
         router.put(UserRoleController.update(user.id).url, { role }, { preserveScroll: true })
@@ -90,10 +110,10 @@ export default function Users({ users, projects, userRoles, projectRoles }: Read
                         onChange={(event) => setQuery(event.target.value)}
                         placeholder="Search people"
                         aria-label="Search people"
+                        data-test="people-search"
                         className="h-9.5 w-65 rounded-md border border-border bg-background pr-2.5 pl-8 text-base text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0 max-[600px]:w-full"
                     />
                 </label>
-                <span className="text-sm text-muted-foreground">{plural(visible.length, 'person', 'people')}</span>
             </div>
 
             <div className="overflow-hidden rounded-lg border border-border bg-card">
@@ -141,21 +161,16 @@ export default function Users({ users, projects, userRoles, projectRoles }: Read
                                         </span>
                                     </td>
                                     <td className="max-[860px]:hidden">
-                                        <select
+                                        <RoleSelect
                                             value={user.role}
+                                            options={userRoles}
                                             disabled={self}
                                             title={self ? 'You can’t change your own role' : undefined}
-                                            onChange={(event) => changeRole(user, event.target.value)}
+                                            onChange={(role) => changeRole(user, role)}
                                             aria-label={`Role of ${user.name}`}
-                                            className={selectClass}
+                                            className="-ml-2.5"
                                             data-test={`user-role-${user.id}`}
-                                        >
-                                            {userRoles.map((role) => (
-                                                <option key={role.value} value={role.value}>
-                                                    {role.label}
-                                                </option>
-                                            ))}
-                                        </select>
+                                        />
                                     </td>
                                     <td className="max-[860px]:hidden">
                                         {user.role === 'admin' ? (
@@ -194,6 +209,12 @@ export default function Users({ users, projects, userRoles, projectRoles }: Read
                         })}
                     </tbody>
                 </table>
+
+                {visible.length > 0 && (
+                    <div className="border-t border-border">
+                        <Pagination page={users} noun={['person', 'people']} />
+                    </div>
+                )}
 
                 {visible.length === 0 && (
                     <p className="p-7 text-center text-muted-foreground">No people match your search</p>
