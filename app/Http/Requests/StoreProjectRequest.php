@@ -27,7 +27,7 @@ class StoreProjectRequest extends FormRequest
             'template' => ['required', Rule::enum(ProjectTemplate::class)],
             'lead_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
             'code_host' => ['nullable', Rule::enum(CodeHost::class)->only(array_filter(CodeHost::cases(), fn(CodeHost $codeHost): bool => $codeHost->isConfigured()))],
-            'repository' => ['nullable', 'required_with:code_host', 'string', 'max:255', 'regex:/^[\w.-]+(\/[\w.-]+)+$/'],
+            'repository' => ['nullable', 'string', 'max:255', 'regex:/^[\w.-]+(\/[\w.-]+)+$/'],
         ];
     }
 
@@ -42,7 +42,6 @@ class StoreProjectRequest extends FormRequest
             'key.regex' => 'Key must start with a letter and have 2 to 6 letters or numbers.',
             'key.unique' => 'Another project already uses the key :input.',
             'code_host.enum' => 'This code host isn’t set up on this server yet.',
-            'repository.required_with' => 'Enter the repository to link.',
             'repository.regex' => 'Enter the repository as owner/name, or paste its URL.',
         ];
     }

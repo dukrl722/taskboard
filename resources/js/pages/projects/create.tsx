@@ -320,7 +320,7 @@ export default function CreateProject({
                                 <div className="mt-4 grid gap-1.5 text-xs font-semibold text-muted-foreground">
                                     <label htmlFor="repository">
                                         {codeHost.value === 'gitlab' ? 'Project' : 'Repository'}
-                                        <Required />
+                                        <span className="font-normal"> (optional)</span>
                                     </label>
                                     <input
                                         id="repository"
@@ -340,8 +340,8 @@ export default function CreateProject({
                                         data-test="repository-input"
                                     />
                                     <small className="font-normal">
-                                        On {codeHost.server}. You’ll authorize {codeHost.label} next, and a webhook is
-                                        added to this repository.
+                                        On {codeHost.server}. You’ll authorize {codeHost.label} next. Leave it empty to
+                                        pick from your repositories after connecting.
                                     </small>
                                     <InputError message={errors.repository} />
                                 </div>

@@ -141,7 +141,7 @@ it('sends the creator to the code host to link the repository of a new project',
         ->assertSessionHas('code_host_authorization.project_id', Project::query()->sole()->id);
 });
 
-it('asks for the repository when a code host is chosen', function (): void {
+it('connects a new project without a repository so one can be picked afterwards', function (): void {
     config(['services.github.client_id' => 'test-client', 'services.github.client_secret' => 'test-secret']);
 
     actingAs(User::factory()->admin()->create())
@@ -152,10 +152,10 @@ it('asks for the repository when a code host is chosen', function (): void {
             'access' => ProjectAccess::Open->value,
             'template' => ProjectTemplate::Kanban->value,
             'code_host' => 'github',
+            'repository' => '',
         ])
-        ->assertSessionHasErrors('repository');
-
-    expect(Project::query()->count())->toBe(0);
+        ->assertRedirectContains('https://github.com/login/oauth/authorize')
+        ->assertSessionHas('code_host_authorization', fn(array $authorization): bool => $authorization['repository'] === null);
 });
 
 it('rejects a key that another project already uses', function (): void {

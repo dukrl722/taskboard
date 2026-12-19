@@ -97,7 +97,7 @@ class ProjectController extends Controller
         $codeHost = $request->enum('code_host', CodeHost::class);
 
         if ($codeHost instanceof CodeHost) {
-            return Inertia::location($start->handle($project, $codeHost, $request->string('repository')->toString()));
+            return Inertia::location($start->handle($project, $codeHost, $request->filled('repository') ? $request->string('repository')->toString() : null));
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$project->name} created"]);

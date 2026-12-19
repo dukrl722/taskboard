@@ -53,7 +53,9 @@ class CodeHostCallbackController extends Controller
         /** @var User $user */
         $user = $request->user();
         $connection = $connect->handle($project, $codeHost, $token, $user);
-        $message = ['type' => 'success', 'message' => "Connected to {$codeHost->label()}"];
+        $message = ['type' => 'success', 'message' => $connection->repositories()->exists()
+            ? "Connected to {$codeHost->label()}"
+            : "Connected to {$codeHost->label()}. Now link a repository."];
 
         if ($pending['repository'] !== null) {
             try {
