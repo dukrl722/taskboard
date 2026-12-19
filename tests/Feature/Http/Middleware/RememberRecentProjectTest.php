@@ -3,38 +3,42 @@
 declare(strict_types = 1);
 
 use App\Enums\ProjectAccess;
-use App\Http\Middleware\RememberRecentProject;
 use App\Models\Project;
 use App\Models\User;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertDatabaseCount;
+use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\freezeTime;
+use function Pest\Laravel\travel;
 
-it('remembers the projects a person opens, newest first', function (): void {
-    $first = Project::factory()->create();
-    $second = Project::factory()->create();
+it('records when a person opens a project', function (): void {
+    freezeTime();
+    $user = User::factory()->create();
+    $project = Project::factory()->create();
 
-    actingAs(User::factory()->create())
-        ->get(route('projects.board.show', $first))
-        ->assertSessionHas(RememberRecentProject::SESSION_KEY, [$first->id]);
+    actingAs($user)->get(route('projects.board.show', $project))->assertOk();
 
-    $this->get(route('projects.backlog.show', $second))->assertSessionHas(RememberRecentProject::SESSION_KEY, [$second->id, $first->id]);
-    $this->get(route('projects.releases.index', $first))->assertSessionHas(RememberRecentProject::SESSION_KEY, [$first->id, $second->id]);
+    assertDatabaseHas('project_visits', ['user_id' => $user->id, 'project_id' => $project->id, 'visited_at' => now()]);
 });
 
-it('keeps only the six latest projects', function (): void {
-    $projects = Project::factory()->count(7)->create();
-    actingAs(User::factory()->create());
+it('moves the visit forward when the person opens the project again', function (): void {
+    freezeTime();
+    $user = User::factory()->create();
+    $project = Project::factory()->create();
+    actingAs($user)->get(route('projects.board.show', $project));
 
-    $projects->each(fn(Project $project) => $this->get(route('projects.board.show', $project)));
+    travel(5)->minutes();
+    $this->get(route('projects.backlog.show', $project));
 
-    $this->get(route('projects.index'))->assertSessionHas(RememberRecentProject::SESSION_KEY, $projects->reverse()->take(6)->pluck('id')->values()->all());
+    assertDatabaseCount('project_visits', 1);
+    assertDatabaseHas('project_visits', ['user_id' => $user->id, 'project_id' => $project->id, 'visited_at' => now()]);
 });
 
-it('does not remember a project the person cannot open', function (): void {
+it('does not record a project the person cannot open', function (): void {
     $project = Project::factory()->create(['access' => ProjectAccess::Private]);
 
-    actingAs(User::factory()->create())
-        ->get(route('projects.board.show', $project))
-        ->assertForbidden()
-        ->assertSessionMissing(RememberRecentProject::SESSION_KEY);
+    actingAs(User::factory()->create())->get(route('projects.board.show', $project))->assertForbidden();
+
+    assertDatabaseCount('project_visits', 0);
 });

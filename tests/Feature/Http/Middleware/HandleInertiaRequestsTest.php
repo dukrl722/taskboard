@@ -3,7 +3,6 @@
 declare(strict_types = 1);
 
 use App\Enums\ProjectAccess;
-use App\Http\Middleware\RememberRecentProject;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\User;
@@ -28,13 +27,16 @@ it('shares the starred projects the person can still open', function (): void {
             ->where('sidebar.project', null));
 });
 
-it('shares the recent projects that are not starred, newest first', function (): void {
+it('shares the recent projects the person can open that are not starred, newest first', function (): void {
     $user = User::factory()->create();
     [$first, $second, $third, $fourth, $starred] = Project::factory()->count(5)->create();
+    $hidden = Project::factory()->create(['access' => ProjectAccess::Private]);
     $starred->starredBy()->attach($user);
+    collect([$first, $second, $third, $fourth, $starred, $hidden])->each(fn(Project $project, int $minutes) => $user
+        ->visitedProjects()
+        ->attach($project, ['visited_at' => now()->addMinutes($minutes)]));
 
     actingAs($user)
-        ->withSession([RememberRecentProject::SESSION_KEY => [$starred->id, $fourth->id, $third->id, $second->id, $first->id]])
         ->get(route('projects.index'))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->has('sidebar.recent', 3)

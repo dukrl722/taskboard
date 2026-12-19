@@ -106,6 +106,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * @return BelongsToMany<Project, $this>
+     */
+    public function visitedProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class, 'project_visits')->withPivot('visited_at');
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

@@ -64,12 +64,10 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        /** @var list<int> $recent */
-        $recent = $request->session()->get(RememberRecentProject::SESSION_KEY, []);
         $project = $request->route('project');
 
         return [
-            ...resolve(ListSidebarProjects::class)->handle($user, $recent),
+            ...resolve(ListSidebarProjects::class)->handle($user),
             'project' => $project instanceof Project ? [
                 ...$project->only('id', 'name', 'key', 'color', 'template'),
                 'can' => ['manage' => $user->can('manage', $project)],
