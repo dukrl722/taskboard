@@ -9,7 +9,6 @@ import RepositoryController from '@/actions/App/Http/Controllers/RepositoryContr
 import ConfirmDialog from '@/components/access/confirm-dialog'
 import { ago, plural } from '@/components/board/dates'
 import { buttonClass } from '@/components/board/menu'
-import ProjectTabs from '@/components/board/project-tabs'
 import type { CodeHostOption, CodeHostValue } from '@/components/code-host/code-host-logo'
 import CodeHostLogo, { pullRequestTerms } from '@/components/code-host/code-host-logo'
 import InputError from '@/components/input-error'
@@ -17,6 +16,7 @@ import SettingsCard from '@/components/settings-card'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
 import { show } from '@/routes/projects/board'
+import { show as integration } from '@/routes/projects/integration'
 
 type Connection = {
     provider: CodeHostValue
@@ -129,8 +129,6 @@ export default function Integration({
     return (
         <>
             <Head title={`${project.name} integrations`} />
-
-            <ProjectTabs projectId={project.id} current="Integrations" canManage />
 
             <header className="mt-4 mb-4">
                 <h1 className="text-[28px]/[1.2] font-semibold">Integrations</h1>
@@ -421,5 +419,6 @@ Integration.layout = (props: Props) => ({
     breadcrumbs: [
         { title: 'Projects', href: index() },
         { title: props.project.name, href: show(props.project.id) },
+        { title: 'Integrations', href: integration(props.project.id) },
     ],
 })

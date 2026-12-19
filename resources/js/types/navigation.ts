@@ -12,3 +12,16 @@ export type NavItem = {
     icon?: LucideIcon | null
     isActive?: boolean
 }
+
+export type SidebarProject = {
+    id: number
+    name: string
+    key: string
+    color: string
+}
+
+export type SidebarData = {
+    starred: SidebarProject[]
+    recent: SidebarProject[]
+    project: (SidebarProject & { template: 'kanban' | 'scrum'; can: { manage: boolean } }) | null
+}

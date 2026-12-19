@@ -31,6 +31,7 @@ use App\Http\Controllers\SprintActivationController;
 use App\Http\Controllers\SprintCompletionController;
 use App\Http\Controllers\SprintController;
 use App\Http\Controllers\SubtaskController;
+use App\Http\Middleware\RememberRecentProject;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -41,7 +42,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::resource('projects', ProjectController::class)->only(['create', 'store'])->middleware('can:create,'.Project::class);
 
-    Route::prefix('projects/{project}')->name('projects.')->scopeBindings()->middleware('can:view,project')->group(function (): void {
+    Route::prefix('projects/{project}')->name('projects.')->scopeBindings()->middleware(['can:view,project', RememberRecentProject::class])->group(function (): void {
         Route::post('star', [ProjectStarController::class, 'store'])->name('star.store');
         Route::delete('star', [ProjectStarController::class, 'destroy'])->name('star.destroy');
         Route::get('board', [ProjectBoardController::class, 'show'])->name('board.show');

@@ -4,6 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Http\Middleware;
 
+use App\Actions\ListSidebarProjects;
+use App\Models\Project;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Override;
@@ -45,6 +48,32 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'sidebar' => fn(): ?array => $this->sidebar($request),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function sidebar(Request $request): ?array
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        /** @var list<int> $recent */
+        $recent = $request->session()->get(RememberRecentProject::SESSION_KEY, []);
+        $project = $request->route('project');
+
+        return [
+            ...resolve(ListSidebarProjects::class)->handle($user, $recent),
+            'project' => $project instanceof Project ? [
+                ...$project->only('id', 'name', 'key', 'color', 'template'),
+                'can' => ['manage' => $user->can('manage', $project)],
+            ] : null,
         ];
     }
 }
