@@ -139,6 +139,26 @@ class Project extends Model
     }
 
     /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function matching(Builder $query, string $term): void
+    {
+        $term = mb_trim($term);
+
+        if ($term === '') {
+            return;
+        }
+
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        $query->where(fn(Builder $query): Builder => $query
+            ->whereLike('name', $like)
+            ->orWhereLike('key', $like)
+            ->orWhereLike('description', $like));
+    }
+
+    /**
      * @return BelongsToMany<User, $this>
      */
     public function starredBy(): BelongsToMany

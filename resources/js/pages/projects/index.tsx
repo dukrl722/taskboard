@@ -1,9 +1,11 @@
-import { Head, Link } from '@inertiajs/react'
+import { Head, Link, router } from '@inertiajs/react'
 import { Search } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import ProjectStarController from '@/actions/App/Http/Controllers/ProjectStarController'
 import ViewOnlyBadge from '@/components/access/view-only-badge'
+import type { Paginated } from '@/components/pagination'
+import Pagination from '@/components/pagination'
 import ProjectIcon from '@/components/project-icon'
 import UserAvatar from '@/components/user-avatar'
 import { create, index } from '@/routes/projects'
@@ -25,12 +27,36 @@ type Project = {
 const columns =
     'grid grid-cols-[36px_minmax(180px,2fr)_70px_minmax(130px,1fr)_minmax(120px,1fr)_minmax(130px,1fr)_70px] items-center gap-3 px-3.5 max-[760px]:grid-cols-[36px_minmax(0,1fr)_60px]'
 
-export default function Projects({ projects, canCreate }: Readonly<{ projects: Project[]; canCreate: boolean }>) {
-    const [query, setQuery] = useState('')
-    const term = query.trim().toLowerCase()
-    const visible = projects.filter((project) =>
-        `${project.name} ${project.key} ${project.description ?? ''}`.toLowerCase().includes(term),
-    )
+type Props = {
+    projects: Paginated<Project>
+    search: string
+    hasProjects: boolean
+    canCreate: boolean
+}
+
+export default function Projects({ projects, search, hasProjects, canCreate }: Readonly<Props>) {
+    const [query, setQuery] = useState(search)
+    const visible = projects.data
+
+    useEffect(() => {
+        const term = query.trim()
+
+        if (term === search) {
+            return
+        }
+
+        const timer = setTimeout(
+            () =>
+                router.get(index.url(), term === '' ? {} : { search: term }, {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                }),
+            300,
+        )
+
+        return () => clearTimeout(timer)
+    }, [query, search])
 
     return (
         <>
@@ -59,12 +85,10 @@ export default function Projects({ projects, canCreate }: Readonly<{ projects: P
                         onChange={(event) => setQuery(event.target.value)}
                         placeholder="Search projects"
                         aria-label="Search projects"
+                        data-test="project-search"
                         className="h-9.5 w-65 rounded-md border border-border bg-background pr-2.5 pl-8 text-base text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0 max-[600px]:w-full"
                     />
                 </label>
-                <span className="text-sm text-muted-foreground">
-                    {visible.length} {visible.length === 1 ? 'project' : 'projects'}
-                </span>
             </div>
 
             <div className="overflow-hidden rounded-lg border border-border bg-card">
@@ -181,9 +205,15 @@ export default function Projects({ projects, canCreate }: Readonly<{ projects: P
                     </tbody>
                 </table>
 
+                {visible.length > 0 && (
+                    <div className="border-t border-border">
+                        <Pagination page={projects} noun={['project', 'projects']} />
+                    </div>
+                )}
+
                 {visible.length === 0 && (
                     <p className="p-7 text-center text-muted-foreground">
-                        {projects.length === 0
+                        {!hasProjects
                             ? canCreate
                                 ? 'No projects yet'
                                 : 'You don’t have access to any projects yet. Ask an administrator to add you.'

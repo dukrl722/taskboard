@@ -34,3 +34,20 @@ it('stars a project and moves it to the top of the list', function (): void {
         ->assertAriaAttribute('@star-ZUL', 'pressed', 'true')
         ->assertScript("document.querySelector('tbody tr [data-test^=open-]').textContent", 'Zulu');
 });
+
+it('moves between pages and searches every project', function (): void {
+    actingAs(User::factory()->create());
+    Project::factory()->count(10)->create(['description' => null]);
+    Project::factory()->create(['name' => 'Zulu Gateway', 'key' => 'ZUL', 'description' => null]);
+
+    visit(route('projects.index'))
+        ->assertDontSee('Zulu Gateway')
+        ->click('@pagination-next')
+        ->assertSee('Zulu Gateway')
+        ->assertQueryStringHas('page', '2')
+        ->click('@pagination-page-1')
+        ->fill('@project-search', 'zulu')
+        ->assertSee('Zulu Gateway')
+        ->assertSee('1–1 of 1 project')
+        ->assertNoJavaScriptErrors();
+});

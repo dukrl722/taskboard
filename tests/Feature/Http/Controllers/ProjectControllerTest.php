@@ -27,10 +27,10 @@ it('lists the projects the user starred before the others', function (): void {
         ->get(route('projects.index'))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->component('projects/index')
-            ->where('projects.0.name', 'Zulu')
-            ->where('projects.0.starred', true)
-            ->where('projects.1.name', 'Alpha')
-            ->where('projects.1.starred', false));
+            ->where('projects.data.0.name', 'Zulu')
+            ->where('projects.data.0.starred', true)
+            ->where('projects.data.1.name', 'Alpha')
+            ->where('projects.data.1.starred', false));
 });
 
 it('keeps the projects in creation order within starred and unstarred', function (): void {
@@ -43,8 +43,8 @@ it('keeps the projects in creation order within starred and unstarred', function
     actingAs($user)
         ->get(route('projects.index'))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
-            ->where('projects.0.name', 'Zulu')
-            ->where('projects.1.name', 'Alpha'));
+            ->where('projects.data.0.name', 'Zulu')
+            ->where('projects.data.1.name', 'Alpha'));
 });
 
 it('ignores stars from other users', function (): void {
@@ -54,7 +54,7 @@ it('ignores stars from other users', function (): void {
     actingAs(User::factory()->create())
         ->get(route('projects.index'))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
-            ->where('projects.0.starred', false));
+            ->where('projects.data.0.starred', false));
 });
 
 it('counts the issues that are not done yet', function (): void {
@@ -65,7 +65,7 @@ it('counts the issues that are not done yet', function (): void {
     actingAs(User::factory()->create())
         ->get(route('projects.index'))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
-            ->where('projects.0.open', 2));
+            ->where('projects.data.0.open', 2));
 });
 
 it('shows the active sprint with its points done', function (): void {
@@ -79,9 +79,9 @@ it('shows the active sprint with its points done', function (): void {
     actingAs(User::factory()->create())
         ->get(route('projects.index'))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
-            ->where('projects.0.sprint.name', 'Sprint 14')
-            ->where('projects.0.sprint.points', 8)
-            ->where('projects.0.sprint.done', 3));
+            ->where('projects.data.0.sprint.name', 'Sprint 14')
+            ->where('projects.data.0.sprint.points', 8)
+            ->where('projects.data.0.sprint.done', 3));
 });
 
 it('creates a project from the form', function (): void {
@@ -195,12 +195,50 @@ it('lists only the projects the user can see, with their role', function (): voi
     actingAs($user)
         ->get(route('projects.index'))
         ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
-            ->has('projects', 2)
-            ->where('projects.0.id', $limited->id)
-            ->where('projects.0.role', ProjectRole::Viewer->value)
-            ->where('projects.1.id', $private->project_id)
-            ->where('projects.1.role', ProjectRole::Member->value)
+            ->has('projects.data', 2)
+            ->where('projects.data.0.id', $limited->id)
+            ->where('projects.data.0.role', ProjectRole::Viewer->value)
+            ->where('projects.data.1.id', $private->project_id)
+            ->where('projects.data.1.role', ProjectRole::Member->value)
             ->where('canCreate', false));
+});
+
+it('lists the projects in pages of ten', function (): void {
+    Project::factory()->count(11)->create();
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.index', ['page' => 2]))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->has('projects.data', 1)
+            ->where('projects.current_page', 2)
+            ->where('projects.last_page', 2)
+            ->where('projects.total', 11));
+});
+
+it('searches the projects by name, key or description across every page', function (): void {
+    Project::factory()->count(15)->create(['description' => null]);
+    $byName = Project::factory()->create(['name' => 'Billing Service', 'key' => 'BIL']);
+    $byDescription = Project::factory()->create(['name' => 'Payments', 'key' => 'PAY', 'description' => 'Sends billing reminders']);
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.index', ['search' => ' billing ']))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('search', 'billing')
+            ->where('hasProjects', true)
+            ->has('projects.data', 2)
+            ->where('projects.data.0.id', $byName->id)
+            ->where('projects.data.1.id', $byDescription->id)
+            ->where('projects.next_page_url', null));
+});
+
+it('treats wildcard characters in the search as plain text', function (): void {
+    Project::factory()->create(['name' => 'Alpha']);
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.index', ['search' => '%']))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->has('projects.data', 0)
+            ->where('hasProjects', true));
 });
 
 it('keeps people who are not administrators from creating projects', function (): void {

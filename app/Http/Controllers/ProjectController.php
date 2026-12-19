@@ -27,13 +27,18 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class ProjectController extends Controller
 {
+    private const int PER_PAGE = 10;
+
     public function index(Request $request): Response
     {
         /** @var User $user */
         $user = $request->user();
 
+        $search = $request->string('search')->trim()->toString();
+
         $projects = Project::query()
             ->visibleTo($user)
+            ->matching($search)
             ->addSelect(['member_role' => ProjectMember::query()
                 ->select('role')
                 ->whereColumn('project_id', 'projects.id')
@@ -48,8 +53,9 @@ class ProjectController extends Controller
             ->withCount(['issues as open' => fn(Builder $query): Builder => $query->whereRelation('column', 'category', '!=', ColumnCategory::Done)])
             ->orderByDesc('starred')
             ->orderBy('id')
-            ->get()
-            ->map(fn(Project $project): array => [
+            ->paginate(self::PER_PAGE)
+            ->withQueryString()
+            ->through(fn(Project $project): array => [
                 'id' => $project->id,
                 'name' => $project->name,
                 'key' => $project->key,
@@ -70,6 +76,8 @@ class ProjectController extends Controller
 
         return Inertia::render('projects/index', [
             'projects' => $projects,
+            'search' => $search,
+            'hasProjects' => $search === '' ? $projects->total() > 0 : Project::query()->visibleTo($user)->exists(),
             'canCreate' => $user->can('create', Project::class),
         ]);
     }
