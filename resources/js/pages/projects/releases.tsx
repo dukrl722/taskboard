@@ -7,7 +7,7 @@ import ViewOnlyBadge from '@/components/access/view-only-badge'
 import { TypeIcon } from '@/components/board/icons'
 import { buttonClass } from '@/components/board/menu'
 import ProjectTabs from '@/components/board/project-tabs'
-import type { Can, Column, IssueDetail, Person, Release, Sprint } from '@/components/board/types'
+import type { Can, Column, Epic, IssueDetail, Person, Release, Sprint } from '@/components/board/types'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import ReleaseDialog from '@/components/release/release-dialog'
@@ -23,6 +23,7 @@ type Props = {
     columns: Pick<Column, 'id' | 'name' | 'category'>[]
     sprints: Pick<Sprint, 'id' | 'name' | 'status'>[]
     people: Person[]
+    epics: Epic[]
     issue: IssueDetail | null
 }
 
@@ -164,6 +165,7 @@ export default function Releases(props: Readonly<Props>) {
                     defaults={{ column_id: props.columns[0].id, sprint_id: null }}
                     columns={props.columns}
                     people={props.people}
+                    epics={props.epics}
                     sprints={props.sprints}
                     can={props.can}
                     onClose={detail.close}

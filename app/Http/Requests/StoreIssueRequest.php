@@ -35,6 +35,7 @@ class StoreIssueRequest extends FormRequest
             'labels' => ['array', 'max:10'],
             'labels.*' => ['string', 'max:30', 'distinct'],
             'due_on' => ['nullable', 'date'],
+            'epic_id' => ['nullable', 'integer', Rule::exists('epics', 'id')->where('project_id', $project->id)],
             'subtasks' => ['array', 'max:50'],
             'subtasks.*' => ['string', 'max:255'],
             'sprint_id' => [
@@ -64,7 +65,7 @@ class StoreIssueRequest extends FormRequest
     }
 
     /**
-     * @return array{title: string, type: IssueType, priority: IssuePriority, description: string|null, points: int|null, labels: list<string>, due_on: string|null, assignee_id: int|null, reporter_id: int|null, sprint_id: int|null, subtasks: list<string>}
+     * @return array{title: string, type: IssueType, priority: IssuePriority, description: string|null, points: int|null, labels: list<string>, due_on: string|null, assignee_id: int|null, reporter_id: int|null, sprint_id: int|null, epic_id: int|null, subtasks: list<string>}
      */
     public function toData(): array
     {
@@ -84,6 +85,7 @@ class StoreIssueRequest extends FormRequest
             'assignee_id' => $this->filled('assignee_id') ? $this->integer('assignee_id') : null,
             'reporter_id' => $this->filled('reporter_id') ? $this->integer('reporter_id') : null,
             'sprint_id' => $this->filled('sprint_id') ? $this->integer('sprint_id') : null,
+            'epic_id' => $this->filled('epic_id') ? $this->integer('epic_id') : null,
             'subtasks' => $subtasks,
         ];
     }

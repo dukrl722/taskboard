@@ -1,5 +1,5 @@
 import { buttonClass } from '@/components/board/menu'
-import type { Column, Person, Sprint } from '@/components/board/types'
+import type { Column, Epic, Person, Sprint } from '@/components/board/types'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -8,9 +8,11 @@ type Props = {
     sprints: Sprint[]
     columns: Pick<Column, 'id' | 'name'>[]
     people: Person[]
+    epics: Epic[]
     onMove: (sprint: number | null) => void
     onStatus: (column: number) => void
     onAssign: (person: number | null) => void
+    onEpic: (epic: number | null) => void
     onDelete: (() => void) | null
     onClear: () => void
 }
@@ -22,9 +24,11 @@ export default function BulkBar({
     sprints,
     columns,
     people,
+    epics,
     onMove,
     onStatus,
     onAssign,
+    onEpic,
     onDelete,
     onClear,
 }: Readonly<Props>) {
@@ -81,6 +85,23 @@ export default function BulkBar({
                     ))}
                 <option value="none">{t('Unassigned')}</option>
             </select>
+            {epics.length > 0 && (
+                <select
+                    value=""
+                    aria-label={t('Change epic')}
+                    className={selectClass}
+                    onChange={(event) => onEpic(event.target.value === 'none' ? null : Number(event.target.value))}
+                    data-test="bulk-epic"
+                >
+                    <option value="">{t('Epic…')}</option>
+                    {epics.map((epic) => (
+                        <option key={epic.id} value={epic.id}>
+                            {epic.name}
+                        </option>
+                    ))}
+                    <option value="none">{t('No epic')}</option>
+                </select>
+            )}
             {onDelete && (
                 <button
                     type="button"

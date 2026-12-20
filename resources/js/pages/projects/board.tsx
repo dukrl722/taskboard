@@ -7,12 +7,14 @@ import IssueController from '@/actions/App/Http/Controllers/IssueController'
 import IssuePlacementController from '@/actions/App/Http/Controllers/IssuePlacementController'
 import BoardToolbar from '@/components/board/board-toolbar'
 import ColumnDialog from '@/components/board/column-dialog'
+import { emptyFilters, matchesFilters } from '@/components/board/filter-controls'
 import IssueCard from '@/components/board/issue-card'
 import ProjectTabs from '@/components/board/project-tabs'
 import QuickAdd from '@/components/board/quick-add'
 import type {
     Can,
     Column,
+    Epic,
     Filters,
     Issue,
     IssueDetail,
@@ -22,6 +24,7 @@ import type {
     Sprint,
 } from '@/components/board/types'
 import type { CodeHostValue } from '@/components/code-host/code-host-logo'
+import { EpicSquare } from '@/components/epic/epic-tag'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import PersonAvatar from '@/components/person-avatar'
@@ -39,25 +42,13 @@ type Props = {
     columns: Column[]
     issues: Issue[]
     people: Person[]
+    epics: Epic[]
     categories: { value: Column['category']; label: string }[]
     issue: IssueDetail | null
     codeHost: CodeHostValue | null
 }
 
 type Slot = { column: number; lane: string }
-
-const laneKey = (lane: Lane): string => (lane.assignee === undefined ? 'all' : String(lane.assignee))
-
-const matches = (issue: Issue, filters: Filters): boolean => {
-    const query = filters.query.trim().toLowerCase()
-
-    return (
-        (filters.people.size === 0 || filters.people.has(issue.assignee_id)) &&
-        (filters.type === '' || issue.type === filters.type) &&
-        (filters.priority === '' || String(issue.priority) === filters.priority) &&
-        (query === '' || `${issue.title} ${issue.key} ${issue.labels.join(' ')}`.toLowerCase().includes(query))
-    )
-}
 
 const insertBefore = (target: HTMLElement, clientY: number): number | null => {
     const cards = [...target.querySelectorAll<HTMLElement>('[data-issue]:not([data-dragging])')]
@@ -76,16 +67,11 @@ export default function Board(props: Readonly<Props>) {
     const [source, setSource] = useState({ columns: props.columns, issues: props.issues })
     const [columns, setColumns] = useState(props.columns)
     const [issues, setIssues] = useState(props.issues)
-    const [filters, setFilters] = useState<Filters>({
-        query: '',
-        people: new Set(),
-        type: '',
-        priority: '',
-        lanes: false,
-    })
+    const [filters, setFilters] = useState<Filters>(emptyFilters)
     const [quickAdd, setQuickAdd] = useState<Slot | null>(null)
     const [quickType, setQuickType] = useState<IssueType>('task')
     const [quickAssignee, setQuickAssignee] = useState<number | null>(null)
+    const [quickEpic, setQuickEpic] = useState<number | null>(null)
     const [editing, setEditing] = useState<Column | null | undefined>(undefined)
     const detail = useIssueDialog(props.issue)
     const [dragIssue, setDragIssue] = useState<number | null>(null)
@@ -102,20 +88,28 @@ export default function Board(props: Readonly<Props>) {
     const involved = props.people.filter(
         (person) => person.assignable || issues.some((issue) => issue.assignee_id === person.id),
     )
-    const lanes: Lane[] = filters.lanes
-        ? [
-              ...involved.map((person) => ({ assignee: person.id, name: person.name })),
-              { assignee: null, name: t('Unassigned') },
-          ]
-        : [{ assignee: undefined }]
-    const visible = issues.filter((issue) => matches(issue, filters))
+    const lanes: Lane[] =
+        filters.lanes === 'assignee'
+            ? [
+                  ...involved.map((person) => ({ key: String(person.id), assignee: person.id, name: person.name })),
+                  { key: 'null', assignee: null, name: t('Unassigned') },
+              ]
+            : filters.lanes === 'epic'
+              ? [
+                    ...props.epics.map((epic) => ({ key: `epic-${epic.id}`, epic: epic.id, name: epic.name })),
+                    { key: 'epic-none', epic: null, name: t('No epic') },
+                ]
+              : [{ key: 'all' }]
+    const visible = issues.filter((issue) => matchesFilters(issue, filters, props.epics))
+    const epicOf = (id: number | null) => props.epics.find((epic) => epic.id === id)
     const person = (id: number | null) => props.people.find((candidate) => candidate.id === id)
     const closeQuickAdd = useCallback(() => setQuickAdd(null), [])
 
     const openQuickAdd = (column: number, lane: Lane) => {
         setQuickType('task')
         setQuickAssignee(lane.assignee ?? null)
-        setQuickAdd({ column, lane: laneKey(lane) })
+        setQuickEpic(lane.epic !== undefined ? lane.epic : typeof filters.epic === 'number' ? filters.epic : null)
+        setQuickAdd({ column, lane: lane.key })
     }
 
     const createIssue = (column: number, title: string, done: () => void) => {
@@ -126,6 +120,7 @@ export default function Board(props: Readonly<Props>) {
                 title,
                 type: quickType,
                 assignee_id: quickAssignee,
+                epic_id: quickEpic,
                 sprint_id: props.sprint?.id ?? null,
             },
             { preserveScroll: true, preserveState: true, onSuccess: done },
@@ -143,6 +138,7 @@ export default function Board(props: Readonly<Props>) {
             ...issue,
             column_id: column.id,
             assignee_id: lane.assignee === undefined ? issue.assignee_id : lane.assignee,
+            epic_id: lane.epic === undefined ? issue.epic_id : lane.epic,
         }
         const rest = issues.filter((candidate) => candidate.id !== id)
         const target = before === null ? -1 : rest.findIndex((candidate) => candidate.id === before)
@@ -171,6 +167,7 @@ export default function Board(props: Readonly<Props>) {
                 column_id: column.id,
                 before_id: before,
                 ...(lane.assignee === undefined ? {} : { assignee_id: lane.assignee }),
+                ...(lane.epic === undefined || lane.epic === issue.epic_id ? {} : { epic_id: lane.epic }),
             },
             { preserveScroll: true, preserveState: true },
         )
@@ -234,6 +231,7 @@ export default function Board(props: Readonly<Props>) {
                 <BoardToolbar
                     filters={filters}
                     people={involved}
+                    epics={props.epics}
                     sprint={props.sprint}
                     projectId={props.project.id}
                     kanban={props.project.template === 'kanban'}
@@ -325,19 +323,30 @@ export default function Board(props: Readonly<Props>) {
                     })}
 
                     {lanes.map((lane, laneIndex) => {
-                        const key = laneKey(lane)
+                        const key = lane.key
                         const last = laneIndex === lanes.length - 1
                         const inLane = visible.filter(
-                            (issue) => lane.assignee === undefined || issue.assignee_id === lane.assignee,
+                            (issue) =>
+                                (lane.assignee === undefined || issue.assignee_id === lane.assignee) &&
+                                (lane.epic === undefined || issue.epic_id === lane.epic),
                         )
+                        const laneEpic = lane.epic === undefined ? undefined : epicOf(lane.epic)
 
                         return [
-                            lane.assignee !== undefined && (
+                            key !== 'all' && (
                                 <div
                                     key={`lane-${key}`}
                                     className="col-span-full flex items-center gap-2 px-1 pt-4 pb-2 text-sm font-semibold"
+                                    data-test={`lane-${key}`}
                                 >
-                                    <PersonAvatar person={person(lane.assignee)} /> {lane.name}{' '}
+                                    {lane.epic === undefined ? (
+                                        <PersonAvatar person={person(lane.assignee ?? null)} />
+                                    ) : laneEpic ? (
+                                        <EpicSquare color={laneEpic.color} className="size-3.5" />
+                                    ) : (
+                                        <span className="inline-block size-3.5 rounded-[3px] border border-dashed border-muted-foreground" />
+                                    )}{' '}
+                                    {lane.name}{' '}
                                     <span className="font-normal text-muted-foreground">
                                         {choice(':count item', ':count items', inLane.length)}
                                     </span>
@@ -392,6 +401,7 @@ export default function Board(props: Readonly<Props>) {
                                                 issue={issue}
                                                 codeHost={props.codeHost}
                                                 assignee={person(issue.assignee_id)}
+                                                epic={epicOf(issue.epic_id)}
                                                 dragging={dragIssue === issue.id}
                                                 draggable={props.can.contribute}
                                                 onDragStart={(event) => {
@@ -463,6 +473,7 @@ export default function Board(props: Readonly<Props>) {
                     defaults={{ column_id: columns[0].id, sprint_id: props.sprint?.id ?? null }}
                     columns={columns}
                     people={props.people}
+                    epics={props.epics}
                     sprints={props.sprint ? [{ ...props.sprint, status: 'active' }] : []}
                     onClose={detail.close}
                 />

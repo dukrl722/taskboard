@@ -2,7 +2,8 @@ import { Search } from 'lucide-react'
 
 import { issueTypes, priorityOptions } from '@/components/board/icons'
 import Menu, { menuItemClass } from '@/components/board/menu'
-import type { Filters, Person } from '@/components/board/types'
+import type { Epic, Filters, Issue, Person } from '@/components/board/types'
+import { matchesEpic } from '@/components/epic/epic-tag'
 import PersonAvatar from '@/components/person-avatar'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -10,7 +11,30 @@ import { cn } from '@/lib/utils'
 type Props = {
     filters: Filters
     people: Person[]
+    epics: Epic[]
     onFiltersChange: (filters: Filters) => void
+}
+
+export const emptyFilters: Filters = {
+    query: '',
+    people: new Set(),
+    type: '',
+    priority: '',
+    epic: null,
+    lanes: 'none',
+}
+
+export const matchesFilters = (issue: Issue, filters: Filters, epics: Epic[]): boolean => {
+    const query = filters.query.trim().toLowerCase()
+    const epic = epics.find((candidate) => candidate.id === issue.epic_id)?.name ?? ''
+
+    return (
+        (filters.people.size === 0 || filters.people.has(issue.assignee_id)) &&
+        (filters.type === '' || issue.type === filters.type) &&
+        (filters.priority === '' || String(issue.priority) === filters.priority) &&
+        matchesEpic(issue, filters.epic) &&
+        (query === '' || `${issue.title} ${issue.key} ${issue.labels.join(' ')} ${epic}`.toLowerCase().includes(query))
+    )
 }
 
 export const toolbarIcon = 'size-4 fill-none stroke-current stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round]'
@@ -18,9 +42,9 @@ const icon = toolbarIcon
 const selectClass =
     'mt-1 block h-10 w-full rounded-md border border-border bg-background px-2.5 text-base text-foreground focus:border-link focus:outline-0'
 
-export default function FilterControls({ filters, people, onFiltersChange }: Readonly<Props>) {
+export default function FilterControls({ filters, people, epics, onFiltersChange }: Readonly<Props>) {
     const { t } = useTrans()
-    const active = (filters.type ? 1 : 0) + (filters.priority ? 1 : 0)
+    const active = (filters.type ? 1 : 0) + (filters.priority ? 1 : 0) + (filters.epic === null ? 0 : 1)
 
     const togglePerson = (id: number | null) => {
         const next = new Set(filters.people)
@@ -124,12 +148,39 @@ export default function FilterControls({ filters, people, onFiltersChange }: Rea
                         ))}
                     </select>
                 </label>
+                {epics.length > 0 && (
+                    <label className="block px-2 py-1.5 text-[13px] font-medium text-muted-foreground">
+                        {t('Epic')}
+                        <select
+                            value={filters.epic ?? ''}
+                            onChange={(event) =>
+                                onFiltersChange({
+                                    ...filters,
+                                    epic:
+                                        event.target.value === ''
+                                            ? null
+                                            : event.target.value === 'none'
+                                              ? 'none'
+                                              : Number(event.target.value),
+                                })
+                            }
+                            className={selectClass}
+                            data-test="filter-epic"
+                        >
+                            <option value="">{t('All epics')}</option>
+                            {epics.map((epic) => (
+                                <option key={epic.id} value={epic.id}>
+                                    {epic.name}
+                                </option>
+                            ))}
+                            <option value="none">{t('No epic')}</option>
+                        </select>
+                    </label>
+                )}
                 <button
                     type="button"
                     className={menuItemClass}
-                    onClick={() =>
-                        onFiltersChange({ ...filters, query: '', people: new Set(), type: '', priority: '' })
-                    }
+                    onClick={() => onFiltersChange({ ...emptyFilters, lanes: filters.lanes })}
                 >
                     {t('Clear filters')}
                 </button>

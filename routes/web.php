@@ -4,14 +4,17 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserRoleController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\CodeHostAuthorizationController;
 use App\Http\Controllers\CodeHostCallbackController;
 use App\Http\Controllers\CodeHostConnectionController;
 use App\Http\Controllers\ColumnController;
 use App\Http\Controllers\ColumnOrderController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\EpicController;
 use App\Http\Controllers\IssueAssigneeController;
 use App\Http\Controllers\IssueController;
+use App\Http\Controllers\IssueEpicController;
 use App\Http\Controllers\IssuePlacementController;
 use App\Http\Controllers\IssueReleaseController;
 use App\Http\Controllers\IssueSprintController;
@@ -53,21 +56,26 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::get('backlog', [ProjectBacklogController::class, 'show'])->name('backlog.show');
         Route::get('releases', [ReleaseController::class, 'index'])->name('releases.index');
         Route::get('reports', [ProjectReportController::class, 'show'])->name('reports.show');
+        Route::resource('issues.attachments', AttachmentController::class)->only(['show']);
 
         Route::middleware('can:contribute,project')->group(function (): void {
             Route::post('issues', [IssueController::class, 'store'])->name('issues.store');
             Route::patch('issues/{issue}', [IssueController::class, 'update'])->name('issues.update');
             Route::resource('issues.subtasks', SubtaskController::class)->only(['store', 'update', 'destroy']);
             Route::resource('issues.comments', CommentController::class)->only(['store', 'destroy']);
+            Route::resource('issues.attachments', AttachmentController::class)->only(['store', 'destroy']);
             Route::put('issue-sprint', [IssueSprintController::class, 'update'])->name('issue-sprint.update');
             Route::put('issue-status', [IssueStatusController::class, 'update'])->name('issue-status.update');
             Route::put('issue-assignee', [IssueAssigneeController::class, 'update'])->name('issue-assignee.update');
+            Route::put('issue-epic', [IssueEpicController::class, 'update'])->name('issue-epic.update');
+            Route::resource('epics', EpicController::class)->only(['store', 'update']);
             Route::put('issues/{issue}/placement', [IssuePlacementController::class, 'update'])->name('issues.placement.update');
             Route::put('issues/{issue}/releases', [IssueReleaseController::class, 'update'])->name('issues.releases.update');
         });
 
         Route::middleware('can:manage,project')->group(function (): void {
             Route::delete('issues', [IssueController::class, 'destroy'])->name('issues.destroy');
+            Route::resource('epics', EpicController::class)->only(['destroy']);
             Route::post('sprints', [SprintController::class, 'store'])->name('sprints.store');
             Route::post('sprints/{sprint}/activation', [SprintActivationController::class, 'store'])->name('sprints.activation.store');
             Route::post('sprints/{sprint}/completion', [SprintCompletionController::class, 'store'])->name('sprints.completion.store');

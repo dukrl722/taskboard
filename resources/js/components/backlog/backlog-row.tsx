@@ -1,6 +1,7 @@
 import StatusSelect from '@/components/backlog/status-select'
 import { Label, PriorityIcon, TypeIcon } from '@/components/board/icons'
-import type { Column, Issue, Person } from '@/components/board/types'
+import type { Column, Epic, Issue, Person } from '@/components/board/types'
+import { EpicTag } from '@/components/epic/epic-tag'
 import PersonAvatar from '@/components/person-avatar'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -9,6 +10,7 @@ type Props = {
     issue: Issue
     columns: Pick<Column, 'id' | 'name' | 'category'>[]
     assignee: Person | undefined
+    epic?: Epic
     selected: boolean
     dragging: boolean
     editable: boolean
@@ -23,6 +25,7 @@ export default function BacklogRow({
     issue,
     columns,
     assignee,
+    epic,
     selected,
     dragging,
     editable,
@@ -43,7 +46,7 @@ export default function BacklogRow({
             data-row={issue.id}
             data-test={`row-${issue.key}`}
             className={cn(
-                'relative grid min-h-9 grid-cols-[16px_18px_70px_minmax(0,1fr)_auto_150px_34px_18px_26px] items-center gap-2 border-b border-border bg-card px-3 py-1 text-[13px] last:border-b-0 hover:shadow-[0_0_0_1px_var(--link)] max-[600px]:grid-cols-[16px_18px_minmax(0,1fr)_110px_26px]',
+                'relative grid min-h-9 grid-cols-[16px_18px_70px_minmax(120px,1fr)_minmax(0,max-content)_150px_34px_18px_26px] items-center gap-2 border-b border-border bg-card px-3 py-1 text-[13px] last:border-b-0 hover:shadow-[0_0_0_1px_var(--link)] max-[600px]:grid-cols-[16px_18px_minmax(0,1fr)_110px_26px]',
                 editable && 'cursor-grab',
                 selected && 'bg-drop',
                 dragging && 'opacity-40',
@@ -71,7 +74,8 @@ export default function BacklogRow({
             >
                 {issue.title}
             </button>
-            <span className="flex gap-1 max-[600px]:hidden">
+            <span className="flex gap-1 overflow-hidden max-[600px]:hidden">
+                {epic && <EpicTag epic={epic} className="text-[11px]/4" />}
                 {issue.labels.map((label) => (
                     <Label key={label} label={label} className="px-1.5 text-[11px]/4" />
                 ))}

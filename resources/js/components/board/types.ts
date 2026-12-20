@@ -25,6 +25,8 @@ export type Issue = {
     assignee_id: number | null
     column_id: number
     sprint_id: number | null
+    epic_id: number | null
+    attachments_count?: number
     development?: DevelopmentSummary | null
 }
 
@@ -71,12 +73,25 @@ export type Filters = {
     people: Set<number | null>
     type: IssueType | ''
     priority: '' | '1' | '2' | '3'
-    lanes: boolean
+    epic: number | 'none' | null
+    lanes: 'none' | 'assignee' | 'epic'
 }
 
 export type Lane = {
-    assignee: number | null | undefined
+    key: string
+    assignee?: number | null
+    epic?: number | null
     name?: string
+}
+
+export type EpicColor = 'purple' | 'blue' | 'green' | 'amber' | 'pink' | 'indigo'
+
+export type Epic = {
+    id: number
+    name: string
+    color: EpicColor
+    description: string | null
+    due_on: string | null
 }
 
 export type Sprint = {
@@ -90,6 +105,16 @@ export type Sprint = {
 
 export type Author = { id: number; name: string }
 
+export type Attachment = {
+    id: number
+    name: string
+    mime_type: string
+    size: number
+    url: string
+    author: Author | null
+    created_at: string | null
+}
+
 export type IssueDetail = Issue & {
     description: string | null
     reporter_id: number | null
@@ -98,6 +123,7 @@ export type IssueDetail = Issue & {
     updated_at: string | null
     subtasks: { id: number; title: string; done: boolean }[]
     comments: { id: number; body: string; author: Author; created_at: string | null; can_delete: boolean }[]
+    attachments: Attachment[]
     history: {
         id: number
         field: string

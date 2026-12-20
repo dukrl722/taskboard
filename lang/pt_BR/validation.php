@@ -180,6 +180,7 @@ return [
         'due_on' => 'data de entrega',
         'email' => 'e-mail',
         'ends_on' => 'data de término',
+        'files.*' => 'arquivo',
         'goal' => 'objetivo',
         'issues' => 'itens',
         'job_title' => 'cargo',

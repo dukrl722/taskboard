@@ -8,6 +8,7 @@ use App\Actions\FindIssueByKey;
 use App\Actions\ListProjectPeople;
 use App\Enums\SprintStatus;
 use App\Http\Requests\StoreReleaseRequest;
+use App\Http\Resources\EpicResource;
 use App\Http\Resources\IssueDetailResource;
 use App\Http\Resources\ReleaseResource;
 use App\Models\Column;
@@ -53,6 +54,7 @@ class ReleaseController extends Controller
                 ->get()
                 ->map(fn(Sprint $sprint): array => $sprint->only('id', 'name', 'status')),
             'people' => $listPeople->handle($project),
+            'epics' => EpicResource::collection($project->epics()->get())->resolve(),
             'issue' => function () use ($request, $project, $findIssue): ?array {
                 $issue = $request->filled('issue') ? $findIssue->handle($project, $request->string('issue')->toString()) : null;
 

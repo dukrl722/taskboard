@@ -67,6 +67,14 @@ class Project extends Model
     }
 
     /**
+     * @return HasMany<Epic, $this>
+     */
+    public function epics(): HasMany
+    {
+        return $this->hasMany(Epic::class)->oldest('id');
+    }
+
+    /**
      * @return HasMany<Sprint, $this>
      */
     public function sprints(): HasMany

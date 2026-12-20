@@ -2,13 +2,14 @@ import ViewOnlyBadge from '@/components/access/view-only-badge'
 import FilterControls, { toolbarIcon as icon } from '@/components/board/filter-controls'
 import Menu, { buttonClass, menuHeadingClass, menuItemClass } from '@/components/board/menu'
 import SprintMenu from '@/components/board/sprint-menu'
-import type { Can, Column, Filters, Issue, Person, Sprint } from '@/components/board/types'
+import type { Can, Column, Epic, Filters, Issue, Person, Sprint } from '@/components/board/types'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
     filters: Filters
     people: Person[]
+    epics: Epic[]
     sprint: Sprint | null
     projectId: number
     kanban: boolean
@@ -24,6 +25,7 @@ type Props = {
 export default function BoardToolbar({
     filters,
     people,
+    epics,
     sprint,
     projectId,
     kanban,
@@ -43,10 +45,15 @@ export default function BoardToolbar({
             .reduce((sum, issue) => sum + (issue.points ?? 0), 0),
     }))
     const most = Math.max(1, ...points.map((entry) => entry.total))
+    const groups: { lanes: Filters['lanes']; name: string }[] = [
+        { lanes: 'none', name: 'None' },
+        { lanes: 'assignee', name: 'Assignee' },
+        ...(epics.length > 0 ? [{ lanes: 'epic' as const, name: 'Epic' }] : []),
+    ]
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <FilterControls filters={filters} people={people} onFiltersChange={onFiltersChange} />
+            <FilterControls filters={filters} people={people} epics={epics} onFiltersChange={onFiltersChange} />
 
             <Menu
                 label={t('Group')}
@@ -64,10 +71,7 @@ export default function BoardToolbar({
                 {(close) => (
                     <>
                         <p className={menuHeadingClass}>{t('Group by')}</p>
-                        {[
-                            { lanes: false, name: 'None' },
-                            { lanes: true, name: 'Assignee' },
-                        ].map((option) => (
+                        {groups.map((option) => (
                             <button
                                 key={option.name}
                                 type="button"

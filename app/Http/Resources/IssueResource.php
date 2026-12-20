@@ -31,6 +31,8 @@ class IssueResource extends JsonResource
             'assignee_id' => $this->assignee_id,
             'column_id' => $this->column_id,
             'sprint_id' => $this->sprint_id,
+            'epic_id' => $this->epic_id,
+            'attachments_count' => $this->whenCounted('attachments'),
             'development' => $this->whenLoaded('pullRequests', fn(): ?array => $this->development()),
         ];
     }

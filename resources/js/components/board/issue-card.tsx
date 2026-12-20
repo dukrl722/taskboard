@@ -1,9 +1,10 @@
-import { GitBranch } from 'lucide-react'
+import { GitBranch, Paperclip } from 'lucide-react'
 
 import { Label, PriorityIcon, TypeIcon } from '@/components/board/icons'
-import type { Issue, Person } from '@/components/board/types'
+import type { Epic, Issue, Person } from '@/components/board/types'
 import type { CodeHostValue } from '@/components/code-host/code-host-logo'
 import { pullRequestTerms } from '@/components/code-host/code-host-logo'
+import { EpicTag } from '@/components/epic/epic-tag'
 import { pullRequestColors, pullRequestIcons } from '@/components/issue/development-section'
 import PersonAvatar from '@/components/person-avatar'
 import { useTrans } from '@/lib/i18n'
@@ -13,6 +14,7 @@ type Props = {
     issue: Issue
     codeHost?: CodeHostValue | null
     assignee: Person | undefined
+    epic?: Epic
     dragging: boolean
     draggable: boolean
     onDragStart: (event: React.DragEvent) => void
@@ -24,13 +26,14 @@ export default function IssueCard({
     issue,
     codeHost,
     assignee,
+    epic,
     dragging,
     draggable,
     onDragStart,
     onDragEnd,
     onOpen,
 }: Readonly<Props>) {
-    const { t } = useTrans()
+    const { t, choice } = useTrans()
 
     return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
@@ -46,8 +49,9 @@ export default function IssueCard({
                 dragging && 'opacity-40',
             )}
         >
-            {issue.labels.length > 0 && (
+            {(issue.labels.length > 0 || epic) && (
                 <div className="mb-1.5 flex flex-wrap gap-1">
+                    {epic && <EpicTag epic={epic} />}
                     {issue.labels.map((label) => (
                         <Label key={label} label={label} />
                     ))}
@@ -68,6 +72,16 @@ export default function IssueCard({
                 <span className="font-medium">{issue.key}</span>
                 <PriorityIcon priority={issue.priority} />
                 {issue.development && <DevelopmentIcon development={issue.development} codeHost={codeHost} />}
+                {!!issue.attachments_count && (
+                    <span
+                        title={choice(':count attachment', ':count attachments', issue.attachments_count)}
+                        className="inline-flex items-center gap-0.5 text-xs"
+                        data-test="issue-attachments-count"
+                    >
+                        <Paperclip aria-hidden="true" className="size-3.25" />
+                        {issue.attachments_count}
+                    </span>
+                )}
                 <span
                     title={t('Story points')}
                     className={cn(

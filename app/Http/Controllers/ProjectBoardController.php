@@ -9,6 +9,7 @@ use App\Actions\ListProjectPeople;
 use App\Enums\ColumnCategory;
 use App\Enums\ProjectTemplate;
 use App\Enums\SprintStatus;
+use App\Http\Resources\EpicResource;
 use App\Http\Resources\IssueDetailResource;
 use App\Http\Resources\IssueResource;
 use App\Models\Column;
@@ -44,6 +45,7 @@ class ProjectBoardController extends Controller
                         ->whereNotNull('sprint_id')
                         ->where('sprint_id', $sprint?->id))
                     ->with(['pullRequests', 'branches:id'])
+                    ->withCount('attachments')
                     ->orderBy('position')
                     ->get(),
             )->resolve(),
@@ -56,6 +58,7 @@ class ProjectBoardController extends Controller
                 'goal' => $sprint->goal,
             ] : null,
             'people' => $listPeople->handle($project),
+            'epics' => EpicResource::collection($project->epics()->get())->resolve(),
             'issue' => function () use ($request, $project, $findIssue): ?array {
                 $issue = $request->filled('issue') ? $findIssue->handle($project, $request->string('issue')->toString()) : null;
 

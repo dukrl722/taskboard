@@ -37,6 +37,7 @@ class UpdateIssueRequest extends FormRequest
             'due_on' => ['sometimes', 'nullable', 'date'],
             'assignee_id' => ['sometimes', 'nullable', 'integer', new AssignableToProject($project)],
             'reporter_id' => ['sometimes', 'nullable', 'integer', new AssignableToProject($project)],
+            'epic_id' => ['sometimes', 'nullable', 'integer', Rule::exists('epics', 'id')->where('project_id', $project->id)],
             'column_id' => ['sometimes', 'integer', Rule::exists('columns', 'id')->where('project_id', $project->id)],
             'sprint_id' => [
                 'sometimes',

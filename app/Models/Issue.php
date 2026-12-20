@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $project_id
  * @property int $column_id
  * @property int|null $sprint_id
+ * @property int|null $epic_id
  * @property int $number
  * @property string $title
  * @property string|null $description
@@ -35,7 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['project_id', 'column_id', 'sprint_id', 'number', 'title', 'description', 'type', 'priority', 'points', 'due_on', 'labels', 'assignee_id', 'reporter_id', 'position', 'rank'])]
+#[Fillable(['project_id', 'column_id', 'sprint_id', 'epic_id', 'number', 'title', 'description', 'type', 'priority', 'points', 'due_on', 'labels', 'assignee_id', 'reporter_id', 'position', 'rank'])]
 class Issue extends Model
 {
     /** @use HasFactory<IssueFactory> */
@@ -63,6 +64,14 @@ class Issue extends Model
     public function sprint(): BelongsTo
     {
         return $this->belongsTo(Sprint::class);
+    }
+
+    /**
+     * @return BelongsTo<Epic, $this>
+     */
+    public function epic(): BelongsTo
+    {
+        return $this->belongsTo(Epic::class);
     }
 
     /**
@@ -103,6 +112,14 @@ class Issue extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
+    }
+
+    /**
+     * @return HasMany<Attachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class);
     }
 
     /**

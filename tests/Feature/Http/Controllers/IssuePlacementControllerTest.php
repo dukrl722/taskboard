@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Enums\IssueActivityType;
 use App\Models\Column;
+use App\Models\Epic;
 use App\Models\Issue;
 use App\Models\User;
 use App\Notifications\IssueActivity;
@@ -28,6 +29,21 @@ it('moves an issue to another column and swimlane', function (): void {
     expect($issue->refresh())
         ->column_id->toBe($target->id)
         ->assignee_id->toBe($assignee->id);
+});
+
+it('moves an issue into the epic of its swimlane', function (): void {
+    $issue = Issue::factory()->create();
+    $epic = Epic::factory()->for($issue->project)->create();
+
+    actingAs(User::factory()->create())
+        ->put(route('projects.issues.placement.update', [$issue->project, $issue]), [
+            'column_id' => $issue->column_id,
+            'epic_id' => $epic->id,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($issue->refresh()->epic_id)->toBe($epic->id)
+        ->and($issue->history()->sole()->field)->toBe('epic_id');
 });
 
 it('keeps the assignee when the issue moves without a swimlane', function (): void {

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\Column;
 use App\Models\Comment;
+use App\Models\Epic;
 use App\Models\Issue;
 use App\Models\IssueChange;
 use App\Models\Project;
@@ -34,6 +35,22 @@ it('lists the open sprints in order and the issues by rank', function (): void {
             ->where('issues.0.sprint_id', null)
             ->where('issues.1.sprint_id', $active->id)
             ->where('issues.1.id', $second->id));
+});
+
+it('lists the epics of the project with the epic of each issue', function (): void {
+    $project = Project::factory()->create();
+    $epic = Epic::factory()->for($project)->create();
+    Epic::factory()->create();
+    $issue = Issue::factory()->for(Column::factory()->for($project))->create(['epic_id' => $epic->id]);
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.backlog.show', $project))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->has('epics', 1)
+            ->where('epics.0.id', $epic->id)
+            ->where('epics.0.color', $epic->color->value)
+            ->where('issues.0.id', $issue->id)
+            ->where('issues.0.epic_id', $epic->id));
 });
 
 it('includes the details of the issue named in the query', function (): void {

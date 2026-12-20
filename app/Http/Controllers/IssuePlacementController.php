@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\MoveIssue;
 use App\Actions\NotifyIssueActivity;
+use App\Actions\UpdateIssue;
 use App\Enums\IssueActivityType;
 use App\Http\Requests\UpdateIssuePlacementRequest;
 use App\Models\Issue;
@@ -15,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class IssuePlacementController extends Controller
 {
-    public function update(UpdateIssuePlacementRequest $request, Project $project, Issue $issue, MoveIssue $moveIssue, NotifyIssueActivity $notify): RedirectResponse
+    public function update(UpdateIssuePlacementRequest $request, Project $project, Issue $issue, MoveIssue $moveIssue, UpdateIssue $updateIssue, NotifyIssueActivity $notify): RedirectResponse
     {
         $user = $request->user();
 
@@ -30,6 +31,10 @@ class IssuePlacementController extends Controller
 
         if ($request->has('assignee_id')) {
             $issue->update(['assignee_id' => $request->filled('assignee_id') ? $request->integer('assignee_id') : null]);
+        }
+
+        if ($request->has('epic_id')) {
+            $updateIssue->handle($issue, $user, ['epic_id' => $request->filled('epic_id') ? $request->integer('epic_id') : null]);
         }
 
         $issue->load(['assignee', 'reporter']);

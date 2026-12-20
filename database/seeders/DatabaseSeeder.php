@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Database\Seeders;
 
 use App\Actions\CreateProject;
+use App\Enums\EpicColor;
 use App\Enums\IssuePriority;
 use App\Enums\IssueType;
 use App\Enums\ProjectAccess;
@@ -51,6 +52,17 @@ class DatabaseSeeder extends Seeder
         ['v1.4.0', '2FA login and list stability', '2026-12-19', null, [104, 105, 107, 109, 110, 111]],
         ['v1.5.0', 'Exports and notifications', '2027-01-16', null, [101, 103, 102, 106, 108]],
         ['v1.3.0', 'Client registration and CI', '2026-12-05', '2026-12-05', [112, 113, 114]],
+    ];
+
+    /**
+     * @var list<array{string, EpicColor, string, string|null, list<int>}>
+     */
+    private const array EPICS = [
+        ['Account security', EpicColor::Purple, 'Sign-in protection for every account: two-factor login and recovery codes.', '2026-12-19', [104]],
+        ['Orders and reports', EpicColor::Blue, 'Faster order screens and the reports finance asks for every month.', '2027-01-16', [101, 105, 107, 109, 119]],
+        ['Notifications', EpicColor::Green, 'Tell clients and the team what changed, by email and inside the app.', '2027-01-08', [103, 111, 115, 116]],
+        ['Client portal', EpicColor::Amber, 'A place where clients follow their orders and get their invoices.', '2027-01-22', [113, 117, 118, 122]],
+        ['Platform', EpicColor::Pink, 'Infrastructure, CI and dependency work that keeps the app healthy.', null, [102, 106, 108, 112, 121]],
     ];
 
     private const array ISSUES = [
@@ -189,6 +201,16 @@ class DatabaseSeeder extends Seeder
                 'released_on' => $released,
             ]);
             $release->issues()->attach($project->issues()->whereIn('number', $numbers)->pluck('id'));
+        }
+
+        foreach (self::EPICS as [$name, $color, $description, $due, $numbers]) {
+            $epic = $project->epics()->create([
+                'name' => $name,
+                'color' => $color,
+                'description' => $description,
+                'due_on' => $due,
+            ]);
+            $project->issues()->whereIn('number', $numbers)->update(['epic_id' => $epic->id]);
         }
     }
 

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Resources;
 
 use App\Enums\SprintStatus;
+use App\Models\Attachment;
 use App\Models\Branch;
 use App\Models\CodeHostConnection;
 use App\Models\Comment;
@@ -46,6 +47,15 @@ class IssueDetailResource extends JsonResource
                 'author' => $comment->user->only('id', 'name'),
                 'created_at' => $comment->created_at?->toIso8601String(),
                 'can_delete' => $request->user()?->can('delete', $comment) ?? false,
+            ]),
+            'attachments' => $this->attachments()->with('user')->latest('id')->get()->map(fn(Attachment $attachment): array => [
+                'id' => $attachment->id,
+                'name' => $attachment->name,
+                'mime_type' => $attachment->mime_type,
+                'size' => $attachment->size,
+                'url' => route('projects.issues.attachments.show', [$this->project_id, $this->id, $attachment->id]),
+                'author' => $attachment->user?->only('id', 'name'),
+                'created_at' => $attachment->created_at?->toIso8601String(),
             ]),
             'history' => $this->history()->with('user')->latest('id')->get()->map(fn(IssueChange $change): array => [
                 'id' => $change->id,

@@ -8,6 +8,7 @@ use App\Enums\IssueActivityType;
 use App\Enums\IssuePriority;
 use App\Enums\IssueType;
 use App\Models\Column;
+use App\Models\Epic;
 use App\Models\Issue;
 use App\Models\Sprint;
 use App\Models\User;
@@ -73,6 +74,7 @@ class UpdateIssue
             $value === null, $value === '', $value === [] => null,
             $field === 'column_id' => Column::query()->whereKey($value)->value('name'),
             $field === 'sprint_id' => Sprint::query()->whereKey($value)->value('name'),
+            $field === 'epic_id' => Epic::query()->whereKey($value)->value('name'),
             in_array($field, ['assignee_id', 'reporter_id'], true) => User::query()->whereKey($value)->value('name'),
             $field === 'priority' => ($value instanceof IssuePriority ? $value : IssuePriority::from((int) $value))->name,
             $field === 'type' => ($value instanceof IssueType ? $value : IssueType::from((string) $value))->name,

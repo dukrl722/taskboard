@@ -10,7 +10,9 @@ import StatusSelect from '@/components/backlog/status-select'
 import { ago } from '@/components/board/dates'
 import { issueTypes, labelColor, PriorityIcon, priorityOptions, TypeIcon } from '@/components/board/icons'
 import Menu, { buttonClass, menuItemClass } from '@/components/board/menu'
-import type { Can, Column, IssueDetail, IssueType, Person, Sprint } from '@/components/board/types'
+import type { Can, Column, Epic, IssueDetail, IssueType, Person, Sprint } from '@/components/board/types'
+import { EpicSquare, EpicTag } from '@/components/epic/epic-tag'
+import AttachmentsSection, { useAttachmentUpload } from '@/components/issue/attachments-section'
 import DevelopmentSection from '@/components/issue/development-section'
 import { MentionList, MentionText, useMentionPicker } from '@/components/issue/mentions'
 import PersonAvatar from '@/components/person-avatar'
@@ -29,17 +31,20 @@ type Fields = {
     reporter_id: number | null
     column_id: number
     sprint_id: number | null
+    epic_id: number | null
 }
 
 type Props = {
     project: { id: number; name: string }
     issue: IssueDetail | null
-    defaults: { column_id: number; sprint_id: number | null }
+    defaults: { column_id: number; sprint_id: number | null; epic_id?: number | null }
     columns: Pick<Column, 'id' | 'name' | 'category'>[]
     people: Person[]
+    epics: Epic[]
     sprints: Pick<Sprint, 'id' | 'name' | 'status'>[]
     can: Can
     onClose: () => void
+    onOpenEpic?: (epic: Epic) => void
 }
 
 const fieldNames: Record<string, string> = {
@@ -54,6 +59,7 @@ const fieldNames: Record<string, string> = {
     reporter_id: 'Reporter',
     column_id: 'Status',
     sprint_id: 'Sprint',
+    epic_id: 'Epic',
     releases: 'Fix versions',
 }
 
@@ -69,6 +75,7 @@ const fromIssue = (issue: IssueDetail): Fields => ({
     reporter_id: issue.reporter_id,
     column_id: issue.column_id,
     sprint_id: issue.sprint_id,
+    epic_id: issue.epic_id,
 })
 
 const iconButton =
@@ -113,26 +120,31 @@ function Section({
     open,
     onToggle,
     extra,
+    actions,
     children,
 }: Readonly<{
     title: string
     open: boolean
     onToggle: () => void
     extra?: React.ReactNode
+    actions?: React.ReactNode
     children: React.ReactNode
 }>) {
     return (
         <section className="mt-4.5">
-            <button
-                type="button"
-                aria-expanded={open}
-                onClick={onToggle}
-                className="group flex min-h-8 items-center gap-1.5 py-1 text-base font-semibold text-foreground"
-            >
-                <Chevron />
-                {title}
-                {extra}
-            </button>
+            <div className="flex items-center gap-2">
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={onToggle}
+                    className="group flex min-h-8 flex-1 items-center gap-1.5 py-1 text-base font-semibold text-foreground"
+                >
+                    <Chevron />
+                    {title}
+                    {extra}
+                </button>
+                {actions}
+            </div>
             {open && <div className="pt-1.5 pl-5.5 max-[820px]:pl-0">{children}</div>}
         </section>
     )
@@ -199,9 +211,11 @@ export default function IssueDialog({
     defaults,
     columns,
     people,
+    epics,
     sprints,
     can,
     onClose,
+    onOpenEpic,
 }: Readonly<Props>) {
     const trans = useTrans()
     const { t } = trans
@@ -224,6 +238,7 @@ export default function IssueDialog({
         reporter_id: me.id,
         column_id: defaults.column_id,
         sprint_id: defaults.sprint_id,
+        epic_id: defaults.epic_id ?? null,
     }
 
     const [openedNew] = useState(issue === null)
@@ -237,6 +252,7 @@ export default function IssueDialog({
     const [subtask, setSubtask] = useState('')
     const [comment, setComment] = useState('')
     const mentions = useMentionPicker({ people, value: comment, onChange: setComment, field: commentField })
+    const picker = useRef<HTMLInputElement>(null)
 
     if (issue !== source) {
         setSource(issue)
@@ -265,6 +281,12 @@ export default function IssueDialog({
     const isNew = issue === null
     const target = issue ? { project: project.id, issue: issue.id } : null
     const options = { preserveScroll: true, preserveState: true, preserveUrl: true, async: true, onError: firstError }
+    const attachmentUpload = useAttachmentUpload({
+        target,
+        issueKey: issue?.key ?? '',
+        canEdit: can.contribute,
+        dialog,
+    })
 
     const save = <K extends keyof Fields>(field: K, value: Fields[K], payload: unknown = value) => {
         setFields((current) => ({ ...current, [field]: value }))
@@ -399,6 +421,7 @@ export default function IssueDialog({
     const subtasks = issue ? issue.subtasks : draftSubtasks.map((item) => ({ ...item, id: item.key }))
     const done = subtasks.filter((item) => item.done).length
     const sprintOptions = issue ? issue.sprints : sprints
+    const epic = epics.find((candidate) => candidate.id === fields.epic_id)
     const person = (id: number | null) => people.find((candidate) => candidate.id === id)
 
     const feed = issue
@@ -417,7 +440,7 @@ export default function IssueDialog({
         <dialog
             ref={dialog}
             aria-label={t('Work item details')}
-            onClose={onClose}
+            onClose={(event) => event.target === event.currentTarget && onClose()}
             onClick={(event) => event.target === dialog.current && dialog.current.close()}
             className="m-auto h-[min(860px,calc(100dvh-24px))] max-h-none w-[min(1240px,calc(100vw-24px))] max-w-none flex-col overflow-hidden rounded-[10px] border border-link bg-background p-0 text-foreground shadow-[0_20px_60px_rgb(0_0_0/0.35)] backdrop:bg-[rgb(10_12_30/0.55)] open:flex"
             data-test="issue-dialog"
@@ -429,6 +452,24 @@ export default function IssueDialog({
                 >
                     <span>{project.name}</span>
                     <span>/</span>
+                    {epic && (
+                        <>
+                            {onOpenEpic ? (
+                                <button
+                                    type="button"
+                                    onClick={() => onOpenEpic(epic)}
+                                    title={t('Open epic')}
+                                    className="rounded-[3px] hover:brightness-95"
+                                    data-test="issue-open-epic"
+                                >
+                                    <EpicTag epic={epic} />
+                                </button>
+                            ) : (
+                                <EpicTag epic={epic} />
+                            )}
+                            <span>/</span>
+                        </>
+                    )}
                     <TypeIcon type={fields.type} />
                     <b className="font-medium text-foreground">
                         {issue
@@ -647,6 +688,42 @@ export default function IssueDialog({
                             />
                         </Section>
                     </fieldset>
+                    {issue && target && (
+                        <Section
+                            title={t('Attachments')}
+                            open={!collapsed.has('attachments')}
+                            onToggle={() => toggle('attachments')}
+                            extra={
+                                issue.attachments.length > 0 && (
+                                    <span className="rounded bg-border px-1.5 text-xs font-semibold text-foreground">
+                                        {issue.attachments.length}
+                                    </span>
+                                )
+                            }
+                            actions={
+                                can.contribute && (
+                                    <button
+                                        type="button"
+                                        onClick={() => picker.current?.click()}
+                                        className={cn(buttonClass, 'h-8 px-2.5 text-sm')}
+                                        data-test="attachment-add"
+                                    >
+                                        {t('+ Add')}
+                                    </button>
+                                )
+                            }
+                        >
+                            <AttachmentsSection
+                                target={target}
+                                attachments={issue.attachments}
+                                canEdit={can.contribute}
+                                upload={attachmentUpload.upload}
+                                progress={attachmentUpload.progress}
+                                picker={picker}
+                            />
+                        </Section>
+                    )}
+                    {attachmentUpload.overlay}
                     {issue?.development && (
                         <Section
                             title={t('Development')}
@@ -830,9 +907,13 @@ export default function IssueDialog({
                                             <div>
                                                 <div className="text-[13px] text-muted-foreground">
                                                     {fill(
-                                                        entry.item.field === 'description'
-                                                            ? t(':who updated the :field')
-                                                            : t(':who changed :field'),
+                                                        entry.item.field === 'attachments'
+                                                            ? entry.item.to === null
+                                                                ? t(':who removed the attachment :field')
+                                                                : t(':who added the attachment :field')
+                                                            : entry.item.field === 'description'
+                                                              ? t(':who updated the :field')
+                                                              : t(':who changed :field'),
                                                         {
                                                             who: (
                                                                 <b className="font-semibold text-foreground">
@@ -843,24 +924,27 @@ export default function IssueDialog({
                                                             ),
                                                             field: (
                                                                 <b className="font-semibold text-foreground">
-                                                                    {entry.item.field in fieldNames
-                                                                        ? t(fieldNames[entry.item.field])
-                                                                        : entry.item.field}
+                                                                    {entry.item.field === 'attachments'
+                                                                        ? (entry.item.to ?? entry.item.from)
+                                                                        : entry.item.field in fieldNames
+                                                                          ? t(fieldNames[entry.item.field])
+                                                                          : entry.item.field}
                                                                 </b>
                                                             ),
                                                         },
                                                     )}
                                                     {entry.item.created_at && ` · ${ago(entry.item.created_at, trans)}`}
                                                 </div>
-                                                {entry.item.field !== 'description' && (
-                                                    <div className="mt-0.75 flex flex-wrap items-center gap-1.5 text-[13px]">
-                                                        <s className="text-muted-foreground">
-                                                            {entry.item.from ?? t('None')}
-                                                        </s>
-                                                        <span aria-hidden="true">→</span>
-                                                        <span>{entry.item.to ?? t('None')}</span>
-                                                    </div>
-                                                )}
+                                                {entry.item.field !== 'description' &&
+                                                    entry.item.field !== 'attachments' && (
+                                                        <div className="mt-0.75 flex flex-wrap items-center gap-1.5 text-[13px]">
+                                                            <s className="text-muted-foreground">
+                                                                {entry.item.from ?? t('None')}
+                                                            </s>
+                                                            <span aria-hidden="true">→</span>
+                                                            <span>{entry.item.to ?? t('None')}</span>
+                                                        </div>
+                                                    )}
                                             </div>
                                         )}
                                     </li>
@@ -970,6 +1054,36 @@ export default function IssueDialog({
                                             data-test="issue-add-label"
                                         />
                                     </dd>
+
+                                    {epics.length > 0 && (
+                                        <>
+                                            <dt>{t('Epic')}</dt>
+                                            <dd>
+                                                <div className="flex items-center gap-1.5">
+                                                    {epic && <EpicSquare color={epic.color} className="ml-1.5" />}
+                                                    <select
+                                                        value={fields.epic_id ?? ''}
+                                                        onChange={(event) =>
+                                                            save(
+                                                                'epic_id',
+                                                                event.target.value ? Number(event.target.value) : null,
+                                                            )
+                                                        }
+                                                        aria-label={t('Epic')}
+                                                        className={fieldSelect}
+                                                        data-test="issue-epic"
+                                                    >
+                                                        <option value="">{t('None')}</option>
+                                                        {epics.map((option) => (
+                                                            <option key={option.id} value={option.id}>
+                                                                {option.name}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                            </dd>
+                                        </>
+                                    )}
 
                                     <dt>{t('Sprint')}</dt>
                                     <dd>

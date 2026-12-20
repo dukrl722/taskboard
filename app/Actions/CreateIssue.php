@@ -21,7 +21,7 @@ class CreateIssue
     ) {}
 
     /**
-     * @param  array{title: string, type: IssueType, assignee_id: int|null, sprint_id: int|null, priority?: IssuePriority, description?: string|null, points?: int|null, labels?: list<string>, due_on?: string|null, reporter_id?: int|null, subtasks?: list<string>}  $attributes
+     * @param  array{title: string, type: IssueType, assignee_id: int|null, sprint_id: int|null, priority?: IssuePriority, description?: string|null, points?: int|null, labels?: list<string>, due_on?: string|null, reporter_id?: int|null, epic_id?: int|null, subtasks?: list<string>}  $attributes
      */
     public function handle(Column $column, User $reporter, array $attributes): Issue
     {

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Enums\CheckStatus;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectTemplate;
+use App\Models\Attachment;
 use App\Models\Branch;
 use App\Models\CodeHostConnection;
 use App\Models\Column;
@@ -76,6 +77,7 @@ it('includes the details of the issue named in the query', function (): void {
     Comment::factory()->for($issue)->for($user)->create();
     IssueChange::factory()->for($issue)->create();
     Subtask::factory()->for($issue)->count(2)->create();
+    Attachment::factory()->for($issue)->count(3)->create();
 
     actingAs($user)
         ->get(route('projects.board.show', [$project, 'issue' => 'MH-7']))
@@ -83,7 +85,9 @@ it('includes the details of the issue named in the query', function (): void {
             ->where('issue.id', $issue->id)
             ->has('issue.subtasks', 2)
             ->where('issue.comments.0.can_delete', true)
-            ->has('issue.history', 1));
+            ->has('issue.history', 1)
+            ->has('issue.attachments', 3)
+            ->where('issues.0.attachments_count', 3));
 
     actingAs($user)
         ->get(route('projects.board.show', $project))

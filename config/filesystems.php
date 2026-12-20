@@ -17,6 +17,8 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    'attachments' => env('ATTACHMENTS_DISK', 's3'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
