@@ -65,7 +65,7 @@ class ReleaseController extends Controller
     {
         $release = $project->releases()->create($request->toData());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "{$release->name} created"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name created', ['name' => $release->name])]);
 
         return back();
     }

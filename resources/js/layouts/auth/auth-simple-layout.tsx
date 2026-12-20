@@ -1,11 +1,13 @@
 import { Link, usePage } from '@inertiajs/react'
 
 import AppLogoIcon from '@/components/app-logo-icon'
+import { useTrans } from '@/lib/i18n'
 import { home } from '@/routes'
 import type { AuthLayoutProps } from '@/types'
 
 export default function AuthSimpleLayout({ children, title, description }: Readonly<AuthLayoutProps>) {
     const { name } = usePage().props
+    const { t } = useTrans()
 
     return (
         <div className="relative isolate flex min-h-svh items-center justify-center overflow-auto bg-background px-4 py-8">
@@ -20,9 +22,9 @@ export default function AuthSimpleLayout({ children, title, description }: Reado
                     <AppLogoIcon className="size-7.5" />
                     {name}
                 </Link>
-                <h1 className="mb-5 text-center text-base font-semibold">{title}</h1>
+                <h1 className="mb-5 text-center text-base font-semibold">{title && t(title)}</h1>
                 {description && (
-                    <p className="-mt-2 mb-5 text-center text-sm/[1.45] text-muted-foreground">{description}</p>
+                    <p className="-mt-2 mb-5 text-center text-sm/[1.45] text-muted-foreground">{t(description)}</p>
                 )}
                 {children}
             </div>

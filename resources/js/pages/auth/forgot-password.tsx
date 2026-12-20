@@ -6,26 +6,29 @@ import Field from '@/components/field'
 import FieldInput from '@/components/field-input'
 import SubmitButton from '@/components/submit-button'
 import TextLink from '@/components/text-link'
+import { useTrans } from '@/lib/i18n'
 import { login } from '@/routes'
 import { email } from '@/routes/password'
 
 export default function ForgotPassword({ status }: Readonly<{ status?: string }>) {
+    const { t } = useTrans()
+
     return (
         <>
-            <Head title="Can't log in?" />
+            <Head title={t("Can't log in?")} />
 
             <AuthStatus message={status} />
 
             <Form {...email.form()} noValidate>
                 {({ processing, errors }) => (
                     <>
-                        <Field label="Email" htmlFor="email" error={errors.email}>
+                        <Field label={t('Email')} htmlFor="email" error={errors.email}>
                             <FieldInput
                                 id="email"
                                 type="email"
                                 name="email"
                                 autoComplete="email"
-                                placeholder="Enter your email"
+                                placeholder={t('Enter your email')}
                                 aria-invalid={Boolean(errors.email)}
                             />
                         </Field>
@@ -35,12 +38,12 @@ export default function ForgotPassword({ status }: Readonly<{ status?: string }>
                             className="w-full"
                             data-test="email-password-reset-link-button"
                         >
-                            Send recovery link
+                            {t('Send recovery link')}
                         </SubmitButton>
 
                         <AuthLinks>
                             <TextLink key="login" href={login()}>
-                                Return to log in
+                                {t('Return to log in')}
                             </TextLink>
                         </AuthLinks>
                     </>

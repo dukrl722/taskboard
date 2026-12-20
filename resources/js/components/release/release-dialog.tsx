@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import ReleaseController from '@/actions/App/Http/Controllers/ReleaseController'
 import { buttonClass } from '@/components/board/menu'
 import InputError from '@/components/input-error'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -15,6 +16,7 @@ const fieldClass =
     'mt-1 block h-10 w-full rounded-md border border-border bg-background px-2.5 text-base text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0'
 
 export default function ReleaseDialog({ projectId, onClose }: Readonly<Props>) {
+    const { t } = useTrans()
     const dialog = useRef<HTMLDialogElement>(null)
     const name = useRef<HTMLInputElement>(null)
     const form = useForm({ name: '', due_on: '', description: '' })
@@ -36,7 +38,7 @@ export default function ReleaseDialog({ projectId, onClose }: Readonly<Props>) {
         // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
         <dialog
             ref={dialog}
-            aria-label="New release"
+            aria-label={t('New release')}
             onClose={onClose}
             onClick={(event) => event.target === dialog.current && dialog.current.close()}
             className="m-auto w-[min(640px,calc(100vw-24px))] rounded-[10px] border-0 bg-background p-0 text-foreground shadow-[0_20px_60px_rgb(0_0_0/0.35)] backdrop:bg-[rgb(10_12_30/0.55)]"
@@ -44,10 +46,10 @@ export default function ReleaseDialog({ projectId, onClose }: Readonly<Props>) {
         >
             <form onSubmit={submit} className="p-5">
                 <div className="mb-2 flex items-center gap-2 text-[13px] text-muted-foreground">
-                    <span>New release</span>
+                    <span>{t('New release')}</span>
                     <button
                         type="button"
-                        aria-label="Close"
+                        aria-label={t('Close')}
                         onClick={() => dialog.current?.close()}
                         className="ml-auto size-9 rounded-md text-[22px] text-muted-foreground hover:bg-column"
                     >
@@ -56,7 +58,7 @@ export default function ReleaseDialog({ projectId, onClose }: Readonly<Props>) {
                 </div>
                 <div className="my-3.5 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
                     <label className="block text-[13px] font-medium text-muted-foreground">
-                        Version
+                        {t('Version')}
                         <input
                             ref={name}
                             required
@@ -70,7 +72,7 @@ export default function ReleaseDialog({ projectId, onClose }: Readonly<Props>) {
                         <InputError message={form.errors.name} />
                     </label>
                     <label className="block text-[13px] font-medium text-muted-foreground">
-                        Due date
+                        {t('Due date')}
                         <input
                             type="date"
                             value={form.data.due_on}
@@ -81,7 +83,7 @@ export default function ReleaseDialog({ projectId, onClose }: Readonly<Props>) {
                     </label>
                 </div>
                 <label className="block text-[13px] font-medium text-muted-foreground">
-                    Description
+                    {t('Description')}
                     <input
                         maxLength={255}
                         value={form.data.description}
@@ -100,7 +102,7 @@ export default function ReleaseDialog({ projectId, onClose }: Readonly<Props>) {
                         )}
                         data-test="release-save"
                     >
-                        Create release
+                        {t('Create release')}
                     </button>
                 </div>
             </form>

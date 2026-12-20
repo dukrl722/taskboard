@@ -4,6 +4,7 @@ export type User = {
     email: string
     job_title?: string | null
     team?: string | null
+    locale?: string | null
     role: 'admin' | 'member'
     avatar?: string
     email_verified_at: string | null

@@ -36,7 +36,7 @@ class CodeHostCallbackController extends Controller
         $back = to_route('projects.integration.show', $project);
 
         if (! $request->filled('code')) {
-            Inertia::flash('toast', ['type' => 'warning', 'message' => "{$codeHost->label()} wasn’t connected"]);
+            Inertia::flash('toast', ['type' => 'warning', 'message' => __(':host wasn’t connected', ['host' => $codeHost->label()])]);
 
             return $back;
         }
@@ -45,7 +45,7 @@ class CodeHostCallbackController extends Controller
             $token = $codeHost->driver()->requestToken($request->string('code')->toString());
         } catch (RequestException|ConnectionException|CodeHostException $exception) {
             report($exception);
-            Inertia::flash('toast', ['type' => 'error', 'message' => "Couldn’t connect to {$codeHost->label()}. Try again."]);
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('Couldn’t connect to :host. Try again.', ['host' => $codeHost->label()])]);
 
             return $back;
         }
@@ -54,18 +54,18 @@ class CodeHostCallbackController extends Controller
         $user = $request->user();
         $connection = $connect->handle($project, $codeHost, $token, $user);
         $message = ['type' => 'success', 'message' => $connection->repositories()->exists()
-            ? "Connected to {$codeHost->label()}"
-            : "Connected to {$codeHost->label()}. Now link a repository."];
+            ? __('Connected to :host', ['host' => $codeHost->label()])
+            : __('Connected to :host. Now link a repository.', ['host' => $codeHost->label()])];
 
         if ($pending['repository'] !== null) {
             try {
                 $repository = $link->handle($connection, $pending['repository']);
                 $message = $repository instanceof Repository
-                    ? ['type' => 'success', 'message' => "Connected to {$codeHost->label()} and linked {$repository->full_name}"]
-                    : ['type' => 'warning', 'message' => "Connected to {$codeHost->label()}, but {$pending['repository']} wasn’t found"];
+                    ? ['type' => 'success', 'message' => __('Connected to :host and linked :repository', ['host' => $codeHost->label(), 'repository' => $repository->full_name])]
+                    : ['type' => 'warning', 'message' => __('Connected to :host, but :repository wasn’t found', ['host' => $codeHost->label(), 'repository' => $pending['repository']])];
             } catch (RequestException|ConnectionException|CodeHostException $exception) {
                 report($exception);
-                $message = ['type' => 'warning', 'message' => "Connected to {$codeHost->label()}, but {$pending['repository']} couldn’t be linked"];
+                $message = ['type' => 'warning', 'message' => __('Connected to :host, but :repository couldn’t be linked', ['host' => $codeHost->label(), 'repository' => $pending['repository']])];
             }
         }
 

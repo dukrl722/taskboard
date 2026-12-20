@@ -8,6 +8,7 @@ import Heading from '@/components/heading'
 import SettingsCard from '@/components/settings-card'
 import SubmitButton from '@/components/submit-button'
 import UserAvatar from '@/components/user-avatar'
+import { useTrans } from '@/lib/i18n'
 import { edit } from '@/routes/profile'
 import { send } from '@/routes/verification'
 import type { Auth } from '@/types'
@@ -18,18 +19,19 @@ type Props = {
 }
 
 export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
-    const { auth } = usePage<{ auth: Auth }>().props
-    const since = new Date(auth.user.created_at).toLocaleDateString('en', { month: 'long', year: 'numeric' })
+    const { auth, locales } = usePage<{ auth: Auth; locales: { value: string; label: string }[] }>().props
+    const { t, locale, date } = useTrans()
+    const since = date(auth.user.created_at, { month: 'long', year: 'numeric' })
 
     return (
         <>
-            <Head title="Profile settings" />
+            <Head title={t('Profile settings')} />
 
             <SettingsCard>
                 <Heading
                     variant="small"
-                    title="Profile"
-                    description="Your name and email are shown to teammates on items and comments."
+                    title={t('Profile')}
+                    description={t('Your name and email are shown to teammates on items and comments.')}
                 />
 
                 <div className="flex items-center gap-3.5">
@@ -37,7 +39,9 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                     <div>
                         <b className="block text-[15px]">{auth.user.name}</b>
                         <small className="block text-xs text-muted-foreground">{auth.user.email}</small>
-                        <small className="block text-xs text-muted-foreground">Member since {since}</small>
+                        <small className="block text-xs text-muted-foreground">
+                            {t('Member since :date', { date: since })}
+                        </small>
                     </div>
                 </div>
 
@@ -45,7 +49,7 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                     {({ processing, errors, isDirty, reset }) => (
                         <>
                             <div className="grid gap-x-4 sm:grid-cols-2">
-                                <Field label="Full name" htmlFor="name" error={errors.name}>
+                                <Field label={t('Full name')} htmlFor="name" error={errors.name}>
                                     <FieldInput
                                         id="name"
                                         name="name"
@@ -55,7 +59,7 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                                     />
                                 </Field>
 
-                                <Field label="Email" htmlFor="email" error={errors.email}>
+                                <Field label={t('Email')} htmlFor="email" error={errors.email}>
                                     <FieldInput
                                         id="email"
                                         type="email"
@@ -66,40 +70,60 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                                     />
                                 </Field>
 
-                                <Field label="Job title" htmlFor="job_title" error={errors.job_title}>
+                                <Field label={t('Job title')} htmlFor="job_title" error={errors.job_title}>
                                     <FieldInput
                                         id="job_title"
                                         name="job_title"
                                         maxLength={80}
                                         defaultValue={auth.user.job_title ?? ''}
-                                        placeholder="e.g. Product designer"
+                                        placeholder={t('e.g. Product designer')}
                                         autoComplete="organization-title"
                                         aria-invalid={Boolean(errors.job_title)}
                                     />
                                 </Field>
 
-                                <Field label="Team" htmlFor="team" error={errors.team}>
+                                <Field label={t('Team')} htmlFor="team" error={errors.team}>
                                     <FieldInput
                                         id="team"
                                         name="team"
                                         maxLength={80}
                                         defaultValue={auth.user.team ?? ''}
-                                        placeholder="e.g. Platform"
+                                        placeholder={t('e.g. Platform')}
                                         autoComplete="off"
                                         aria-invalid={Boolean(errors.team)}
                                     />
+                                </Field>
+                                <Field label={t('Language')} htmlFor="locale" error={errors.locale}>
+                                    <select
+                                        id="locale"
+                                        name="locale"
+                                        defaultValue={auth.user.locale ?? locale}
+                                        aria-invalid={Boolean(errors.locale)}
+                                        className="h-10 rounded-sm border border-border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-link focus-visible:outline-none"
+                                        data-test="locale-select"
+                                    >
+                                        {locales.map((option) => (
+                                            <option
+                                                key={option.value}
+                                                value={option.value}
+                                                lang={option.value.replace('_', '-')}
+                                            >
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </Field>
                             </div>
 
                             {mustVerifyEmail && auth.user.email_verified_at === null && (
                                 <p className="mb-3.5 text-[13px] text-muted-foreground">
-                                    Your email address is unverified.{' '}
+                                    {t('Your email address is unverified.')}{' '}
                                     <Link href={send()} as="button" className="text-link hover:underline">
-                                        Resend the verification email.
+                                        {t('Resend the verification email.')}
                                     </Link>
                                     {status === 'verification-link-sent' && (
                                         <span className="mt-1 block text-success">
-                                            A new verification link has been sent to your email address.
+                                            {t('A new verification link has been sent to your email address.')}
                                         </span>
                                     )}
                                 </p>
@@ -113,14 +137,14 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                                     className="inline-flex h-9.5 items-center rounded-md border border-border bg-background px-3 text-[15px] font-medium text-foreground hover:bg-column disabled:cursor-default disabled:opacity-45"
                                     data-test="reset-profile-button"
                                 >
-                                    Cancel
+                                    {t('Cancel')}
                                 </button>
                                 <SubmitButton
                                     processing={processing}
                                     disabled={processing || !isDirty}
                                     data-test="update-profile-button"
                                 >
-                                    Save changes
+                                    {t('Save changes')}
                                 </SubmitButton>
                             </div>
                         </>

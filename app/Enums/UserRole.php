@@ -12,16 +12,16 @@ enum UserRole: string
     public function label(): string
     {
         return match ($this) {
-            self::Admin => 'Administrator',
-            self::Member => 'Member',
+            self::Admin => __('Administrator'),
+            self::Member => __('Member'),
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::Admin => 'Creates accounts and projects, and has full access to every project',
-            self::Member => 'Works only in the projects you give them access to',
+            self::Admin => __('Creates accounts and projects, and has full access to every project'),
+            self::Member => __('Works only in the projects you give them access to'),
         };
     }
 }

@@ -8,6 +8,7 @@ import type { Account, AdminProject, AdminUser, RoleOptions } from '@/components
 import { buttonClass } from '@/components/board/menu'
 import InputError from '@/components/input-error'
 import ProjectIcon from '@/components/project-icon'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = RoleOptions & {
@@ -23,6 +24,7 @@ const fieldClass =
 const primaryClass = cn(buttonClass, 'border-primary bg-primary text-white hover:bg-primary hover:brightness-110')
 
 export default function UserDialog({ user, self, projects, userRoles, projectRoles, onClose }: Readonly<Props>) {
+    const { t } = useTrans()
     const dialog = useRef<HTMLDialogElement>(null)
     const [account, setAccount] = useState<Account | null>(null)
     const [copied, setCopied] = useState(false)
@@ -35,7 +37,7 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
             string
         >,
     })
-    const access = [{ value: '', label: 'No access', description: '' }, ...projectRoles]
+    const access = [{ value: '', label: t('No access'), description: '' }, ...projectRoles]
     const [query, setQuery] = useState('')
     const [initial] = useState(() => new Set((user?.projects ?? []).map((project) => project.id)))
     const [scope, setScope] = useState<'access' | 'all'>(initial.size > 0 ? 'access' : 'all')
@@ -97,11 +99,11 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
         >
             <div className="flex items-center gap-2 px-5 pt-4">
                 <h2 id="user-dialog-title" className="text-lg font-semibold">
-                    {account ? 'Account created' : user ? `Edit ${user.name}` : 'Create account'}
+                    {account ? t('Account created') : user ? t('Edit :name', { name: user.name }) : t('Create account')}
                 </h2>
                 <button
                     type="button"
-                    aria-label="Close"
+                    aria-label={t('Close')}
                     onClick={() => dialog.current?.close()}
                     className="ml-auto size-9 rounded-md text-[22px] text-muted-foreground hover:bg-column"
                 >
@@ -112,28 +114,28 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
             {account ? (
                 <div className="px-5 pt-2 pb-5">
                     <p className="text-sm text-muted-foreground">
-                        Share these details with {account.name}. The password is shown only once.
+                        {t('Share these details with :name. The password is shown only once.', { name: account.name })}
                     </p>
                     <dl className="my-4 grid gap-3 rounded-lg border border-border bg-card p-4 text-sm">
                         <div>
-                            <dt className="text-xs font-semibold text-muted-foreground">Email</dt>
+                            <dt className="text-xs font-semibold text-muted-foreground">{t('Email')}</dt>
                             <dd>{account.email}</dd>
                         </div>
                         <div>
-                            <dt className="text-xs font-semibold text-muted-foreground">Temporary password</dt>
+                            <dt className="text-xs font-semibold text-muted-foreground">{t('Temporary password')}</dt>
                             <dd className="flex items-center gap-2">
                                 <code className="font-mono text-[15px]" data-test="temporary-password">
                                     {account.password}
                                 </code>
                                 <button type="button" onClick={copy} className={cn(buttonClass, 'ml-auto h-8 text-sm')}>
-                                    {copied ? 'Copied' : 'Copy'}
+                                    {copied ? t('Copied') : t('Copy')}
                                 </button>
                             </dd>
                         </div>
                     </dl>
                     <div className="flex justify-end">
                         <button type="button" onClick={() => dialog.current?.close()} className={primaryClass}>
-                            Done
+                            {t('Done')}
                         </button>
                     </div>
                 </div>
@@ -141,7 +143,7 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
                 <form onSubmit={submit} className="px-5 pt-2 pb-5" noValidate>
                     <div className="mb-4 grid gap-3 sm:grid-cols-2">
                         <label className="block text-[13px] font-medium text-muted-foreground">
-                            Full name
+                            {t('Full name')}
                             <input
                                 required
                                 autoFocus
@@ -153,7 +155,7 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
                             <InputError message={form.errors.name} />
                         </label>
                         <label className="block text-[13px] font-medium text-muted-foreground">
-                            Email
+                            {t('Email')}
                             <input
                                 type="email"
                                 required
@@ -166,10 +168,10 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
                         </label>
                     </div>
 
-                    <p className="mb-2 text-[13px] font-medium text-muted-foreground">Role</p>
+                    <p className="mb-2 text-[13px] font-medium text-muted-foreground">{t('Role')}</p>
                     <RoleCards
                         name="user-role"
-                        label="Role"
+                        label={t('Role')}
                         kind="account"
                         options={userRoles}
                         value={form.data.role}
@@ -178,10 +180,10 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
                         className="mb-4.5"
                     />
 
-                    <p className="mb-2 text-[13px] font-medium text-muted-foreground">Project access</p>
+                    <p className="mb-2 text-[13px] font-medium text-muted-foreground">{t('Project access')}</p>
                     {form.data.role === 'admin' ? (
                         <p className="rounded-md bg-column px-3 py-2.5 text-sm text-muted-foreground">
-                            Administrators have full access to every project.
+                            {t('Administrators have full access to every project.')}
                         </p>
                     ) : (
                         <>
@@ -196,18 +198,18 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
                                         value={query}
                                         onChange={(event) => setQuery(event.target.value)}
                                         onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
-                                        placeholder="Search projects"
-                                        aria-label="Search projects"
+                                        placeholder={t('Search projects')}
+                                        aria-label={t('Search projects')}
                                         className="h-9 w-full rounded-md border border-border bg-background pr-2.5 pl-8 text-sm text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0"
                                         data-test="user-project-search"
                                     />
                                 </label>
                                 <fieldset className="inline-flex gap-0.5 rounded-md border border-border p-0.5">
-                                    <legend className="sr-only">Show projects</legend>
+                                    <legend className="sr-only">{t('Show projects')}</legend>
                                     {(
                                         [
-                                            ['access', `With access (${withAccess})`],
-                                            ['all', `All (${projects.length})`],
+                                            ['access', t('With access (:count)', { count: withAccess })],
+                                            ['all', t('All (:count)', { count: projects.length })],
                                         ] as const
                                     ).map(([value, name]) => (
                                         <button
@@ -227,8 +229,8 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
                                 {listed.length === 0 && (
                                     <p className="p-5 text-center text-sm text-muted-foreground">
                                         {term !== ''
-                                            ? 'No projects match your search'
-                                            : 'No access to any project yet. Choose All to give access.'}
+                                            ? t('No projects match your search')
+                                            : t('No access to any project yet. Choose All to give access.')}
                                     </p>
                                 )}
                                 {listed.map((project) => (
@@ -245,7 +247,7 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
                                         </span>
                                         <RoleCards
                                             name={`project-${project.id}`}
-                                            label={`Access to ${project.name}`}
+                                            label={t('Access to :project', { project: project.name })}
                                             kind="project"
                                             compact
                                             options={access}
@@ -262,10 +264,10 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
 
                     <div className="mt-5 flex justify-end gap-2">
                         <button type="button" onClick={() => dialog.current?.close()} className={buttonClass}>
-                            Cancel
+                            {t('Cancel')}
                         </button>
                         <button type="submit" disabled={form.processing} className={primaryClass} data-test="user-save">
-                            {user ? 'Save changes' : 'Create account'}
+                            {user ? t('Save changes') : t('Create account')}
                         </button>
                     </div>
                 </form>

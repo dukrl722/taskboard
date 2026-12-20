@@ -17,7 +17,7 @@ class CodeHostConnectionController extends Controller
     {
         $this->connection($project)->update($request->toData());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Automation updated']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Automation updated')]);
 
         return back();
     }
@@ -27,7 +27,7 @@ class CodeHostConnectionController extends Controller
         $connection = $this->connection($project);
         $disconnect->handle($connection);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "{$connection->provider->label()} disconnected"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':host disconnected', ['host' => $connection->provider->label()])]);
 
         return back();
     }

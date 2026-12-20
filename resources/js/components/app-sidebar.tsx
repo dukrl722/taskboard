@@ -18,6 +18,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar'
 import { useCurrentUrl } from '@/hooks/use-current-url'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index as administration } from '@/routes/admin/users'
 import { edit as settings } from '@/routes/profile'
@@ -118,6 +119,7 @@ function ProjectList({
 export default function AppSidebar() {
     const { auth, name, sidebar } = usePage<{ auth: Auth; name: string; sidebar: SidebarData }>().props
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl()
+    const { t } = useTrans()
 
     return (
         <Sidebar collapsible="icon">
@@ -136,7 +138,7 @@ export default function AppSidebar() {
                     <SidebarMenu>
                         <NavLink
                             href={projects()}
-                            label="Projects"
+                            label={t('Projects')}
                             active={isCurrentUrl(projects())}
                             test="sidebar-projects"
                             icon={
@@ -151,19 +153,19 @@ export default function AppSidebar() {
                     </SidebarMenu>
                 </SidebarGroup>
                 <ProjectList
-                    label="Starred"
+                    label={t('Starred')}
                     items={sidebar.starred}
                     current={sidebar.current}
-                    empty="Star a project to keep it here"
+                    empty={t('Star a project to keep it here')}
                 />
-                <ProjectList label="Recent" items={sidebar.recent} current={sidebar.current} />
+                <ProjectList label={t('Recent')} items={sidebar.recent} current={sidebar.current} />
             </SidebarContent>
             <SidebarFooter className="border-t border-sidebar-border">
                 <SidebarMenu>
                     {auth.user.role === 'admin' && (
                         <NavLink
                             href={administration()}
-                            label="Administration"
+                            label={t('Administration')}
                             active={isCurrentOrParentUrl('/admin')}
                             test="sidebar-administration"
                             icon={
@@ -176,7 +178,7 @@ export default function AppSidebar() {
                     )}
                     <NavLink
                         href={settings()}
-                        label="Settings"
+                        label={t('Settings')}
                         active={isCurrentOrParentUrl('/settings')}
                         test="sidebar-settings"
                         icon={

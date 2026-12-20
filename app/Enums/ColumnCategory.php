@@ -13,9 +13,9 @@ enum ColumnCategory: string
     public function label(): string
     {
         return match ($this) {
-            self::ToDo => 'To do',
-            self::InProgress => 'In progress',
-            self::Done => 'Done',
+            self::ToDo => __('To do'),
+            self::InProgress => __('In progress'),
+            self::Done => __('Done'),
         };
     }
 }

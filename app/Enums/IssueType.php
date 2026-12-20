@@ -13,9 +13,9 @@ enum IssueType: string
     public function label(): string
     {
         return match ($this) {
-            self::Story => 'Story',
-            self::Task => 'Task',
-            self::Bug => 'Bug',
+            self::Story => __('Story'),
+            self::Task => __('Task'),
+            self::Bug => __('Bug'),
         };
     }
 }

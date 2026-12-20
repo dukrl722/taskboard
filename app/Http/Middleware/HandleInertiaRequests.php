@@ -5,9 +5,11 @@ declare(strict_types = 1);
 namespace App\Http\Middleware;
 
 use App\Actions\ListSidebarProjects;
+use App\Enums\Locale;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 use Override;
 
@@ -48,9 +50,26 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'locale' => app()->getLocale(),
+            'locales' => fn(): array => array_map(fn(Locale $locale): array => ['value' => $locale->value, 'label' => $locale->label()], Locale::cases()),
+            'translations' => $this->translations(...),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'sidebar' => fn(): ?array => $this->sidebar($request),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function translations(): array
+    {
+        $path = lang_path(app()->getLocale().'.json');
+
+        if (! is_file($path)) {
+            return [];
+        }
+
+        return Cache::rememberForever('translations.'.app()->getLocale().'.'.filemtime($path), fn(): array => (array) json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR));
     }
 
     /**

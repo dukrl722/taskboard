@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export type Paginated<T> = {
@@ -21,6 +22,8 @@ const itemClass =
 const disabledClass = 'pointer-events-none opacity-45'
 
 export default function Pagination({ page, noun }: Readonly<{ page: Paginated<unknown>; noun: [string, string] }>) {
+    const { t } = useTrans()
+
     if (page.total === 0) {
         return null
     }
@@ -29,12 +32,17 @@ export default function Pagination({ page, noun }: Readonly<{ page: Paginated<un
 
     return (
         <nav
-            aria-label="Pagination"
+            aria-label={t('Pagination')}
             className="flex flex-wrap items-center gap-3 px-3.5 py-2.5 text-sm"
             data-test="pagination"
         >
             <span className="text-muted-foreground">
-                {page.from}–{page.to} of {page.total} {page.total === 1 ? noun[0] : noun[1]}
+                {t(':from–:to of :total :noun', {
+                    from: page.from ?? 0,
+                    to: page.to ?? 0,
+                    total: page.total,
+                    noun: t(page.total === 1 ? noun[0] : noun[1]),
+                })}
             </span>
             {page.last_page > 1 && (
                 <span className="ml-auto flex flex-wrap items-center gap-1">
@@ -47,7 +55,7 @@ export default function Pagination({ page, noun }: Readonly<{ page: Paginated<un
                         data-test="pagination-previous"
                     >
                         <ChevronLeft aria-hidden="true" className="size-4" />
-                        Previous
+                        {t('Previous')}
                     </Link>
                     {numbers.map((link) =>
                         link.url === null ? (
@@ -60,7 +68,7 @@ export default function Pagination({ page, noun }: Readonly<{ page: Paginated<un
                                 href={link.url}
                                 preserveState
                                 aria-current={link.active ? 'page' : undefined}
-                                aria-label={`Page ${link.label}`}
+                                aria-label={t('Page :number', { number: link.label })}
                                 className={itemClass}
                                 data-test={`pagination-page-${link.label}`}
                             >
@@ -76,7 +84,7 @@ export default function Pagination({ page, noun }: Readonly<{ page: Paginated<un
                         className={cn(itemClass, page.next_page_url === null && disabledClass)}
                         data-test="pagination-next"
                     >
-                        Next
+                        {t('Next')}
                         <ChevronRight aria-hidden="true" className="size-4" />
                     </Link>
                 </span>

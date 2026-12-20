@@ -20,8 +20,8 @@ enum ProjectTemplate: string
     public function description(): string
     {
         return match ($this) {
-            self::Kanban => 'Visualize and advance your project forward using work items on a powerful board.',
-            self::Scrum => 'Plan work in sprints from a backlog and track progress toward each sprint goal.',
+            self::Kanban => __('Visualize and advance your project forward using work items on a powerful board.'),
+            self::Scrum => __('Plan work in sprints from a backlog and track progress toward each sprint goal.'),
         };
     }
 }

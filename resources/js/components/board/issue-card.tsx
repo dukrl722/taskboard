@@ -6,6 +6,7 @@ import type { CodeHostValue } from '@/components/code-host/code-host-logo'
 import { pullRequestTerms } from '@/components/code-host/code-host-logo'
 import { pullRequestColors, pullRequestIcons } from '@/components/issue/development-section'
 import PersonAvatar from '@/components/person-avatar'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -29,6 +30,8 @@ export default function IssueCard({
     onDragEnd,
     onOpen,
 }: Readonly<Props>) {
+    const { t } = useTrans()
+
     return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
         <div
@@ -66,7 +69,7 @@ export default function IssueCard({
                 <PriorityIcon priority={issue.priority} />
                 {issue.development && <DevelopmentIcon development={issue.development} codeHost={codeHost} />}
                 <span
-                    title="Story points"
+                    title={t('Story points')}
                     className={cn(
                         'ml-auto h-4 min-w-6 rounded-[3px] bg-points px-1.25 text-center text-xs/4 font-semibold text-foreground',
                         !issue.points && 'invisible',
@@ -80,16 +83,30 @@ export default function IssueCard({
     )
 }
 
+const stateLabels: Record<NonNullable<NonNullable<Issue['development']>['state']>, string> = {
+    open: ':request :number open',
+    draft: ':request :number draft',
+    merged: ':request :number merged',
+    declined: ':request :number declined',
+}
+
 function DevelopmentIcon({
     development,
     codeHost,
 }: Readonly<{ development: NonNullable<Issue['development']>; codeHost: CodeHostValue | null | undefined }>) {
+    const { t, choice } = useTrans()
     const terms = pullRequestTerms(codeHost)
     const Icon = development.state ? pullRequestIcons[development.state] : GitBranch
     const failing = development.checks === 'failed'
+    const request = t(codeHost === 'gitlab' ? 'Merge request' : 'Pull request')
+    const status = development.state
+        ? t(stateLabels[development.state], { request, number: `${terms.prefix}${development.number}` })
+        : ''
     const label = development.state
-        ? `${terms.name.charAt(0).toUpperCase()}${terms.name.slice(1)} ${terms.prefix}${development.number} ${development.state}${failing ? ', checks failing' : ''}`
-        : `${development.branches} ${development.branches === 1 ? 'branch' : 'branches'}`
+        ? failing
+            ? t(':status, checks failing', { status })
+            : status
+        : choice(':count branch', ':count branches', development.branches)
 
     return (
         <span title={label} className="relative inline-flex" data-test="issue-development-icon">

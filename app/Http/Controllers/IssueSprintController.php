@@ -10,7 +10,6 @@ use App\Models\Issue;
 use App\Models\Project;
 use App\Models\Sprint;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class IssueSprintController extends Controller
@@ -27,7 +26,9 @@ class IssueSprintController extends Controller
         if (count($issues) > 1) {
             Inertia::flash('toast', [
                 'type' => 'success',
-                'message' => count($issues).' '.Str::plural('item', count($issues)).' moved to '.($sprint->name ?? 'the backlog'),
+                'message' => $sprint instanceof Sprint
+                    ? trans_choice(':count item moved to :sprint|:count items moved to :sprint', count($issues), ['sprint' => $sprint->name])
+                    : trans_choice(':count item moved to the backlog|:count items moved to the backlog', count($issues)),
             ]);
         }
 

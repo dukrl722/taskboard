@@ -13,7 +13,7 @@ class PublishRelease
     public function handle(Release $release): void
     {
         if ($release->released_on instanceof CarbonImmutable) {
-            throw ValidationException::withMessages(['release' => "{$release->name} is already released."]);
+            throw ValidationException::withMessages(['release' => __(':name is already released.', ['name' => $release->name])]);
         }
 
         $release->update(['released_on' => today()]);

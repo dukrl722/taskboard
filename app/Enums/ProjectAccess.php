@@ -13,9 +13,9 @@ enum ProjectAccess: string
     public function label(): string
     {
         return match ($this) {
-            self::Open => 'Open',
-            self::Limited => 'Limited',
-            self::Private => 'Private',
+            self::Open => __('Open'),
+            self::Limited => __('Limited'),
+            self::Private => __('Private'),
         };
     }
 
@@ -31,9 +31,9 @@ enum ProjectAccess: string
     public function description(): string
     {
         return match ($this) {
-            self::Open => 'Anyone in your organization can view and create items.',
-            self::Limited => 'Anyone can view; only members can create and edit items.',
-            self::Private => 'Only project members can view and edit.',
+            self::Open => __('Anyone in your organization can view and create items.'),
+            self::Limited => __('Anyone can view; only members can create and edit items.'),
+            self::Private => __('Only project members can view and edit.'),
         };
     }
 }

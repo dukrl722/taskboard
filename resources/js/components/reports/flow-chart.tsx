@@ -17,6 +17,7 @@ import {
     valueText,
 } from '@/components/reports/chart-kit'
 import type { Report } from '@/components/reports/types'
+import { useTrans } from '@/lib/i18n'
 
 export default function FlowChart({
     days,
@@ -24,6 +25,7 @@ export default function FlowChart({
     columns,
     flow,
 }: Readonly<{ days: string[]; span: number; columns: Report['columns']; flow: number[][] }>) {
+    const { t, intl } = useTrans()
     const [ref, width] = useWidth<HTMLDivElement>()
     const [hover, setHover] = useState<number | null>(null)
     const [tip, setTip] = useState<Tip | null>(null)
@@ -74,7 +76,7 @@ export default function FlowChart({
             setTip({
                 x: event.clientX,
                 y: event.clientY,
-                title: dayLabel(days[index]),
+                title: dayLabel(days[index], intl),
                 rows: columns.map((column, position) => ({
                     label: column.name,
                     value: String(flow[index][position]),
@@ -89,7 +91,7 @@ export default function FlowChart({
                 height={height}
                 className="block overflow-visible"
                 role="img"
-                aria-label="Cumulative flow by column"
+                aria-label={t('Cumulative flow by column')}
             >
                 {ticks(max, step).map((value) => (
                     <g key={value}>
@@ -101,7 +103,7 @@ export default function FlowChart({
                 ))}
                 {dayTicks(span, plotWidth).map((index) => (
                     <text key={index} x={x(index)} y={height - 8} textAnchor="middle" className={axisText}>
-                        {dayLabel(days[index])}
+                        {dayLabel(days[index], intl)}
                     </text>
                 ))}
                 {bands.map((band) => (
@@ -151,8 +153,10 @@ export default function FlowChart({
 
     return (
         <ChartCard
-            title="Cumulative flow"
-            description="Items in each column at the end of every day. A band that keeps widening shows where work is piling up."
+            title={t('Cumulative flow')}
+            description={t(
+                'Items in each column at the end of every day. A band that keeps widening shows where work is piling up.',
+            )}
         >
             <Legend items={columns.map((column, index) => ({ label: column.name, color: series(index) }))} />
             <div ref={ref} data-test="flow-chart">
@@ -160,8 +164,8 @@ export default function FlowChart({
             </div>
             <ChartTooltip tip={tip} />
             <DataTable
-                head={['Day', ...columns.map((column) => column.name)]}
-                rows={flow.map((counts, index) => [dayLabel(days[index]), ...counts])}
+                head={[t('Day'), ...columns.map((column) => column.name)]}
+                rows={flow.map((counts, index) => [dayLabel(days[index], intl), ...counts])}
             />
         </ChartCard>
     )

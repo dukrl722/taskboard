@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export type Tip = {
@@ -12,10 +13,10 @@ export type Tip = {
 
 export const series = (index: number): string => (index < 6 ? `var(--chart-${index + 1})` : 'var(--muted-foreground)')
 
-export function dayLabel(date: string): string {
+export function dayLabel(date: string, intl: string): string {
     const [year, month, day] = date.split('-').map(Number)
 
-    return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    return new Date(year, month - 1, day).toLocaleDateString(intl, { month: 'short', day: 'numeric' })
 }
 
 export function niceScale(top: number): { max: number; step: number } {
@@ -145,9 +146,11 @@ export function ChartTooltip({ tip }: Readonly<{ tip: Tip | null }>) {
 }
 
 export function DataTable({ head, rows }: Readonly<{ head: string[]; rows: (string | number)[][] }>) {
+    const { t } = useTrans()
+
     return (
         <details className="mt-2.5 text-sm">
-            <summary className="w-fit cursor-pointer text-link">Show data</summary>
+            <summary className="w-fit cursor-pointer text-link">{t('Show data')}</summary>
             <div className="mt-2 max-h-72 overflow-auto">
                 <table className="w-full border-collapse tabular-nums">
                     <thead>

@@ -3,6 +3,7 @@ import FilterControls, { toolbarIcon as icon } from '@/components/board/filter-c
 import Menu, { buttonClass, menuHeadingClass, menuItemClass } from '@/components/board/menu'
 import SprintMenu from '@/components/board/sprint-menu'
 import type { Can, Column, Filters, Issue, Person, Sprint } from '@/components/board/types'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -34,6 +35,7 @@ export default function BoardToolbar({
     onEditColumn,
     onMoveColumn,
 }: Readonly<Props>) {
+    const { t } = useTrans()
     const points = columns.map((column) => ({
         column,
         total: issues
@@ -47,21 +49,21 @@ export default function BoardToolbar({
             <FilterControls filters={filters} people={people} onFiltersChange={onFiltersChange} />
 
             <Menu
-                label="Group"
+                label={t('Group')}
                 trigger={
                     <>
                         <svg viewBox="0 0 16 16" className={icon} aria-hidden="true">
                             <path d="M8 2 14 5 8 8 2 5z" />
                             <path d="M2 8l6 3 6-3M2 11l6 3 6-3" />
                         </svg>
-                        Group
+                        {t('Group')}
                     </>
                 }
                 test="group-menu"
             >
                 {(close) => (
                     <>
-                        <p className={menuHeadingClass}>Group by</p>
+                        <p className={menuHeadingClass}>{t('Group by')}</p>
                         {[
                             { lanes: false, name: 'None' },
                             { lanes: true, name: 'Assignee' },
@@ -76,7 +78,7 @@ export default function BoardToolbar({
                                     close()
                                 }}
                             >
-                                {option.name}
+                                {t(option.name)}
                             </button>
                         ))}
                     </>
@@ -95,7 +97,7 @@ export default function BoardToolbar({
                     )}
                     data-test="create-issue"
                 >
-                    Create
+                    {t('Create')}
                 </button>
             ) : (
                 <ViewOnlyBadge />
@@ -104,7 +106,7 @@ export default function BoardToolbar({
             <SprintMenu sprint={sprint} projectId={projectId} kanban={kanban} columns={columns} issues={issues} />
 
             <Menu
-                label="Points report"
+                label={t('Points report')}
                 iconOnly
                 align="right"
                 wide
@@ -115,7 +117,7 @@ export default function BoardToolbar({
                     </svg>
                 }
             >
-                <p className={menuHeadingClass}>Points by column</p>
+                <p className={menuHeadingClass}>{t('Points by column')}</p>
                 {points.map(({ column, total }) => (
                     <div
                         key={column.id}
@@ -133,7 +135,7 @@ export default function BoardToolbar({
 
             {can.manage && (
                 <Menu
-                    label="Configure columns"
+                    label={t('Configure columns')}
                     iconOnly
                     align="right"
                     wide
@@ -148,7 +150,9 @@ export default function BoardToolbar({
                 >
                     {(close) => (
                         <>
-                            <p className={menuHeadingClass}>Columns · drag headers or use the arrows to reorder</p>
+                            <p className={menuHeadingClass}>
+                                {t('Columns · drag headers or use the arrows to reorder')}
+                            </p>
                             {columns.map((column, index) => (
                                 <div key={column.id} className="flex items-center gap-0.5">
                                     <button
@@ -161,7 +165,7 @@ export default function BoardToolbar({
                                     >
                                         {column.name}
                                         <kbd className="ml-auto font-sans text-xs text-muted-foreground">
-                                            {column.wip_limit > 0 ? `WIP ${column.wip_limit}` : ''}
+                                            {column.wip_limit > 0 ? t('WIP :limit', { limit: column.wip_limit }) : ''}
                                         </kbd>
                                     </button>
                                     {([-1, 1] as const).map((offset) => (
@@ -170,7 +174,9 @@ export default function BoardToolbar({
                                             type="button"
                                             disabled={offset === -1 ? index === 0 : index === columns.length - 1}
                                             onClick={() => onMoveColumn(column, offset)}
-                                            aria-label={`Move ${column.name} ${offset === -1 ? 'left' : 'right'}`}
+                                            aria-label={t(offset === -1 ? 'Move :name left' : 'Move :name right', {
+                                                name: column.name,
+                                            })}
                                             className="size-8 shrink-0 rounded-md text-[15px] text-muted-foreground hover:enabled:bg-column hover:enabled:text-foreground disabled:cursor-default disabled:opacity-30"
                                         >
                                             {offset === -1 ? '←' : '→'}
@@ -187,7 +193,7 @@ export default function BoardToolbar({
                                 }}
                                 data-test="new-column"
                             >
-                                + New column
+                                {t('+ New column')}
                             </button>
                         </>
                     )}

@@ -94,7 +94,7 @@ class UserController extends Controller
             }
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Access updated for {$user->name}"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Access updated for :name', ['name' => $user->name])]);
 
         return back();
     }
@@ -103,7 +103,7 @@ class UserController extends Controller
     {
         $user->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "{$user->name} removed"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name removed', ['name' => $user->name])]);
 
         return back();
     }

@@ -5,6 +5,7 @@ import ColumnController from '@/actions/App/Http/Controllers/ColumnController'
 import { buttonClass } from '@/components/board/menu'
 import type { Column } from '@/components/board/types'
 import InputError from '@/components/input-error'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -18,6 +19,7 @@ const fieldClass =
     'mt-1 block h-10 w-full rounded-md border border-border bg-background px-2.5 text-base text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0'
 
 export default function ColumnDialog({ projectId, column, categories, onClose }: Readonly<Props>) {
+    const { t } = useTrans()
     const dialog = useRef<HTMLDialogElement>(null)
     const form = useForm({
         name: column?.name ?? '',
@@ -53,10 +55,10 @@ export default function ColumnDialog({ projectId, column, categories, onClose }:
         >
             <form onSubmit={submit} className="p-5">
                 <div className="mb-2 flex items-center gap-2 text-[13px] text-muted-foreground">
-                    <span>{column ? 'Edit column' : 'New column'}</span>
+                    <span>{column ? t('Edit column') : t('New column')}</span>
                     <button
                         type="button"
-                        aria-label="Close"
+                        aria-label={t('Close')}
                         onClick={() => dialog.current?.close()}
                         className="ml-auto size-9 rounded-md text-[22px] text-muted-foreground hover:bg-column"
                     >
@@ -65,7 +67,7 @@ export default function ColumnDialog({ projectId, column, categories, onClose }:
                 </div>
                 <div className="my-3.5 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
                     <label className="block text-[13px] font-medium text-muted-foreground">
-                        Name
+                        {t('Name')}
                         {/* oxlint-disable-next-line jsx-a11y/no-autofocus */}
                         <input
                             autoFocus
@@ -78,7 +80,7 @@ export default function ColumnDialog({ projectId, column, categories, onClose }:
                         <InputError message={form.errors.name} />
                     </label>
                     <label className="block text-[13px] font-medium text-muted-foreground">
-                        WIP limit (0 = none)
+                        {t('WIP limit (0 = none)')}
                         <input
                             type="number"
                             min={0}
@@ -91,7 +93,7 @@ export default function ColumnDialog({ projectId, column, categories, onClose }:
                         <InputError message={form.errors.wip_limit} />
                     </label>
                     <label className="block text-[13px] font-medium text-muted-foreground">
-                        Category
+                        {t('Category')}
                         <select
                             value={form.data.category}
                             onChange={(event) => form.setData('category', event.target.value as Column['category'])}
@@ -116,7 +118,7 @@ export default function ColumnDialog({ projectId, column, categories, onClose }:
                         )}
                         data-test="column-save"
                     >
-                        Save
+                        {t('Save')}
                     </button>
                     <span className="flex-1" />
                     {column && (
@@ -132,7 +134,7 @@ export default function ColumnDialog({ projectId, column, categories, onClose }:
                             }
                             className={cn(buttonClass, 'border-destructive text-destructive hover:bg-destructive/10')}
                         >
-                            Delete column
+                            {t('Delete column')}
                         </button>
                     )}
                 </div>

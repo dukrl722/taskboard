@@ -15,6 +15,7 @@ import { buttonClass } from '@/components/board/menu'
 import ProjectTabs from '@/components/board/project-tabs'
 import SettingsCard from '@/components/settings-card'
 import UserAvatar from '@/components/user-avatar'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
 import { show } from '@/routes/projects/access'
@@ -51,6 +52,7 @@ export default function Access({
     accesses,
     projectRoles,
 }: Readonly<Props>) {
+    const { t, choice } = useTrans()
     const { auth } = usePage<{ auth: Auth }>().props
     const [adding, setAdding] = useState(false)
     const [removing, setRemoving] = useState<Member | null>(null)
@@ -86,21 +88,23 @@ export default function Access({
 
     return (
         <>
-            <Head title={`${project.name} access`} />
+            <Head title={t(':name access', { name: project.name })} />
 
             <ProjectTabs projectId={project.id} current="Access" canManage />
 
             <header className="mt-4 mb-4">
-                <h1 className="text-[28px]/[1.2] font-semibold">Access</h1>
-                <p className="mt-1 text-sm text-muted-foreground">Choose who can see and change {project.name}.</p>
+                <h1 className="text-[28px]/[1.2] font-semibold">{t('Access')}</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    {t('Choose who can see and change :name.', { name: project.name })}
+                </p>
             </header>
 
             <div className="grid max-w-190 gap-5">
                 <SettingsCard>
                     <header>
-                        <h2 className="mb-1 text-lg font-semibold">General access</h2>
+                        <h2 className="mb-1 text-lg font-semibold">{t('General access')}</h2>
                         <p className="text-[13px] text-muted-foreground">
-                            Applies to everyone in your organization who isn’t added below.
+                            {t('Applies to everyone in your organization who isn’t added below.')}
                         </p>
                     </header>
                     <div>
@@ -109,7 +113,7 @@ export default function Access({
                             <select
                                 value={project.access}
                                 onChange={(event) => changeAccess(event.target.value)}
-                                aria-label="General access"
+                                aria-label={t('General access')}
                                 className="h-full flex-1 cursor-pointer appearance-none bg-transparent pr-5 text-sm font-medium outline-0 [&>option]:bg-card"
                                 data-test="general-access"
                             >
@@ -127,11 +131,15 @@ export default function Access({
                 <SettingsCard>
                     <div className="flex flex-wrap items-start gap-3">
                         <header className="flex-1">
-                            <h2 className="mb-1 text-lg font-semibold">People</h2>
+                            <h2 className="mb-1 text-lg font-semibold">{t('People')}</h2>
                             <p className="text-[13px] text-muted-foreground">
                                 {members.length === 0
-                                    ? 'No one has been added to this project yet.'
-                                    : `${members.length} ${members.length === 1 ? 'person has' : 'people have'} their own role in this project.`}
+                                    ? t('No one has been added to this project yet.')
+                                    : choice(
+                                          ':count person has their own role in this project.',
+                                          ':count people have their own role in this project.',
+                                          members.length,
+                                      )}
                             </p>
                         </header>
                         <button
@@ -144,7 +152,7 @@ export default function Access({
                             data-test="add-people"
                         >
                             <Plus aria-hidden="true" className="size-4" />
-                            Add people
+                            {t('Add people')}
                         </button>
                     </div>
 
@@ -170,20 +178,23 @@ export default function Access({
                                             value={member.role}
                                             options={[...projectRoles].reverse()}
                                             disabled={self}
-                                            title={self ? 'Ask another admin to change your role' : undefined}
+                                            title={self ? t('Ask another admin to change your role') : undefined}
                                             onChange={(role) => changeRole(member, role)}
-                                            aria-label={`Role of ${member.user.name}`}
+                                            aria-label={t('Role of :name', { name: member.user.name })}
                                             data-test={`member-role-${member.user.id}`}
                                         />
                                         {!self && (
                                             <button
                                                 type="button"
                                                 onClick={() => setRemoving(member)}
-                                                aria-label={`Remove ${member.user.name} from ${project.name}`}
+                                                aria-label={t('Remove :name from :project', {
+                                                    name: member.user.name,
+                                                    project: project.name,
+                                                })}
                                                 className={cn(buttonClass, 'h-8 text-sm text-destructive')}
                                                 data-test={`remove-member-${member.user.id}`}
                                             >
-                                                Remove
+                                                {t('Remove')}
                                             </button>
                                         )}
                                     </div>
@@ -194,12 +205,15 @@ export default function Access({
 
                     {administrators.length > 0 && (
                         <p className="rounded-md bg-column px-3 py-2.5 text-sm text-muted-foreground">
-                            Administrators always have full access: {administrators.join(', ')}.
+                            {t('Administrators always have full access: :names.', { names: administrators.join(', ') })}
                         </p>
                     )}
                 </SettingsCard>
 
-                <RolesLegend description="What each role can do in this project." roles={[...projectRoles].reverse()} />
+                <RolesLegend
+                    description={t('What each role can do in this project.')}
+                    roles={[...projectRoles].reverse()}
+                />
             </div>
 
             {adding && (
@@ -214,9 +228,9 @@ export default function Access({
 
             {removing && (
                 <ConfirmDialog
-                    title={`Remove ${removing.user.name} from ${project.name}?`}
-                    message={`${removing.user.name} will lose the ${roleName(removing.role).toLowerCase()} role in ${project.name}. ${afterRemoval[project.access] ?? ''} You can add them again at any time.`}
-                    confirmLabel="Remove from project"
+                    title={t('Remove :name from :project?', { name: removing.user.name, project: project.name })}
+                    message={`${t(':name will lose the :role role in :project.', { name: removing.user.name, role: roleName(removing.role).toLowerCase(), project: project.name })} ${afterRemoval[project.access] ? t(afterRemoval[project.access]) : ''} ${t('You can add them again at any time.')}`}
+                    confirmLabel={t('Remove from project')}
                     processing={processing}
                     onConfirm={remove}
                     onClose={() => setRemoving(null)}

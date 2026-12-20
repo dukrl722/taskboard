@@ -16,7 +16,7 @@ class ReleasePublicationController extends Controller
     {
         $publishRelease->handle($release);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "{$release->name} released"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name released', ['name' => $release->name])]);
 
         return back();
     }

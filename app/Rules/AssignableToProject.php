@@ -16,7 +16,7 @@ class AssignableToProject implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! User::query()->canContributeTo($this->project)->whereKey($value)->exists()) {
-            $fail('Choose someone who works in this project.');
+            $fail(__('Choose someone who works in this project.'));
         }
     }
 }

@@ -12,16 +12,16 @@ enum ProjectManagement: string
     public function label(): string
     {
         return match ($this) {
-            self::Team => 'Team-managed',
-            self::Company => 'Company-managed',
+            self::Team => __('Team-managed'),
+            self::Company => __('Company-managed'),
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::Team => 'Your team controls its own workflow and settings.',
-            self::Company => 'Admins share a workflow and settings across projects.',
+            self::Team => __('Your team controls its own workflow and settings.'),
+            self::Company => __('Admins share a workflow and settings across projects.'),
         };
     }
 }

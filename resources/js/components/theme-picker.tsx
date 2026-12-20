@@ -1,5 +1,6 @@
 import type { Appearance } from '@/hooks/use-appearance'
 import { useAppearance } from '@/hooks/use-appearance'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 const themes: { value: Appearance; label: string; preview: string; block: string }[] = [
@@ -14,11 +15,12 @@ const themes: { value: Appearance; label: string; preview: string; block: string
 ]
 
 export default function ThemePicker() {
+    const { t } = useTrans()
     const { appearance, updateAppearance } = useAppearance()
 
     return (
         <fieldset className="grid grid-cols-[repeat(3,minmax(0,180px))] gap-3">
-            <legend className="sr-only">Theme</legend>
+            <legend className="sr-only">{t('Theme')}</legend>
             {themes.map((theme) => (
                 <label
                     key={theme.value}
@@ -48,7 +50,7 @@ export default function ThemePicker() {
                             ))}
                         </span>
                     </span>
-                    {theme.label}
+                    {t(theme.label)}
                 </label>
             ))}
         </fieldset>

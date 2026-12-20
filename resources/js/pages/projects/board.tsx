@@ -25,6 +25,7 @@ import type { CodeHostValue } from '@/components/code-host/code-host-logo'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import PersonAvatar from '@/components/person-avatar'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
 import { show as backlog } from '@/routes/projects/backlog'
@@ -69,6 +70,7 @@ const insertBefore = (target: HTMLElement, clientY: number): number | null => {
 }
 
 export default function Board(props: Readonly<Props>) {
+    const { t, choice } = useTrans()
     const [source, setSource] = useState({ columns: props.columns, issues: props.issues })
     const [columns, setColumns] = useState(props.columns)
     const [issues, setIssues] = useState(props.issues)
@@ -101,7 +103,7 @@ export default function Board(props: Readonly<Props>) {
     const lanes: Lane[] = filters.lanes
         ? [
               ...involved.map((person) => ({ assignee: person.id, name: person.name })),
-              { assignee: null, name: 'Unassigned' },
+              { assignee: null, name: t('Unassigned') },
           ]
         : [{ assignee: undefined }]
     const visible = issues.filter((issue) => matches(issue, filters))
@@ -152,7 +154,13 @@ export default function Board(props: Readonly<Props>) {
         const count = rest.filter((candidate) => candidate.column_id === column.id).length + 1
 
         if (issue.column_id !== column.id && column.wip_limit > 0 && count > column.wip_limit) {
-            toast(`“${column.name}” is over its WIP limit (${count}/${column.wip_limit})`)
+            toast(
+                t('“:name” is over its WIP limit (:count/:limit)', {
+                    name: column.name,
+                    count,
+                    limit: column.wip_limit,
+                }),
+            )
         }
 
         router.put(
@@ -212,9 +220,11 @@ export default function Board(props: Readonly<Props>) {
         return box ? event.clientX > box.left + box.width / 2 : false
     }
 
+    const [beforeBacklog, afterBacklog] = t('No active sprint. Start one from the :backlog tab.').split(':backlog')
+
     return (
         <>
-            <Head title={`${props.project.name} board`} />
+            <Head title={t(':name board', { name: props.project.name })} />
 
             <ProjectTabs projectId={props.project.id} current="Board" canManage={props.can.manage} />
 
@@ -251,7 +261,7 @@ export default function Board(props: Readonly<Props>) {
                             <div
                                 key={column.id}
                                 draggable={props.can.manage}
-                                title={props.can.manage ? 'Drag to reorder' : undefined}
+                                title={props.can.manage ? t('Drag to reorder') : undefined}
                                 data-column-header={column.id}
                                 onDragStart={(event) => {
                                     event.dataTransfer.effectAllowed = 'move'
@@ -285,7 +295,11 @@ export default function Board(props: Readonly<Props>) {
                                     {column.name}
                                 </h2>
                                 <span
-                                    title={column.wip_limit > 0 ? `WIP limit ${column.wip_limit}` : undefined}
+                                    title={
+                                        column.wip_limit > 0
+                                            ? t('WIP limit :limit', { limit: column.wip_limit })
+                                            : undefined
+                                    }
                                     className={cn(
                                         'rounded-[10px] bg-background px-2 text-[13px] text-muted-foreground',
                                         over && 'bg-destructive text-white',
@@ -298,7 +312,7 @@ export default function Board(props: Readonly<Props>) {
                                     <button
                                         type="button"
                                         onClick={() => setEditing(column)}
-                                        aria-label={`${column.name} column options`}
+                                        aria-label={t(':name column options', { name: column.name })}
                                         className="size-8 rounded-md text-lg/none text-muted-foreground hover:bg-border"
                                     >
                                         ⋯
@@ -323,7 +337,7 @@ export default function Board(props: Readonly<Props>) {
                                 >
                                     <PersonAvatar person={person(lane.assignee)} /> {lane.name}{' '}
                                     <span className="font-normal text-muted-foreground">
-                                        {inLane.length} {inLane.length === 1 ? 'item' : 'items'}
+                                        {choice(':count item', ':count items', inLane.length)}
                                     </span>
                                 </div>
                             ),
@@ -407,7 +421,7 @@ export default function Board(props: Readonly<Props>) {
                                                     className="min-h-10 rounded-md p-2 text-left text-muted-foreground hover:bg-border hover:text-foreground"
                                                     data-test={`add-item-${key}-${column.id}`}
                                                 >
-                                                    + Add item
+                                                    + {t('Add item')}
                                                 </button>
                                             )
                                         )}
@@ -418,11 +432,11 @@ export default function Board(props: Readonly<Props>) {
                     })}
                     {!props.sprint && props.project.template === 'scrum' && (
                         <p className="col-span-full px-1 py-5 text-muted-foreground">
-                            No active sprint. Start one from the{' '}
+                            {beforeBacklog}
                             <Link href={backlog(props.project.id)} className="text-link">
-                                Backlog
-                            </Link>{' '}
-                            tab.
+                                {t('Backlog')}
+                            </Link>
+                            {afterBacklog}
                         </p>
                     )}
                 </div>

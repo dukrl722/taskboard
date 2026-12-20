@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import type { CodeHostOption } from '@/components/code-host/code-host-logo'
 import CodeHostLogo from '@/components/code-host/code-host-logo'
 import InputError from '@/components/input-error'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index, store } from '@/routes/projects'
 
@@ -87,6 +88,7 @@ export default function CreateProject({
     templates,
     codeHosts,
 }: Readonly<Props>) {
+    const { t } = useTrans()
     const form = useForm({
         name: '',
         key: '',
@@ -123,9 +125,11 @@ export default function CreateProject({
         form.post(store.url())
     }
 
+    const [beforeKey, afterKey] = t('Prefix for work item keys, like :key').split(':key')
+
     return (
         <div className="fixed inset-0 grid grid-cols-2 bg-background max-[860px]:grid-cols-1">
-            <Head title="Create project" />
+            <Head title={t('Create project')} />
 
             <div className="flex min-h-0 flex-col bg-header">
                 <Link
@@ -133,7 +137,7 @@ export default function CreateProject({
                     className="mx-9 mt-7 inline-flex items-center gap-1.5 self-start rounded-sm p-1 text-sm font-medium hover:underline max-[860px]:mx-5 max-[860px]:mt-4.5"
                 >
                     <ArrowLeft aria-hidden="true" className="size-4" />
-                    Back to projects
+                    {t('Back to projects')}
                 </Link>
 
                 <form
@@ -142,14 +146,14 @@ export default function CreateProject({
                     noValidate
                     className="mx-auto w-full max-w-132 flex-1 overflow-auto px-6 pt-10 pb-6"
                 >
-                    <h1 className="mb-2.5 text-[28px]/[1.2] font-semibold">Name your project</h1>
+                    <h1 className="mb-2.5 text-[28px]/[1.2] font-semibold">{t('Name your project')}</h1>
                     <p className="mb-6.5 text-sm text-muted-foreground">
-                        Required fields are marked with an asterisk <span className="text-destructive">*</span>
+                        {t('Required fields are marked with an asterisk')} <span className="text-destructive">*</span>
                     </p>
 
                     <div className="mb-5.5 grid gap-1.5 text-xs font-semibold text-muted-foreground">
                         <label htmlFor="name">
-                            Name
+                            {t('Name')}
                             <Required />
                         </label>
                         <input
@@ -163,7 +167,7 @@ export default function CreateProject({
                                 }))
                                 form.clearErrors('name')
                             }}
-                            placeholder="Try a team name, project goal, milestone…"
+                            placeholder={t('Try a team name, project goal, milestone…')}
                             autoComplete="off"
                             aria-invalid={Boolean(errors.name)}
                             className={inputClass}
@@ -174,7 +178,7 @@ export default function CreateProject({
                         id="management"
                         label={
                             <>
-                                How your project is managed
+                                {t('How your project is managed')}
                                 <Required />
                             </>
                         }
@@ -194,7 +198,7 @@ export default function CreateProject({
                         id="access"
                         label={
                             <>
-                                Access
+                                {t('Access')}
                                 <Required />
                             </>
                         }
@@ -212,7 +216,7 @@ export default function CreateProject({
 
                     <SelectField
                         id="lead_id"
-                        label="Project lead"
+                        label={t('Project lead')}
                         icon={User}
                         value={data.lead_id}
                         onChange={(value) => setData('lead_id', value)}
@@ -226,7 +230,7 @@ export default function CreateProject({
 
                     <div className="mb-5.5 grid gap-1.5 text-xs font-semibold text-muted-foreground">
                         <label htmlFor="key">
-                            Key
+                            {t('Key')}
                             <Required />
                         </label>
                         <input
@@ -244,7 +248,9 @@ export default function CreateProject({
                             className={cn(inputClass, 'w-45 uppercase')}
                         />
                         <small className="font-normal">
-                            Prefix for work item keys, like <b>{projectKey}-1</b>
+                            {beforeKey}
+                            <b>{projectKey}-1</b>
+                            {afterKey}
                         </small>
                     </div>
 
@@ -254,9 +260,9 @@ export default function CreateProject({
                         </p>
                     )}
 
-                    <p className="mt-1.5 mb-2.5 text-sm font-semibold text-muted-foreground">Template</p>
+                    <p className="mt-1.5 mb-2.5 text-sm font-semibold text-muted-foreground">{t('Template')}</p>
                     <fieldset className="grid gap-2.5">
-                        <legend className="sr-only">Template</legend>
+                        <legend className="sr-only">{t('Template')}</legend>
                         {templates.map((template) => (
                             <label
                                 key={template.value}
@@ -284,13 +290,13 @@ export default function CreateProject({
 
                     {configured.length > 0 && (
                         <>
-                            <p className="mt-6.5 mb-1 text-sm font-semibold text-muted-foreground">Code host</p>
+                            <p className="mt-6.5 mb-1 text-sm font-semibold text-muted-foreground">{t('Code host')}</p>
                             <p className="mb-2.5 text-xs text-muted-foreground">
-                                Optional. Follow branches and pull requests of this project on its board.
+                                {t('Optional. Follow branches and pull requests of this project on its board.')}
                             </p>
                             <fieldset className="grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2">
-                                <legend className="sr-only">Code host</legend>
-                                {[{ value: '', label: 'None', server: '' }, ...configured].map((option) => (
+                                <legend className="sr-only">{t('Code host')}</legend>
+                                {[{ value: '', label: t('None'), server: '' }, ...configured].map((option) => (
                                     <label
                                         key={option.value || 'none'}
                                         data-test={`code-host-${option.value || 'none'}`}
@@ -319,8 +325,8 @@ export default function CreateProject({
                             {codeHost && (
                                 <div className="mt-4 grid gap-1.5 text-xs font-semibold text-muted-foreground">
                                     <label htmlFor="repository">
-                                        {codeHost.value === 'gitlab' ? 'Project' : 'Repository'}
-                                        <span className="font-normal"> (optional)</span>
+                                        {codeHost.value === 'gitlab' ? t('Project') : t('Repository')}
+                                        <span className="font-normal"> {t('(optional)')}</span>
                                     </label>
                                     <input
                                         id="repository"
@@ -331,8 +337,8 @@ export default function CreateProject({
                                         }}
                                         placeholder={
                                             codeHost.value === 'gitlab'
-                                                ? 'group/subgroup/project or its URL'
-                                                : 'owner/repository or its URL'
+                                                ? t('group/subgroup/project or its URL')
+                                                : t('owner/repository or its URL')
                                         }
                                         autoComplete="off"
                                         aria-invalid={Boolean(errors.repository)}
@@ -340,8 +346,10 @@ export default function CreateProject({
                                         data-test="repository-input"
                                     />
                                     <small className="font-normal">
-                                        On {codeHost.server}. You’ll authorize {codeHost.label} next. Leave it empty to
-                                        pick from your repositories after connecting.
+                                        {t(
+                                            'On :server. You’ll authorize :host next. Leave it empty to pick from your repositories after connecting.',
+                                            { server: codeHost.server, host: codeHost.label },
+                                        )}
                                     </small>
                                     <InputError message={errors.repository} />
                                 </div>
@@ -351,13 +359,13 @@ export default function CreateProject({
                 </form>
 
                 <div className="flex items-center gap-2 border-t border-border px-9 py-4 text-sm max-[860px]:px-5 max-[860px]:py-3.5">
-                    <span className="text-muted-foreground">Step 1 of 1</span>
+                    <span className="text-muted-foreground">{t('Step 1 of 1')}</span>
                     <span className="flex-1" />
                     <Link
                         href={index()}
                         className="inline-flex h-9.5 items-center rounded-md border border-border bg-background px-3 text-[15px] font-medium hover:bg-column"
                     >
-                        Cancel
+                        {t('Cancel')}
                     </Link>
                     <button
                         type="submit"
@@ -366,7 +374,7 @@ export default function CreateProject({
                         className="inline-flex h-9.5 items-center rounded-md border border-primary bg-primary px-3 text-[15px] font-medium text-white hover:brightness-110 disabled:opacity-45"
                         data-test="create-project-submit"
                     >
-                        Create project
+                        {t('Create project')}
                     </button>
                 </div>
             </div>
@@ -417,6 +425,8 @@ function ProjectPreview({
     management,
     scrum,
 }: Readonly<{ name: string; projectKey: string; management: string; scrum: boolean }>) {
+    const { t } = useTrans()
+
     return (
         <div
             aria-hidden="true"
@@ -434,20 +444,22 @@ function ProjectPreview({
                 <path d="M300 900c20-60 50-90 70-100" />
             </svg>
             <div className="absolute top-[11%] right-[-6%] bottom-[11%] left-[16%] flex flex-col overflow-hidden rounded-l-lg bg-header pt-6 pb-5 pl-4.5 shadow-[0_20px_50px_rgb(0_0_0/0.25)]">
-                <div className="text-sm text-muted-foreground">{management} project /</div>
-                <div className="mt-1.5 mb-3.5 truncate pr-7.5 text-[17px] font-bold">{name.trim() || 'My project'}</div>
+                <div className="text-sm text-muted-foreground">{t(':management project /', { management })}</div>
+                <div className="mt-1.5 mb-3.5 truncate pr-7.5 text-[17px] font-bold">
+                    {name.trim() || t('My project')}
+                </div>
                 <div className="flex gap-5 border-b border-border text-sm whitespace-nowrap text-muted-foreground">
-                    <span className="pb-2">List</span>
-                    <span className="pb-2 text-link shadow-[inset_0_-2px_var(--link)]">Board</span>
-                    <span className="pb-2">{scrum ? 'Backlog' : 'Timeline'}</span>
-                    <span className="pb-2">Calendar</span>
-                    <span className="pb-2">More</span>
+                    <span className="pb-2">{t('List')}</span>
+                    <span className="pb-2 text-link shadow-[inset_0_-2px_var(--link)]">{t('Board')}</span>
+                    <span className="pb-2">{scrum ? t('Backlog') : t('Timeline')}</span>
+                    <span className="pb-2">{t('Calendar')}</span>
+                    <span className="pb-2">{t('More')}</span>
                 </div>
                 <span className="my-3 size-6.5 rounded-full bg-border" />
                 <div className="grid min-h-0 flex-1 grid-cols-[repeat(3,minmax(170px,1fr))] gap-4">
                     {previewColumns.map(({ title, number, icon: Icon, color }) => (
                         <div key={title} className="rounded-md bg-column px-3 py-4 text-xs">
-                            <b className="mb-4 block text-muted-foreground">{title}</b>
+                            <b className="mb-4 block text-muted-foreground">{t(title)}</b>
                             <div className="rounded-sm bg-card px-3 py-3.5 shadow-[0_1px_1px_rgb(0_0_0/0.15)]">
                                 <i className="mt-1.5 mb-6.5 block h-1.5 w-[70%] rounded-sm bg-border" />
                                 <span className="flex items-center gap-1.5 font-semibold text-muted-foreground">

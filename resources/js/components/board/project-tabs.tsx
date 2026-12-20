@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { useEffect, useRef } from 'react'
 
+import { useTrans } from '@/lib/i18n'
 import { show as access } from '@/routes/projects/access'
 import { show as backlog } from '@/routes/projects/backlog'
 import { show as board } from '@/routes/projects/board'
@@ -84,6 +85,7 @@ export default function ProjectTabs({
     current: 'Board' | 'Backlog' | 'Releases' | 'Reports' | 'Access' | 'Integrations'
     canManage: boolean
 }>) {
+    const { t } = useTrans()
     const nav = useRef<HTMLElement>(null)
 
     useEffect(() => {
@@ -98,7 +100,7 @@ export default function ProjectTabs({
     return (
         <nav
             ref={nav}
-            aria-label="Project views"
+            aria-label={t('Project views')}
             className="-mt-3 mb-1.5 flex [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-border"
         >
             {tabs
@@ -118,7 +120,7 @@ export default function ProjectTabs({
                         >
                             {tab.icon}
                         </svg>
-                        {tab.name}
+                        {t(tab.name)}
                     </Link>
                 ))}
         </nav>

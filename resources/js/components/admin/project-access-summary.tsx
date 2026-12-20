@@ -1,5 +1,6 @@
 import type { RoleOption } from '@/components/access/role-cards'
 import type { AdminUser } from '@/components/admin/types'
+import { useTrans } from '@/lib/i18n'
 
 const shown = 3
 
@@ -10,8 +11,10 @@ type Props = {
 }
 
 export default function ProjectAccessSummary({ projects, roles, onMore }: Readonly<Props>) {
+    const { t, choice } = useTrans()
+
     if (projects.length === 0) {
-        return <span className="text-muted-foreground">No projects yet</span>
+        return <span className="text-muted-foreground">{t('No projects yet')}</span>
     }
 
     const counts = [...roles]
@@ -23,9 +26,7 @@ export default function ProjectAccessSummary({ projects, roles, onMore }: Readon
     return (
         <div className="grid gap-1.5" data-test="project-access-summary">
             <p className="text-[13px]">
-                <b className="font-semibold">
-                    {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-                </b>
+                <b className="font-semibold">{choice(':count project', ':count projects', projects.length)}</b>
                 {projects.length > 1 && (
                     <span className="text-muted-foreground">
                         {' · '}
@@ -49,7 +50,7 @@ export default function ProjectAccessSummary({ projects, roles, onMore }: Readon
                         onClick={onMore}
                         className="rounded-full px-1.5 py-0.5 text-xs font-semibold text-link hover:bg-column"
                     >
-                        +{projects.length - shown} more
+                        {t('+:count more', { count: projects.length - shown })}
                     </button>
                 )}
             </div>

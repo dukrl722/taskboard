@@ -14,6 +14,7 @@ import { buttonClass } from '@/components/board/menu'
 import type { Paginated } from '@/components/pagination'
 import Pagination from '@/components/pagination'
 import UserAvatar from '@/components/user-avatar'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/admin/users'
 import { index as projectsIndex } from '@/routes/projects'
@@ -28,9 +29,8 @@ type Props = RoleOptions & {
 const columns =
     'grid grid-cols-[minmax(220px,2fr)_150px_minmax(160px,2fr)_200px] items-center gap-3 px-3.5 max-[860px]:grid-cols-[minmax(0,1fr)_auto]'
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
-
 export default function Users({ users, search, projects, userRoles, projectRoles }: Readonly<Props>) {
+    const { t, choice } = useTrans()
     const { auth } = usePage<{ auth: Auth }>().props
     const [query, setQuery] = useState(search)
     const [editing, setEditing] = useState<AdminUser | 'new' | null>(null)
@@ -78,13 +78,13 @@ export default function Users({ users, search, projects, userRoles, projectRoles
 
     return (
         <>
-            <Head title="Administration" />
+            <Head title={t('Administration')} />
 
             <div className="mt-1 mb-3.5 flex flex-wrap items-center gap-3">
                 <div>
-                    <h1 className="text-[28px]/[1.1] font-semibold">Administration</h1>
+                    <h1 className="text-[28px]/[1.1] font-semibold">{t('Administration')}</h1>
                     <p className="mt-1.5 text-sm text-muted-foreground">
-                        Create accounts and decide what each person can do.
+                        {t('Create accounts and decide what each person can do.')}
                     </p>
                 </div>
                 <span className="flex-1" />
@@ -97,7 +97,7 @@ export default function Users({ users, search, projects, userRoles, projectRoles
                     )}
                     data-test="create-account"
                 >
-                    Create account
+                    {t('Create account')}
                 </button>
             </div>
 
@@ -108,8 +108,8 @@ export default function Users({ users, search, projects, userRoles, projectRoles
                         type="search"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        placeholder="Search people"
-                        aria-label="Search people"
+                        placeholder={t('Search people')}
+                        aria-label={t('Search people')}
                         data-test="people-search"
                         className="h-9.5 w-65 rounded-md border border-border bg-background pr-2.5 pl-8 text-base text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0 max-[600px]:w-full"
                     />
@@ -117,22 +117,22 @@ export default function Users({ users, search, projects, userRoles, projectRoles
             </div>
 
             <div className="overflow-hidden rounded-lg border border-border bg-card">
-                <table aria-label="People" className="block w-full text-left">
+                <table aria-label={t('People')} className="block w-full text-left">
                     <thead className="block">
                         <tr
                             className={`${columns} min-h-9.5 border-b border-border bg-column text-[13px] font-semibold text-muted-foreground max-[860px]:hidden`}
                         >
                             <th scope="col" className="font-semibold">
-                                Name
+                                {t('Name')}
                             </th>
                             <th scope="col" className="font-semibold">
-                                Role
+                                {t('Role')}
                             </th>
                             <th scope="col" className="font-semibold">
-                                Project access
+                                {t('Project access')}
                             </th>
                             <th scope="col" className="font-semibold">
-                                <span className="sr-only">Actions</span>
+                                <span className="sr-only">{t('Actions')}</span>
                             </th>
                         </tr>
                     </thead>
@@ -152,7 +152,10 @@ export default function Users({ users, search, projects, userRoles, projectRoles
                                             <b className="block truncate">
                                                 {user.name}
                                                 {self && (
-                                                    <span className="font-normal text-muted-foreground"> (you)</span>
+                                                    <span className="font-normal text-muted-foreground">
+                                                        {' '}
+                                                        {t('(you)')}
+                                                    </span>
                                                 )}
                                             </b>
                                             <small className="block truncate text-xs text-muted-foreground">
@@ -165,16 +168,16 @@ export default function Users({ users, search, projects, userRoles, projectRoles
                                             value={user.role}
                                             options={userRoles}
                                             disabled={self}
-                                            title={self ? 'You can’t change your own role' : undefined}
+                                            title={self ? t('You can’t change your own role') : undefined}
                                             onChange={(role) => changeRole(user, role)}
-                                            aria-label={`Role of ${user.name}`}
+                                            aria-label={t('Role of :name', { name: user.name })}
                                             className="-ml-2.5"
                                             data-test={`user-role-${user.id}`}
                                         />
                                     </td>
                                     <td className="max-[860px]:hidden">
                                         {user.role === 'admin' ? (
-                                            <span className="text-muted-foreground">All projects</span>
+                                            <span className="text-muted-foreground">{t('All projects')}</span>
                                         ) : (
                                             <ProjectAccessSummary
                                                 projects={user.projects}
@@ -190,17 +193,17 @@ export default function Users({ users, search, projects, userRoles, projectRoles
                                             className={cn(buttonClass, 'h-8 text-sm whitespace-nowrap')}
                                             data-test={`edit-user-${user.id}`}
                                         >
-                                            Edit access
+                                            {t('Edit access')}
                                         </button>
                                         {!self && (
                                             <button
                                                 type="button"
                                                 onClick={() => setRemoving(user)}
-                                                aria-label={`Remove ${user.name}`}
+                                                aria-label={t('Remove :name', { name: user.name })}
                                                 className={cn(buttonClass, 'h-8 text-sm text-destructive')}
                                                 data-test={`remove-user-${user.id}`}
                                             >
-                                                Remove
+                                                {t('Remove')}
                                             </button>
                                         )}
                                     </td>
@@ -217,13 +220,15 @@ export default function Users({ users, search, projects, userRoles, projectRoles
                 )}
 
                 {visible.length === 0 && (
-                    <p className="p-7 text-center text-muted-foreground">No people match your search</p>
+                    <p className="p-7 text-center text-muted-foreground">{t('No people match your search')}</p>
                 )}
             </div>
 
             <RolesLegend
                 className="mt-5"
-                description="Administrators work across the whole organization. The other roles are given per project, on each project's Access tab or here with Edit access."
+                description={t(
+                    "Administrators work across the whole organization. The other roles are given per project, on each project's Access tab or here with Edit access.",
+                )}
                 roles={[...userRoles.filter((role) => role.value === 'admin'), ...[...projectRoles].reverse()]}
             />
 
@@ -240,9 +245,21 @@ export default function Users({ users, search, projects, userRoles, projectRoles
 
             {removing && (
                 <ConfirmDialog
-                    title={`Remove ${removing.name}?`}
-                    message={`${removing.name} (${removing.email}) will no longer be able to log in${removing.projects.length > 0 ? ` and will be removed from ${plural(removing.projects.length, 'project', 'projects')}` : ''}. Items and comments they worked on stay. This can’t be undone.`}
-                    confirmLabel="Remove account"
+                    title={t('Remove :name?', { name: removing.name })}
+                    message={
+                        removing.projects.length > 0
+                            ? choice(
+                                  ':name (:email) will no longer be able to log in and will be removed from :count project. Items and comments they worked on stay. This can’t be undone.',
+                                  ':name (:email) will no longer be able to log in and will be removed from :count projects. Items and comments they worked on stay. This can’t be undone.',
+                                  removing.projects.length,
+                                  { name: removing.name, email: removing.email },
+                              )
+                            : t(
+                                  ':name (:email) will no longer be able to log in. Items and comments they worked on stay. This can’t be undone.',
+                                  { name: removing.name, email: removing.email },
+                              )
+                    }
+                    confirmLabel={t('Remove account')}
                     processing={processing}
                     onConfirm={remove}
                     onClose={() => setRemoving(null)}

@@ -28,14 +28,14 @@ class RepositoryController extends Controller
         } catch (RequestException|ConnectionException|CodeHostException $exception) {
             report($exception);
 
-            throw ValidationException::withMessages(['repository' => "{$fullName} couldn’t be linked. Check that you can manage its webhooks."]);
+            throw ValidationException::withMessages(['repository' => __(':repository couldn’t be linked. Check that you can manage its webhooks.', ['repository' => $fullName])]);
         }
 
         if (! $repository instanceof Repository) {
-            throw ValidationException::withMessages(['repository' => "{$fullName} wasn’t found on {$connection->provider->label()}."]);
+            throw ValidationException::withMessages(['repository' => __(':repository wasn’t found on :host.', ['repository' => $fullName, 'host' => $connection->provider->label()])]);
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "{$repository->full_name} linked"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':repository linked', ['repository' => $repository->full_name])]);
 
         return back();
     }
@@ -44,7 +44,7 @@ class RepositoryController extends Controller
     {
         $unlink->handle($repository);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "{$repository->full_name} unlinked"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':repository unlinked', ['repository' => $repository->full_name])]);
 
         return back();
     }

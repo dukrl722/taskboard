@@ -34,7 +34,7 @@ class UpdateIssueSprintRequest extends IssueSelectionRequest
     public function messages(): array
     {
         return [
-            'sprint_id.exists' => 'Choose a sprint that is still open.',
+            'sprint_id.exists' => __('Choose a sprint that is still open.'),
         ];
     }
 }

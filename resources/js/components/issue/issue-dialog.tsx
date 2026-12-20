@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import CommentController from '@/actions/App/Http/Controllers/CommentController'
@@ -13,6 +13,7 @@ import Menu, { buttonClass, menuItemClass } from '@/components/board/menu'
 import type { Can, Column, IssueDetail, IssueType, Person, Sprint } from '@/components/board/types'
 import DevelopmentSection from '@/components/issue/development-section'
 import PersonAvatar from '@/components/person-avatar'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Fields = {
@@ -84,6 +85,16 @@ const firstError = (errors: Record<string, string>) => {
     }
 }
 
+const fill = (line: string, parts: Record<string, React.ReactNode>) =>
+    line
+        .split(/(:\w+)/)
+        .filter(Boolean)
+        .map((piece) => (
+            <Fragment key={piece}>
+                {piece.startsWith(':') && piece.slice(1) in parts ? parts[piece.slice(1)] : piece}
+            </Fragment>
+        ))
+
 function Chevron() {
     return (
         <svg
@@ -135,6 +146,7 @@ function FixVersions({
     options: { id: number; name: string }[]
     onChange: (ids: number[]) => void
 }>) {
+    const { t } = useTrans()
     const ids = releases.map((release) => release.id)
     const available = options.filter((option) => !ids.includes(option.id))
 
@@ -149,7 +161,7 @@ function FixVersions({
                     <button
                         type="button"
                         onClick={() => onChange(ids.filter((id) => id !== release.id))}
-                        aria-label={`Remove fix version ${release.name}`}
+                        aria-label={t('Remove fix version :name', { name: release.name })}
                         data-edit
                         className="size-5 rounded-[3px] text-[13px] text-muted-foreground hover:bg-column hover:text-foreground"
                     >
@@ -161,12 +173,12 @@ function FixVersions({
                 <select
                     value=""
                     onChange={(event) => onChange([...ids, Number(event.target.value)])}
-                    aria-label="Add fix version"
+                    aria-label={t('Add fix version')}
                     data-edit
                     className={cn(fieldSelect, 'w-auto flex-1 text-muted-foreground')}
                     data-test="issue-add-release"
                 >
-                    <option value="">{releases.length > 0 ? '+ Add' : 'Add a version'}</option>
+                    <option value="">{releases.length > 0 ? t('+ Add') : t('Add a version')}</option>
                     {available.map((option) => (
                         <option key={option.id} value={option.id}>
                             {option.name}
@@ -174,7 +186,7 @@ function FixVersions({
                     ))}
                 </select>
             ) : (
-                releases.length === 0 && <span className="text-sm text-muted-foreground">None</span>
+                releases.length === 0 && <span className="text-sm text-muted-foreground">{t('None')}</span>
             )}
         </>
     )
@@ -190,6 +202,8 @@ export default function IssueDialog({
     can,
     onClose,
 }: Readonly<Props>) {
+    const trans = useTrans()
+    const { t } = trans
     const dialog = useRef<HTMLDialogElement>(null)
     const titleField = useRef<HTMLTextAreaElement>(null)
     const closeButton = useRef<HTMLButtonElement>(null)
@@ -364,7 +378,7 @@ export default function IssueDialog({
 
     const copy = async () => {
         if (issue && (await navigator.clipboard?.writeText(`${issue.key} ${fields.title}`).then(() => true))) {
-            toast('Copied key and summary')
+            toast(t('Copied key and summary'))
         }
     }
 
@@ -400,7 +414,7 @@ export default function IssueDialog({
         // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
         <dialog
             ref={dialog}
-            aria-label="Work item details"
+            aria-label={t('Work item details')}
             onClose={onClose}
             onClick={(event) => event.target === dialog.current && dialog.current.close()}
             className="m-auto h-[min(860px,calc(100dvh-24px))] max-h-none w-[min(1240px,calc(100vw-24px))] max-w-none flex-col overflow-hidden rounded-[10px] border border-link bg-background p-0 text-foreground shadow-[0_20px_60px_rgb(0_0_0/0.35)] backdrop:bg-[rgb(10_12_30/0.55)] open:flex"
@@ -408,13 +422,21 @@ export default function IssueDialog({
         >
             <div className="flex items-center gap-1.5 px-5 pt-3.5 pb-2">
                 <nav
-                    aria-label="Item path"
+                    aria-label={t('Item path')}
                     className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground"
                 >
                     <span>{project.name}</span>
                     <span>/</span>
                     <TypeIcon type={fields.type} />
-                    <b className="font-medium text-foreground">{issue ? issue.key : `New ${fields.type}`}</b>
+                    <b className="font-medium text-foreground">
+                        {issue
+                            ? issue.key
+                            : t('New :type', {
+                                  type: t(
+                                      issueTypes.find((option) => option.value === fields.type)?.name ?? fields.type,
+                                  ),
+                              })}
+                    </b>
                 </nav>
                 <span className="flex-1" />
                 {issue && (
@@ -422,8 +444,8 @@ export default function IssueDialog({
                         <button
                             type="button"
                             onClick={copy}
-                            aria-label="Copy key and summary"
-                            title="Copy key and summary"
+                            aria-label={t('Copy key and summary')}
+                            title={t('Copy key and summary')}
                             className={iconButton}
                         >
                             <svg
@@ -437,7 +459,7 @@ export default function IssueDialog({
                         </button>
                         {can.manage && (
                             <Menu
-                                label="More actions"
+                                label={t('More actions')}
                                 iconOnly
                                 align="right"
                                 test="issue-more"
@@ -455,7 +477,7 @@ export default function IssueDialog({
                                     className={cn(menuItemClass, 'text-destructive')}
                                     data-test="issue-delete"
                                 >
-                                    Delete item
+                                    {t('Delete item')}
                                 </button>
                             </Menu>
                         )}
@@ -464,8 +486,8 @@ export default function IssueDialog({
                 <button
                     ref={closeButton}
                     type="button"
-                    aria-label="Close"
-                    title="Close"
+                    aria-label={t('Close')}
+                    title={t('Close')}
                     onClick={() => dialog.current?.close()}
                     className={iconButton}
                 >
@@ -499,14 +521,14 @@ export default function IssueDialog({
                                     }
                                 }
                             }}
-                            placeholder="What needs to be done?"
-                            aria-label="Summary"
+                            placeholder={t('What needs to be done?')}
+                            aria-label={t('Summary')}
                             className="block [field-sizing:content] w-full resize-none rounded-md border border-transparent bg-transparent px-2 py-1.5 text-2xl/tight font-semibold text-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0"
                             data-test="issue-title"
                         />
 
                         <Section
-                            title="Description"
+                            title={t('Description')}
                             open={!collapsed.has('description')}
                             onToggle={() => toggle('description')}
                         >
@@ -518,21 +540,21 @@ export default function IssueDialog({
                                     setTyping(null)
                                     saveText('description')
                                 }}
-                                placeholder="Add a description…"
-                                aria-label="Description"
+                                placeholder={t('Add a description…')}
+                                aria-label={t('Description')}
                                 className="block [field-sizing:content] min-h-37.5 w-full resize-y rounded-md border border-transparent bg-transparent px-2.5 py-2 text-[15px]/[1.55] text-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0"
                                 data-test="issue-description"
                             />
                         </Section>
 
                         <Section
-                            title="Subtasks"
+                            title={t('Subtasks')}
                             open={!collapsed.has('subtasks')}
                             onToggle={() => toggle('subtasks')}
                             extra={
                                 subtasks.length > 0 && (
                                     <span className="rounded bg-border px-1.5 text-xs font-semibold text-foreground">
-                                        {done}/{subtasks.length} done
+                                        {t(':done/:total done', { done, total: subtasks.length })}
                                     </span>
                                 )
                             }
@@ -573,7 +595,7 @@ export default function IssueDialog({
                                                                   ),
                                                               )
                                                     }
-                                                    aria-label={`Mark “${item.title}” done`}
+                                                    aria-label={t('Mark “:title” done', { title: item.title })}
                                                 />
                                                 <span className={cn(item.done && 'text-muted-foreground line-through')}>
                                                     {item.title}
@@ -595,7 +617,7 @@ export default function IssueDialog({
                                                                   ),
                                                               )
                                                     }
-                                                    aria-label={`Remove subtask ${item.title}`}
+                                                    aria-label={t('Remove subtask :title', { title: item.title })}
                                                     data-edit
                                                     className="ml-auto size-7.5 shrink-0 rounded text-base text-muted-foreground hover:bg-column hover:text-foreground"
                                                 >
@@ -615,8 +637,8 @@ export default function IssueDialog({
                                         addSubtask()
                                     }
                                 }}
-                                placeholder="+ Add subtask"
-                                aria-label="Add subtask"
+                                placeholder={t('+ Add subtask')}
+                                aria-label={t('Add subtask')}
                                 data-edit
                                 className={inlineInput}
                                 data-test="issue-add-subtask"
@@ -625,7 +647,7 @@ export default function IssueDialog({
                     </fieldset>
                     {issue?.development && (
                         <Section
-                            title="Development"
+                            title={t('Development')}
                             open={!collapsed.has('development')}
                             onToggle={() => toggle('development')}
                         >
@@ -638,7 +660,7 @@ export default function IssueDialog({
                     )}
                     {issue && (
                         <section className="mt-4.5">
-                            <h3 className="m-0 py-1 text-base font-semibold">Activity</h3>
+                            <h3 className="m-0 py-1 text-base font-semibold">{t('Activity')}</h3>
                             <div className="mt-2 mb-3 inline-flex gap-0.5 rounded-md border border-border p-0.5">
                                 {(
                                     [
@@ -654,7 +676,7 @@ export default function IssueDialog({
                                         onClick={() => setActivity(value)}
                                         className="min-h-7.5 rounded border border-transparent px-3 py-1 text-sm text-foreground hover:bg-column aria-pressed:border-link aria-pressed:bg-link/12 aria-pressed:text-link"
                                     >
-                                        {name}
+                                        {t(name)}
                                     </button>
                                 ))}
                             </div>
@@ -674,8 +696,8 @@ export default function IssueDialog({
                                                         addComment()
                                                     }
                                                 }}
-                                                placeholder="Add a comment…"
-                                                aria-label="Add a comment"
+                                                placeholder={t('Add a comment…')}
+                                                aria-label={t('Add a comment')}
                                                 className="block [field-sizing:content] min-h-6 w-full resize-none border-0 bg-transparent text-sm text-foreground outline-0"
                                                 data-test="issue-comment"
                                             />
@@ -691,12 +713,12 @@ export default function IssueDialog({
                                                         key={name}
                                                         type="button"
                                                         onClick={() => {
-                                                            setComment(comment + text)
+                                                            setComment(comment + t(text))
                                                             commentField.current?.focus()
                                                         }}
                                                         className="min-h-7 rounded border border-border px-2 py-0.5 text-[13px] text-foreground hover:bg-column"
                                                     >
-                                                        {name}
+                                                        {t(name)}
                                                     </button>
                                                 ))}
                                                 <span className="flex-1" />
@@ -710,18 +732,25 @@ export default function IssueDialog({
                                                         )}
                                                         data-test="issue-comment-save"
                                                     >
-                                                        Save
+                                                        {t('Save')}
                                                     </button>
                                                 )}
                                             </div>
                                         </div>
                                     </div>
                                     <p className="mt-1.5 ml-10 text-xs text-muted-foreground">
-                                        Tip: press{' '}
-                                        <kbd className="rounded-[3px] border border-border px-1 text-[11px]">Ctrl</kbd>{' '}
-                                        +{' '}
-                                        <kbd className="rounded-[3px] border border-border px-1 text-[11px]">Enter</kbd>{' '}
-                                        to save a comment
+                                        {fill(t('Tip: press :ctrl + :enter to save a comment'), {
+                                            ctrl: (
+                                                <kbd className="rounded-[3px] border border-border px-1 text-[11px]">
+                                                    Ctrl
+                                                </kbd>
+                                            ),
+                                            enter: (
+                                                <kbd className="rounded-[3px] border border-border px-1 text-[11px]">
+                                                    Enter
+                                                </kbd>
+                                            ),
+                                        })}
                                     </p>
                                 </>
                             )}
@@ -729,10 +758,10 @@ export default function IssueDialog({
                                 {feed.length === 0 && (
                                     <li className="text-sm text-muted-foreground">
                                         {activity === 'history'
-                                            ? 'No changes yet'
+                                            ? t('No changes yet')
                                             : activity === 'comments'
-                                              ? 'No comments yet'
-                                              : 'No activity yet'}
+                                              ? t('No comments yet')
+                                              : t('No activity yet')}
                                     </li>
                                 )}
                                 {feed.map((entry) => (
@@ -746,10 +775,10 @@ export default function IssueDialog({
                                                 <div className="text-[13px] text-muted-foreground">
                                                     <b className="font-semibold text-foreground">
                                                         {entry.item.author.id === me.id
-                                                            ? 'You'
+                                                            ? t('You')
                                                             : entry.item.author.name}
                                                     </b>
-                                                    {entry.item.created_at && ` · ${ago(entry.item.created_at)}`}
+                                                    {entry.item.created_at && ` · ${ago(entry.item.created_at, trans)}`}
                                                 </div>
                                                 <p className="my-0.5 whitespace-pre-wrap">{entry.item.body}</p>
                                                 {entry.item.can_delete && can.contribute && (
@@ -767,31 +796,43 @@ export default function IssueDialog({
                                                         }
                                                         className="text-xs text-muted-foreground underline"
                                                     >
-                                                        Delete
+                                                        {t('Delete')}
                                                     </button>
                                                 )}
                                             </div>
                                         ) : (
                                             <div>
                                                 <div className="text-[13px] text-muted-foreground">
-                                                    <b className="font-semibold text-foreground">
-                                                        {entry.item.author?.id === me.id
-                                                            ? 'You'
-                                                            : (entry.item.author?.name ?? 'Someone')}
-                                                    </b>{' '}
-                                                    {entry.item.field === 'description' ? 'updated the ' : 'changed '}
-                                                    <b className="font-semibold text-foreground">
-                                                        {fieldNames[entry.item.field] ?? entry.item.field}
-                                                    </b>
-                                                    {entry.item.created_at && ` · ${ago(entry.item.created_at)}`}
+                                                    {fill(
+                                                        entry.item.field === 'description'
+                                                            ? t(':who updated the :field')
+                                                            : t(':who changed :field'),
+                                                        {
+                                                            who: (
+                                                                <b className="font-semibold text-foreground">
+                                                                    {entry.item.author?.id === me.id
+                                                                        ? t('You')
+                                                                        : (entry.item.author?.name ?? t('Someone'))}
+                                                                </b>
+                                                            ),
+                                                            field: (
+                                                                <b className="font-semibold text-foreground">
+                                                                    {entry.item.field in fieldNames
+                                                                        ? t(fieldNames[entry.item.field])
+                                                                        : entry.item.field}
+                                                                </b>
+                                                            ),
+                                                        },
+                                                    )}
+                                                    {entry.item.created_at && ` · ${ago(entry.item.created_at, trans)}`}
                                                 </div>
                                                 {entry.item.field !== 'description' && (
                                                     <div className="mt-0.75 flex flex-wrap items-center gap-1.5 text-[13px]">
                                                         <s className="text-muted-foreground">
-                                                            {entry.item.from ?? 'None'}
+                                                            {entry.item.from ?? t('None')}
                                                         </s>
                                                         <span aria-hidden="true">→</span>
-                                                        <span>{entry.item.to ?? 'None'}</span>
+                                                        <span>{entry.item.to ?? t('None')}</span>
                                                     </div>
                                                 )}
                                             </div>
@@ -808,7 +849,7 @@ export default function IssueDialog({
                         <div className="mt-0.5 mb-3.5 flex gap-2">
                             <StatusSelect
                                 large
-                                label="Status"
+                                label={t('Status')}
                                 value={fields.column_id}
                                 columns={columns}
                                 onChange={(column) => save('column_id', column)}
@@ -822,11 +863,11 @@ export default function IssueDialog({
                                 className="group flex min-h-8 items-center gap-1.5 py-1 text-base font-semibold text-foreground"
                             >
                                 <Chevron />
-                                Details
+                                {t('Details')}
                             </button>
                             {!collapsed.has('details') && (
                                 <dl className="m-0 grid grid-cols-[minmax(100px,40%)_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 pt-1.5 [&_dd]:m-0 [&_dd]:flex [&_dd]:min-h-9 [&_dd]:flex-wrap [&_dd]:items-center [&_dd]:gap-1 [&_dt]:py-2 [&_dt]:text-sm [&_dt]:font-semibold [&_dt]:text-muted-foreground">
-                                    <dt>Assignee</dt>
+                                    <dt>{t('Assignee')}</dt>
                                     <dd>
                                         <span className="flex w-full items-center gap-1.5">
                                             <PersonAvatar
@@ -841,10 +882,10 @@ export default function IssueDialog({
                                                         event.target.value ? Number(event.target.value) : null,
                                                     )
                                                 }
-                                                aria-label="Assignee"
+                                                aria-label={t('Assignee')}
                                                 className={fieldSelect}
                                             >
-                                                <option value="">Unassigned</option>
+                                                <option value="">{t('Unassigned')}</option>
                                                 {people
                                                     .filter(
                                                         (candidate) =>
@@ -859,7 +900,7 @@ export default function IssueDialog({
                                         </span>
                                     </dd>
 
-                                    <dt>Labels</dt>
+                                    <dt>{t('Labels')}</dt>
                                     <dd>
                                         {fields.labels.map((item) => (
                                             <span
@@ -878,7 +919,7 @@ export default function IssueDialog({
                                                             fields.labels.filter((existing) => existing !== item),
                                                         )
                                                     }
-                                                    aria-label={`Remove label ${item}`}
+                                                    aria-label={t('Remove label :name', { name: item })}
                                                     data-edit
                                                     className="size-5 rounded-[3px] text-[13px] text-muted-foreground hover:bg-column hover:text-foreground"
                                                 >
@@ -896,15 +937,15 @@ export default function IssueDialog({
                                                 }
                                             }}
                                             onBlur={addLabel}
-                                            placeholder={fields.labels.length > 0 ? '+ Add' : 'Add labels'}
-                                            aria-label="Add label"
+                                            placeholder={fields.labels.length > 0 ? t('+ Add') : t('Add labels')}
+                                            aria-label={t('Add label')}
                                             data-edit
                                             className={cn(inlineInput, 'h-7.5 w-auto min-w-20 flex-1')}
                                             data-test="issue-add-label"
                                         />
                                     </dd>
 
-                                    <dt>Sprint</dt>
+                                    <dt>{t('Sprint')}</dt>
                                     <dd>
                                         <select
                                             value={fields.sprint_id ?? ''}
@@ -914,20 +955,20 @@ export default function IssueDialog({
                                                     event.target.value ? Number(event.target.value) : null,
                                                 )
                                             }
-                                            aria-label="Sprint"
+                                            aria-label={t('Sprint')}
                                             className={cn(fieldSelect, 'text-link')}
                                         >
                                             {sprintOptions.map((sprint) => (
                                                 <option key={sprint.id} value={sprint.id}>
                                                     {sprint.name}
-                                                    {sprint.status === 'active' ? ' (active)' : ''}
+                                                    {sprint.status === 'active' ? ` ${t('(active)')}` : ''}
                                                 </option>
                                             ))}
-                                            <option value="">Backlog</option>
+                                            <option value="">{t('Backlog')}</option>
                                         </select>
                                     </dd>
 
-                                    <dt>Story point estimate</dt>
+                                    <dt>{t('Story point estimate')}</dt>
                                     <dd>
                                         <input
                                             type="text"
@@ -943,13 +984,13 @@ export default function IssueDialog({
                                             onBlur={savePoints}
                                             onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
                                             placeholder="–"
-                                            aria-label="Story point estimate"
+                                            aria-label={t('Story point estimate')}
                                             className="box-content [field-sizing:content] h-5 min-w-[1ch] rounded-[3px] border border-transparent bg-points px-1.5 text-center text-[13px] font-semibold text-foreground tabular-nums placeholder:text-foreground focus:border-link focus:outline-0"
                                             data-test="issue-points"
                                         />
                                     </dd>
 
-                                    <dt>Priority</dt>
+                                    <dt>{t('Priority')}</dt>
                                     <dd>
                                         <span className="flex w-full items-center gap-1.5">
                                             <PriorityIcon priority={fields.priority} />
@@ -958,39 +999,39 @@ export default function IssueDialog({
                                                 onChange={(event) =>
                                                     save('priority', Number(event.target.value) as Fields['priority'])
                                                 }
-                                                aria-label="Priority"
+                                                aria-label={t('Priority')}
                                                 data-test="issue-priority"
                                                 className={fieldSelect}
                                             >
                                                 {priorityOptions.map((option) => (
                                                     <option key={option.value} value={option.value}>
-                                                        {option.name}
+                                                        {t(option.name)}
                                                     </option>
                                                 ))}
                                             </select>
                                         </span>
                                     </dd>
 
-                                    <dt>Work type</dt>
+                                    <dt>{t('Work type')}</dt>
                                     <dd>
                                         <span className="flex w-full items-center gap-1.5">
                                             <TypeIcon type={fields.type} />
                                             <select
                                                 value={fields.type}
                                                 onChange={(event) => save('type', event.target.value as IssueType)}
-                                                aria-label="Work type"
+                                                aria-label={t('Work type')}
                                                 className={fieldSelect}
                                             >
                                                 {issueTypes.map((option) => (
                                                     <option key={option.value} value={option.value}>
-                                                        {option.name}
+                                                        {t(option.name)}
                                                     </option>
                                                 ))}
                                             </select>
                                         </span>
                                     </dd>
 
-                                    <dt>Due date</dt>
+                                    <dt>{t('Due date')}</dt>
                                     <dd>
                                         <input
                                             type="date"
@@ -998,12 +1039,12 @@ export default function IssueDialog({
                                             onChange={(event) =>
                                                 save('due_on', event.target.value, event.target.value || null)
                                             }
-                                            aria-label="Due date"
+                                            aria-label={t('Due date')}
                                             className={cn(fieldSelect, 'cursor-text [color-scheme:inherit]')}
                                         />
                                     </dd>
 
-                                    <dt>Fix versions</dt>
+                                    <dt>{t('Fix versions')}</dt>
                                     <dd>
                                         {issue && target ? (
                                             <FixVersions
@@ -1018,11 +1059,11 @@ export default function IssueDialog({
                                                 }
                                             />
                                         ) : (
-                                            <span className="text-sm text-muted-foreground">None</span>
+                                            <span className="text-sm text-muted-foreground">{t('None')}</span>
                                         )}
                                     </dd>
 
-                                    <dt>Reporter</dt>
+                                    <dt>{t('Reporter')}</dt>
                                     <dd>
                                         <span className="flex w-full items-center gap-1.5">
                                             {fields.reporter_id !== null && (
@@ -1039,10 +1080,10 @@ export default function IssueDialog({
                                                         event.target.value ? Number(event.target.value) : null,
                                                     )
                                                 }
-                                                aria-label="Reporter"
+                                                aria-label={t('Reporter')}
                                                 className={fieldSelect}
                                             >
-                                                <option value="">None</option>
+                                                <option value="">{t('None')}</option>
                                                 {people.map((candidate) => (
                                                     <option key={candidate.id} value={candidate.id}>
                                                         {candidate.name}
@@ -1057,9 +1098,9 @@ export default function IssueDialog({
                     </fieldset>
                     {issue && (
                         <p className="mx-1 my-3 text-[13px] text-muted-foreground">
-                            {issue.created_at && <>Created {ago(issue.created_at)}</>}
+                            {issue.created_at && t('Created :time', { time: ago(issue.created_at, trans) })}
                             {issue.created_at && issue.updated_at && <br />}
-                            {issue.updated_at && <>Updated {ago(issue.updated_at)}</>}
+                            {issue.updated_at && t('Updated :time', { time: ago(issue.updated_at, trans) })}
                         </p>
                     )}
                 </div>
@@ -1068,7 +1109,7 @@ export default function IssueDialog({
             {isNew && (
                 <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
                     <button type="button" onClick={() => dialog.current?.close()} className={buttonClass}>
-                        Cancel
+                        {t('Cancel')}
                     </button>
                     <button
                         type="button"
@@ -1080,7 +1121,7 @@ export default function IssueDialog({
                         )}
                         data-test="issue-create"
                     >
-                        Create
+                        {t('Create')}
                     </button>
                 </div>
             )}

@@ -25,8 +25,8 @@ class StoreRepositoryRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'repository.required' => 'Choose a repository.',
-            'repository.regex' => 'Enter the repository as owner/name, or paste its URL.',
+            'repository.required' => __('Choose a repository.'),
+            'repository.regex' => __('Enter the repository as owner/name, or paste its URL.'),
         ];
     }
 

@@ -7,13 +7,14 @@ import CodeHostAuthorizationController from '@/actions/App/Http/Controllers/Code
 import CodeHostConnectionController from '@/actions/App/Http/Controllers/CodeHostConnectionController'
 import RepositoryController from '@/actions/App/Http/Controllers/RepositoryController'
 import ConfirmDialog from '@/components/access/confirm-dialog'
-import { ago, plural } from '@/components/board/dates'
+import { ago } from '@/components/board/dates'
 import { buttonClass } from '@/components/board/menu'
 import ProjectTabs from '@/components/board/project-tabs'
 import type { CodeHostOption, CodeHostValue } from '@/components/code-host/code-host-logo'
 import CodeHostLogo, { pullRequestTerms } from '@/components/code-host/code-host-logo'
 import InputError from '@/components/input-error'
 import SettingsCard from '@/components/settings-card'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
 import { show } from '@/routes/projects/board'
@@ -78,6 +79,8 @@ export default function Integration({
     columns,
     updates,
 }: Readonly<Props>) {
+    const trans = useTrans()
+    const { t, choice } = trans
     const [disconnecting, setDisconnecting] = useState(false)
     const [processing, setProcessing] = useState(false)
     const terms = pullRequestTerms(connection?.provider)
@@ -128,25 +131,28 @@ export default function Integration({
 
     return (
         <>
-            <Head title={`${project.name} integrations`} />
+            <Head title={t(':name integrations', { name: project.name })} />
 
             <ProjectTabs projectId={project.id} current="Integrations" canManage />
 
             <header className="mt-4 mb-4">
-                <h1 className="text-[28px]/[1.2] font-semibold">Integrations</h1>
+                <h1 className="text-[28px]/[1.2] font-semibold">{t('Integrations')}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Follow branches, {terms.name}s and checks of {project.name} without leaving the board.
+                    {t('Follow branches, :requests and checks of :project without leaving the board.', {
+                        requests: `${terms.name}s`,
+                        project: project.name,
+                    })}
                 </p>
             </header>
 
             <div className="grid max-w-190 gap-5">
                 <SettingsCard>
                     <header>
-                        <h2 className="mb-1 text-lg font-semibold">Code host</h2>
+                        <h2 className="mb-1 text-lg font-semibold">{t('Code host')}</h2>
                         <p className="text-[13px] text-muted-foreground">
                             {connection
-                                ? 'Branches, commits and reviews are recorded as they happen.'
-                                : 'Connect the place where the code of this project lives.'}
+                                ? t('Branches, commits and reviews are recorded as they happen.')
+                                : t('Connect the place where the code of this project lives.')}
                         </p>
                     </header>
 
@@ -159,8 +165,11 @@ export default function Integration({
                             <span className="min-w-0 flex-1 text-sm">
                                 <b className="block">{current.label}</b>
                                 <small className="block truncate text-xs text-muted-foreground">
-                                    Connected as @{connection.account} on {connection.server}
-                                    {connection.connected_at && ` · ${ago(connection.connected_at)}`}
+                                    {t('Connected as @:account on :server', {
+                                        account: connection.account,
+                                        server: connection.server,
+                                    })}
+                                    {connection.connected_at && ` · ${ago(connection.connected_at, trans)}`}
                                 </small>
                             </span>
                             <button
@@ -169,7 +178,7 @@ export default function Integration({
                                 className={cn(buttonClass, 'h-8 text-sm text-destructive')}
                                 data-test="disconnect-code-host"
                             >
-                                Disconnect
+                                {t('Disconnect')}
                             </button>
                         </div>
                     ) : (
@@ -184,7 +193,7 @@ export default function Integration({
                                     <span className="text-sm">
                                         <b className="block">{codeHost.label}</b>
                                         <small className="block text-xs text-muted-foreground">
-                                            {codeHost.configured ? codeHost.server : 'Not set up on this server'}
+                                            {codeHost.configured ? codeHost.server : t('Not set up on this server')}
                                         </small>
                                     </span>
                                     <button
@@ -194,7 +203,7 @@ export default function Integration({
                                         className={cn(buttonClass, 'mt-auto h-8 justify-center text-sm')}
                                         data-test={`connect-${codeHost.value}`}
                                     >
-                                        Connect
+                                        {t('Connect')}
                                     </button>
                                 </div>
                             ))}
@@ -206,11 +215,16 @@ export default function Integration({
                     <>
                         <SettingsCard>
                             <header>
-                                <h2 className="mb-1 text-lg font-semibold">Repositories</h2>
+                                <h2 className="mb-1 text-lg font-semibold">{t('Repositories')}</h2>
                                 <p className="text-[13px] text-muted-foreground">
                                     {repositories.length === 0
-                                        ? 'Link the repositories whose work should show up on this board.'
-                                        : `${plural(repositories.length, 'repository is', 'repositories are')} linked to ${project.name}.`}
+                                        ? t('Link the repositories whose work should show up on this board.')
+                                        : choice(
+                                              ':count repository is linked to :project.',
+                                              ':count repositories are linked to :project.',
+                                              repositories.length,
+                                              { project: project.name },
+                                          )}
                                 </p>
                             </header>
 
@@ -235,11 +249,11 @@ export default function Integration({
                                             <button
                                                 type="button"
                                                 onClick={() => unlink(repository)}
-                                                aria-label={`Unlink ${repository.full_name}`}
+                                                aria-label={t('Unlink :name', { name: repository.full_name })}
                                                 className={cn(buttonClass, 'h-8 text-sm text-destructive')}
                                                 data-test={`unlink-${repository.id}`}
                                             >
-                                                Unlink
+                                                {t('Unlink')}
                                             </button>
                                         </div>
                                     ))}
@@ -248,7 +262,7 @@ export default function Integration({
 
                             <form onSubmit={link} className="grid gap-1.5">
                                 <label htmlFor="repository" className="text-xs font-semibold text-muted-foreground">
-                                    Link a repository
+                                    {t('Link a repository')}
                                 </label>
                                 <div className="flex gap-2">
                                     <input
@@ -272,7 +286,7 @@ export default function Integration({
                                         data-test="link-repository"
                                     >
                                         <Link2 aria-hidden="true" className="size-4" />
-                                        Link
+                                        {t('Link')}
                                     </button>
                                 </div>
                                 <datalist id="available-repositories">
@@ -282,23 +296,27 @@ export default function Integration({
                                 </datalist>
                                 <InputError message={form.errors.repository} />
                                 <p className="text-[13px] text-muted-foreground">
-                                    Type the path or paste its URL. A webhook is added so updates arrive on their own.
+                                    {t(
+                                        'Type the path or paste its URL. A webhook is added so updates arrive on their own.',
+                                    )}
                                 </p>
                             </form>
                         </SettingsCard>
 
                         <SettingsCard>
                             <header>
-                                <h2 className="mb-1 text-lg font-semibold">Automation</h2>
+                                <h2 className="mb-1 text-lg font-semibold">{t('Automation')}</h2>
                                 <p className="text-[13px] text-muted-foreground">
-                                    Move the linked items as their {terms.name}s progress.
+                                    {t('Move the linked items as their :requests progress.', {
+                                        requests: `${terms.name}s`,
+                                    })}
                                 </p>
                             </header>
                             <div className="grid gap-3.5 sm:grid-cols-2">
                                 {(
                                     [
-                                        ['opened_column_id', `When a ${terms.name} is opened`],
-                                        ['merged_column_id', `When a ${terms.name} is merged`],
+                                        ['opened_column_id', t('When a :request is opened', { request: terms.name })],
+                                        ['merged_column_id', t('When a :request is merged', { request: terms.name })],
                                     ] as const
                                 ).map(([field, label]) => (
                                     <div key={field} className="grid gap-1.5">
@@ -312,10 +330,10 @@ export default function Integration({
                                             className={cn(inputClass, 'cursor-pointer')}
                                             data-test={field}
                                         >
-                                            <option value="">Don’t move</option>
+                                            <option value="">{t('Don’t move')}</option>
                                             {columns.map((column) => (
                                                 <option key={column.id} value={column.id}>
-                                                    Move to {column.name}
+                                                    {t('Move to :column', { column: column.name })}
                                                 </option>
                                             ))}
                                         </select>
@@ -326,28 +344,31 @@ export default function Integration({
 
                         <SettingsCard>
                             <header>
-                                <h2 className="mb-1 text-lg font-semibold">How items are linked</h2>
+                                <h2 className="mb-1 text-lg font-semibold">{t('How items are linked')}</h2>
                                 <p className="text-[13px] text-muted-foreground">
-                                    Mention the item key and the work shows up in its Development section.
+                                    {t('Mention the item key and the work shows up in its Development section.')}
                                 </p>
                             </header>
                             <ul className="grid gap-2 text-sm">
                                 <li>
-                                    Branch name:{' '}
+                                    {t('Branch name:')}{' '}
                                     <code className="rounded bg-column px-1.5 py-0.5">
                                         feature/{project.key}-123-login
                                     </code>
                                 </li>
                                 <li>
-                                    Commit message:{' '}
+                                    {t('Commit message:')}{' '}
                                     <code className="rounded bg-column px-1.5 py-0.5">
-                                        {project.key}-123 Add the login form
+                                        {project.key}-123 {t('Add the login form')}
                                     </code>
                                 </li>
                                 <li>
-                                    {terms.name.charAt(0).toUpperCase() + terms.name.slice(1)} title:{' '}
+                                    {t(':Request title:', {
+                                        Request: terms.name.charAt(0).toUpperCase() + terms.name.slice(1),
+                                        request: terms.name,
+                                    })}{' '}
                                     <code className="rounded bg-column px-1.5 py-0.5">
-                                        {project.key}-123 Login page
+                                        {project.key}-123 {t('Login page')}
                                     </code>
                                 </li>
                             </ul>
@@ -355,11 +376,13 @@ export default function Integration({
 
                         <SettingsCard>
                             <header>
-                                <h2 className="mb-1 text-lg font-semibold">Latest updates</h2>
+                                <h2 className="mb-1 text-lg font-semibold">{t('Latest updates')}</h2>
                                 <p className="text-[13px] text-muted-foreground">
                                     {updates.length === 0
-                                        ? 'Nothing has arrived yet. Push a branch that mentions an item key to see it here.'
-                                        : 'The most recent activity from the linked repositories.'}
+                                        ? t(
+                                              'Nothing has arrived yet. Push a branch that mentions an item key to see it here.',
+                                          )
+                                        : t('The most recent activity from the linked repositories.')}
                                 </p>
                             </header>
                             {updates.length > 0 && (
@@ -385,12 +408,12 @@ export default function Integration({
                                                     <small className="block truncate text-xs text-muted-foreground">
                                                         {update.repository}
                                                         {update.kind === 'branch' &&
-                                                            ` · ${plural(update.number, 'commit', 'commits')}`}
+                                                            ` · ${choice(':count commit', ':count commits', update.number)}`}
                                                     </small>
                                                 </span>
                                                 {update.at && (
                                                     <small className="shrink-0 text-xs text-muted-foreground">
-                                                        {ago(update.at)}
+                                                        {ago(update.at, trans)}
                                                     </small>
                                                 )}
                                             </li>
@@ -405,9 +428,12 @@ export default function Integration({
 
             {disconnecting && current && (
                 <ConfirmDialog
-                    title={`Disconnect ${current.label}?`}
-                    message={`Its webhooks are removed and the branches and ${terms.name}s recorded for ${project.name} are forgotten. You can connect again at any time.`}
-                    confirmLabel="Disconnect"
+                    title={t('Disconnect :name?', { name: current.label })}
+                    message={t(
+                        'Its webhooks are removed and the branches and :requests recorded for :project are forgotten. You can connect again at any time.',
+                        { requests: `${terms.name}s`, project: project.name },
+                    )}
+                    confirmLabel={t('Disconnect')}
                     processing={processing}
                     onConfirm={disconnect}
                     onClose={() => setDisconnecting(false)}

@@ -16,6 +16,7 @@ import {
     useWidth,
     valueText,
 } from '@/components/reports/chart-kit'
+import { useTrans } from '@/lib/i18n'
 
 const round = (value: number): number => Math.round(value * 10) / 10
 
@@ -24,12 +25,13 @@ export default function BurndownChart({
     total,
     remaining,
 }: Readonly<{ days: string[]; total: number; remaining: number[] }>) {
+    const { t, intl } = useTrans()
     const [ref, width] = useWidth<HTMLDivElement>()
     const [hover, setHover] = useState<number | null>(null)
     const [tip, setTip] = useState<Tip | null>(null)
 
     const ideal = (index: number): number => (days.length > 1 ? total * (1 - index / (days.length - 1)) : 0)
-    const rows = days.map((day, index) => [dayLabel(day), remaining[index] ?? '–', round(ideal(index))])
+    const rows = days.map((day, index) => [dayLabel(day, intl), remaining[index] ?? '–', round(ideal(index))])
 
     const chart = () => {
         const height = 250
@@ -61,12 +63,18 @@ export default function BurndownChart({
             setTip({
                 x: event.clientX,
                 y: event.clientY,
-                title: dayLabel(days[index]),
+                title: dayLabel(days[index], intl),
                 rows: [
                     ...(index < remaining.length
-                        ? [{ label: 'Remaining', value: `${remaining[index]} pts`, color: series(0) }]
+                        ? [
+                              {
+                                  label: t('Remaining'),
+                                  value: t(':value pts', { value: remaining[index] }),
+                                  color: series(0),
+                              },
+                          ]
                         : []),
-                    { label: 'Ideal', value: `${round(ideal(index))} pts`, dashed: true },
+                    { label: t('Ideal'), value: t(':value pts', { value: round(ideal(index)) }), dashed: true },
                 ],
             })
         }
@@ -77,7 +85,7 @@ export default function BurndownChart({
                 height={height}
                 className="block overflow-visible"
                 role="img"
-                aria-label={`Burndown: ${remaining.at(-1) ?? total} of ${total} points left`}
+                aria-label={t('Burndown: :left of :total points left', { left: remaining.at(-1) ?? total, total })}
             >
                 {ticks(max, step).map((value) => (
                     <g key={value}>
@@ -89,7 +97,7 @@ export default function BurndownChart({
                 ))}
                 {dayTicks(days.length, plotWidth).map((index) => (
                     <text key={index} x={x(index)} y={height - 8} textAnchor="middle" className={axisText}>
-                        {dayLabel(days[index])}
+                        {dayLabel(days[index], intl)}
                     </text>
                 ))}
                 <path
@@ -100,7 +108,7 @@ export default function BurndownChart({
                     strokeDasharray="6 4"
                 />
                 <text x={x(days.length - 1) + 8} y={zeroY + 4} className={axisText}>
-                    Ideal 0
+                    {t('Ideal')} 0
                 </text>
                 {remaining.length > 0 && (
                     <>
@@ -119,7 +127,7 @@ export default function BurndownChart({
                         />
                         <circle cx={lastX} cy={lastY} r={4} fill={series(0)} className="stroke-card" strokeWidth={2} />
                         <text x={lastX + 10} y={crowded ? lastY - 8 : lastY + 4} className={valueText}>
-                            {remaining.at(-1)} pts left
+                            {t(':value pts left', { value: remaining.at(-1) ?? 0 })}
                         </text>
                     </>
                 )}
@@ -162,26 +170,26 @@ export default function BurndownChart({
 
     return (
         <ChartCard
-            title="Burndown"
-            description="Story points left in the sprint at the end of each day, against an even pace to zero."
+            title={t('Burndown')}
+            description={t('Story points left in the sprint at the end of each day, against an even pace to zero.')}
         >
             {total === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">
-                    Estimate the sprint’s items in story points to see the burndown.
+                    {t('Estimate the sprint’s items in story points to see the burndown.')}
                 </p>
             ) : (
                 <>
                     <Legend
                         items={[
-                            { label: 'Remaining', color: series(0) },
-                            { label: 'Ideal', dashed: true },
+                            { label: t('Remaining'), color: series(0) },
+                            { label: t('Ideal'), dashed: true },
                         ]}
                     />
                     <div ref={ref} data-test="burndown-chart">
                         {width > 0 && chart()}
                     </div>
                     <ChartTooltip tip={tip} />
-                    <DataTable head={['Day', 'Remaining (pts)', 'Ideal (pts)']} rows={rows} />
+                    <DataTable head={[t('Day'), t('Remaining (pts)'), t('Ideal (pts)')]} rows={rows} />
                 </>
             )}
         </ChartCard>

@@ -53,7 +53,7 @@ class ProjectAccessController extends Controller
     {
         $project->update(['access' => $request->enum('access', ProjectAccess::class)]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "General access is now {$project->access->label()}"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('General access is now :access', ['access' => $project->access->label()])]);
 
         return back();
     }

@@ -7,6 +7,7 @@ import FieldInput from '@/components/field-input'
 import PasswordInput from '@/components/password-input'
 import SubmitButton from '@/components/submit-button'
 import TextLink from '@/components/text-link'
+import { useTrans } from '@/lib/i18n'
 import { store } from '@/routes/login'
 import { request } from '@/routes/password'
 
@@ -16,32 +17,34 @@ type Props = {
 }
 
 export default function Login({ status, canResetPassword }: Readonly<Props>) {
+    const { t } = useTrans()
+
     return (
         <>
-            <Head title="Log in" />
+            <Head title={t('Log in')} />
 
             <AuthStatus message={status} />
 
             <Form {...store.form()} resetOnSuccess={['password']} noValidate>
                 {({ processing, errors }) => (
                     <>
-                        <Field label="Email" htmlFor="email" error={errors.email}>
+                        <Field label={t('Email')} htmlFor="email" error={errors.email}>
                             <FieldInput
                                 id="email"
                                 type="email"
                                 name="email"
                                 autoComplete="username"
-                                placeholder="Enter your email"
+                                placeholder={t('Enter your email')}
                                 aria-invalid={Boolean(errors.email)}
                             />
                         </Field>
 
-                        <Field label="Password" htmlFor="password" error={errors.password}>
+                        <Field label={t('Password')} htmlFor="password" error={errors.password}>
                             <PasswordInput
                                 id="password"
                                 name="password"
                                 autoComplete="current-password"
-                                placeholder="Enter password"
+                                placeholder={t('Enter password')}
                                 aria-invalid={Boolean(errors.password)}
                             />
                         </Field>
@@ -53,17 +56,17 @@ export default function Login({ status, canResetPassword }: Readonly<Props>) {
                                 defaultChecked
                                 className="mt-px size-4 shrink-0 accent-primary"
                             />
-                            Keep me logged in
+                            {t('Keep me logged in')}
                         </label>
 
                         <SubmitButton processing={processing} className="w-full" data-test="login-button">
-                            Log in
+                            {t('Log in')}
                         </SubmitButton>
 
                         <AuthLinks>
                             {canResetPassword && (
                                 <TextLink key="forgot" href={request()}>
-                                    Can't log in?
+                                    {t("Can't log in?")}
                                 </TextLink>
                             )}
                         </AuthLinks>

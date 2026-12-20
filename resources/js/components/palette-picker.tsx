@@ -1,11 +1,13 @@
 import { palettes, usePalette } from '@/hooks/use-palette'
+import { useTrans } from '@/lib/i18n'
 
 export default function PalettePicker() {
+    const { t } = useTrans()
     const { palette, updatePalette } = usePalette()
 
     return (
         <fieldset className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-2.5">
-            <legend className="sr-only">Color palette</legend>
+            <legend className="sr-only">{t('Color palette')}</legend>
             {palettes.map((item) => (
                 <label
                     key={item.value}
@@ -28,7 +30,7 @@ export default function PalettePicker() {
                         <i className="size-3.5 rounded-full" style={{ background: item.primary }} />
                         <i className="size-3.5 rounded-full opacity-55" style={{ background: item.primary }} />
                     </span>
-                    {item.label}
+                    {t(item.label)}
                 </label>
             ))}
         </fieldset>

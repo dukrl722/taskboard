@@ -11,7 +11,6 @@ use App\Http\Requests\UpdateProjectMemberRequest;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class ProjectMemberController extends Controller
@@ -23,13 +22,20 @@ class ProjectMemberController extends Controller
         $userIds = $request->array('user_ids');
 
         $added = $addMembers->handle($project, $userIds, $role);
-        $label = Str::lower($role->label());
 
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => $added->count() === 1
-                ? "{$added->sole()->name} added as a {$label}"
-                : "{$added->count()} people added as ".Str::plural($label),
+                ? __(match ($role) {
+                    ProjectRole::Viewer => ':name added as a viewer',
+                    ProjectRole::Member => ':name added as a member',
+                    ProjectRole::Admin => ':name added as a project admin',
+                }, ['name' => $added->sole()->name])
+                : __(match ($role) {
+                    ProjectRole::Viewer => ':count people added as viewers',
+                    ProjectRole::Member => ':count people added as members',
+                    ProjectRole::Admin => ':count people added as project admins',
+                }, ['count' => $added->count()]),
         ]);
 
         return back();
@@ -39,7 +45,11 @@ class ProjectMemberController extends Controller
     {
         $membership->update(['role' => $request->enum('role', ProjectRole::class)]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "{$membership->user->name} is now a ".Str::lower($membership->role->label())]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(match ($membership->role) {
+            ProjectRole::Viewer => ':name is now a viewer',
+            ProjectRole::Member => ':name is now a member',
+            ProjectRole::Admin => ':name is now a project admin',
+        }, ['name' => $membership->user->name])]);
 
         return back();
     }
@@ -48,7 +58,7 @@ class ProjectMemberController extends Controller
     {
         $membership->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "{$membership->user->name} removed from {$project->name}"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name removed from :project', ['name' => $membership->user->name, 'project' => $project->name])]);
 
         return back();
     }

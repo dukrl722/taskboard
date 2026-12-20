@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Enums\Locale;
 use App\Enums\ProjectRole;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
@@ -28,6 +29,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property string|null $job_title
  * @property string|null $team
+ * @property Locale|null $locale
  * @property UserRole $role
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -38,7 +40,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'job_title', 'team', 'role', 'password'])]
+#[Fillable(['name', 'email', 'job_title', 'team', 'locale', 'role', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -124,6 +126,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'locale' => Locale::class,
             'two_factor_confirmed_at' => 'datetime',
         ];
     }

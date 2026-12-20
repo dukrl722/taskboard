@@ -108,7 +108,7 @@ class ProjectController extends Controller
             return Inertia::location($start->handle($project, $codeHost, $request->filled('repository') ? $request->string('repository')->toString() : null));
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "{$project->name} created"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name created', ['name' => $project->name])]);
 
         return $project->template === ProjectTemplate::Scrum
             ? to_route('projects.backlog.show', $project)

@@ -29,7 +29,7 @@ class UpdateColumnRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Enter a name for the column.',
+            'name.required' => __('Enter a name for the column.'),
         ];
     }
 

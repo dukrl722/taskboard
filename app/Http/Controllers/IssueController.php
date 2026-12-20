@@ -12,7 +12,6 @@ use App\Http\Requests\UpdateIssueRequest;
 use App\Models\Issue;
 use App\Models\Project;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -45,7 +44,7 @@ class IssueController extends Controller
     {
         $count = $project->issues()->whereKey($request->issueIds())->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $count.' '.Str::plural('item', $count).' deleted']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans_choice(':count item deleted|:count items deleted', $count)]);
 
         return back();
     }

@@ -4,28 +4,35 @@ import AuthLinks from '@/components/auth-links'
 import AuthStatus from '@/components/auth-status'
 import SubmitButton from '@/components/submit-button'
 import TextLink from '@/components/text-link'
+import { useTrans } from '@/lib/i18n'
 import { logout } from '@/routes'
 import { send } from '@/routes/verification'
 
 export default function VerifyEmail({ status }: Readonly<{ status?: string }>) {
+    const { t } = useTrans()
+
     return (
         <>
-            <Head title="Check your inbox" />
+            <Head title={t('Check your inbox')} />
 
             {status === 'verification-link-sent' && (
-                <AuthStatus message="A new verification link has been sent to the email address you provided during registration." />
+                <AuthStatus
+                    message={t(
+                        'A new verification link has been sent to the email address you provided during registration.',
+                    )}
+                />
             )}
 
             <Form {...send.form()}>
                 {({ processing }) => (
                     <>
                         <SubmitButton processing={processing} className="w-full">
-                            Resend verification email
+                            {t('Resend verification email')}
                         </SubmitButton>
 
                         <AuthLinks>
                             <TextLink key="logout" href={logout()} as="button">
-                                Log out
+                                {t('Log out')}
                             </TextLink>
                         </AuthLinks>
                     </>

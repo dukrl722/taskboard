@@ -15,7 +15,7 @@ class SprintController extends Controller
     {
         $sprint = $createSprint->handle($project);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "{$sprint->name} created"]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name created', ['name' => $sprint->name])]);
 
         return back();
     }

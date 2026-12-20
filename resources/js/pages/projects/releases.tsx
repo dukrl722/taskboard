@@ -11,6 +11,7 @@ import type { Can, Column, IssueDetail, Person, Release, Sprint } from '@/compon
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import ReleaseDialog from '@/components/release/release-dialog'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
 import { index as releasesIndex } from '@/routes/projects/releases'
@@ -31,17 +32,9 @@ const statusNames: Record<Release['status'], string> = {
     released: 'Released',
 }
 
-const fullDate = (date: string): string => {
-    const [year, month, day] = date.split('-').map(Number)
-
-    return new Date(year, month - 1, day).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-    })
-}
-
 export default function Releases(props: Readonly<Props>) {
+    const { t, date: formatDate } = useTrans()
+    const fullDate = (date: string): string => formatDate(date, { month: 'short', day: 'numeric', year: 'numeric' })
     const [creating, setCreating] = useState(false)
     const detail = useIssueDialog(props.issue)
     const category = (column: number) => props.columns.find((candidate) => candidate.id === column)?.category
@@ -55,7 +48,7 @@ export default function Releases(props: Readonly<Props>) {
 
     return (
         <>
-            <Head title={`${props.project.name} releases`} />
+            <Head title={t(':name releases', { name: props.project.name })} />
 
             <ProjectTabs projectId={props.project.id} current="Releases" canManage={props.can.manage} />
 
@@ -71,7 +64,7 @@ export default function Releases(props: Readonly<Props>) {
                         )}
                         data-test="create-release"
                     >
-                        Create release
+                        {t('Create release')}
                     </button>
                 ) : (
                     !props.can.contribute && <ViewOnlyBadge />
@@ -80,15 +73,15 @@ export default function Releases(props: Readonly<Props>) {
 
             <div className="relative -mx-[max(16px,3vw)] min-h-0 flex-1 overflow-auto px-[max(16px,3vw)] pt-3.5 pb-6">
                 {props.releases.length === 0 && (
-                    <p className="p-7 text-center text-muted-foreground">No releases yet for this project.</p>
+                    <p className="p-7 text-center text-muted-foreground">{t('No releases yet for this project.')}</p>
                 )}
                 {props.releases.map((release) => {
                     const done = release.issues.filter((issue) => category(issue.column_id) === 'done').length
                     const date = release.released_on
-                        ? `Released ${fullDate(release.released_on)}`
+                        ? t('Released :date', { date: fullDate(release.released_on) })
                         : release.due_on
-                          ? `Due ${fullDate(release.due_on)}`
-                          : 'No due date'
+                          ? t('Due :date', { date: fullDate(release.due_on) })
+                          : t('No due date')
 
                     return (
                         <section
@@ -99,7 +92,7 @@ export default function Releases(props: Readonly<Props>) {
                             <div className="flex flex-wrap items-center gap-2.5">
                                 <h2 className="m-0 text-lg font-semibold">{release.name}</h2>
                                 <span className="rounded px-2 py-px text-xs font-semibold [background:color-mix(in_srgb,var(--link)_20%,var(--card))]">
-                                    {statusNames[release.status]}
+                                    {t(statusNames[release.status])}
                                 </span>
                                 <span className="flex-1" />
                                 {release.status !== 'released' && props.can.manage && (
@@ -109,12 +102,16 @@ export default function Releases(props: Readonly<Props>) {
                                         className={cn(buttonClass, 'h-8 px-2.5 text-sm')}
                                         data-test={`publish-${release.name}`}
                                     >
-                                        Release
+                                        {t('Release')}
                                     </button>
                                 )}
                             </div>
                             <p className="mt-1 mb-2.5 text-sm text-muted-foreground">
-                                {[date, release.description, `${done} of ${release.issues.length} done`]
+                                {[
+                                    date,
+                                    release.description,
+                                    t(':done of :total done', { done, total: release.issues.length }),
+                                ]
                                     .filter(Boolean)
                                     .join(' · ')}
                             </p>

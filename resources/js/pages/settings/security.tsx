@@ -12,24 +12,26 @@ import PasswordInput from '@/components/password-input'
 import PasswordRules from '@/components/password-rules'
 import SettingsCard from '@/components/settings-card'
 import SubmitButton from '@/components/submit-button'
+import { useTrans } from '@/lib/i18n'
 import { edit } from '@/routes/security'
 
 type Props = { passwordRules: string } & ManagePasskeysProps & ManageTwoFactorProps
 
 export default function Security(props: Readonly<Props>) {
+    const { t } = useTrans()
     const passwordInput = useRef<HTMLInputElement>(null)
     const currentPasswordInput = useRef<HTMLInputElement>(null)
     const [password, setPassword] = useState('')
 
     return (
         <>
-            <Head title="Security settings" />
+            <Head title={t('Security settings')} />
 
             <SettingsCard>
                 <Heading
                     variant="small"
-                    title="Password"
-                    description="Choose a strong password you don't use elsewhere."
+                    title={t('Password')}
+                    description={t("Choose a strong password you don't use elsewhere.")}
                 />
 
                 <Form
@@ -53,7 +55,7 @@ export default function Security(props: Readonly<Props>) {
                         <>
                             <div className="grid max-w-105">
                                 <Field
-                                    label="Current password"
+                                    label={t('Current password')}
                                     htmlFor="current_password"
                                     error={errors.current_password}
                                 >
@@ -62,18 +64,18 @@ export default function Security(props: Readonly<Props>) {
                                         ref={currentPasswordInput}
                                         name="current_password"
                                         autoComplete="current-password"
-                                        placeholder="Enter current password"
+                                        placeholder={t('Enter current password')}
                                         aria-invalid={Boolean(errors.current_password)}
                                     />
                                 </Field>
 
-                                <Field label="New password" htmlFor="password" error={errors.password}>
+                                <Field label={t('New password')} htmlFor="password" error={errors.password}>
                                     <PasswordInput
                                         id="password"
                                         ref={passwordInput}
                                         name="password"
                                         autoComplete="new-password"
-                                        placeholder="Create a password"
+                                        placeholder={t('Create a password')}
                                         passwordrules={props.passwordRules}
                                         onChange={(event) => setPassword(event.target.value)}
                                         aria-invalid={Boolean(errors.password)}
@@ -82,7 +84,7 @@ export default function Security(props: Readonly<Props>) {
                                 <PasswordRules rules={props.passwordRules} value={password} />
 
                                 <Field
-                                    label="Confirm new password"
+                                    label={t('Confirm new password')}
                                     htmlFor="password_confirmation"
                                     error={errors.password_confirmation}
                                 >
@@ -90,7 +92,7 @@ export default function Security(props: Readonly<Props>) {
                                         id="password_confirmation"
                                         name="password_confirmation"
                                         autoComplete="new-password"
-                                        placeholder="Repeat the password"
+                                        placeholder={t('Repeat the password')}
                                         aria-invalid={Boolean(errors.password_confirmation)}
                                     />
                                 </Field>
@@ -98,7 +100,7 @@ export default function Security(props: Readonly<Props>) {
 
                             <div className="mt-1 flex justify-end">
                                 <SubmitButton processing={processing} data-test="update-password-button">
-                                    Update password
+                                    {t('Update password')}
                                 </SubmitButton>
                             </div>
                         </>

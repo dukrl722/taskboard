@@ -19,7 +19,7 @@ class StartSprint
 
         if ($active instanceof Sprint) {
             throw ValidationException::withMessages([
-                'sprint' => "Complete {$active->name} before starting another sprint",
+                'sprint' => __('Complete :name before starting another sprint', ['name' => $active->name]),
             ]);
         }
 

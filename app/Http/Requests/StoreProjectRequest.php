@@ -37,12 +37,12 @@ class StoreProjectRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Enter a name for your project.',
-            'key.required' => 'Enter a key for your project.',
-            'key.regex' => 'Key must start with a letter and have 2 to 6 letters or numbers.',
-            'key.unique' => 'Another project already uses the key :input.',
-            'code_host.enum' => 'This code host isn’t set up on this server yet.',
-            'repository.regex' => 'Enter the repository as owner/name, or paste its URL.',
+            'name.required' => __('Enter a name for your project.'),
+            'key.required' => __('Enter a key for your project.'),
+            'key.regex' => __('Key must start with a letter and have 2 to 6 letters or numbers.'),
+            'key.unique' => __('Another project already uses the key :input.'),
+            'code_host.enum' => __('This code host isn’t set up on this server yet.'),
+            'repository.regex' => __('Enter the repository as owner/name, or paste its URL.'),
         ];
     }
 

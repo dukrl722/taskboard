@@ -2,6 +2,7 @@ import StatusSelect from '@/components/backlog/status-select'
 import { Label, PriorityIcon, TypeIcon } from '@/components/board/icons'
 import type { Column, Issue, Person } from '@/components/board/types'
 import PersonAvatar from '@/components/person-avatar'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -31,6 +32,8 @@ export default function BacklogRow({
     onDragEnd,
     onOpen,
 }: Readonly<Props>) {
+    const { t } = useTrans()
+
     return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
         <div
@@ -52,7 +55,7 @@ export default function BacklogRow({
                     className="check relative z-1"
                     checked={selected}
                     onChange={(event) => onSelect(event.target.checked, (event.nativeEvent as MouseEvent).shiftKey)}
-                    aria-label={`Select ${issue.key}`}
+                    aria-label={t('Select :key', { key: issue.key })}
                     data-test={`select-${issue.key}`}
                 />
             ) : (
@@ -75,7 +78,7 @@ export default function BacklogRow({
             </span>
             <fieldset disabled={!editable} className="relative z-1 justify-self-start">
                 <StatusSelect
-                    label={`Status of ${issue.key}`}
+                    label={t('Status of :key', { key: issue.key })}
                     value={issue.column_id}
                     columns={columns}
                     onChange={onStatusChange}

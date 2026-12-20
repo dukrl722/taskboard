@@ -18,7 +18,7 @@ class CompleteSprint
     public function handle(Sprint $sprint): array
     {
         if ($sprint->status !== SprintStatus::Active) {
-            throw ValidationException::withMessages(['sprint' => 'Only an active sprint can be completed.']);
+            throw ValidationException::withMessages(['sprint' => __('Only an active sprint can be completed.')]);
         }
 
         return DB::transaction(function () use ($sprint): array {

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { plural, shortDate } from '@/components/board/dates'
+import { shortDate } from '@/components/board/dates'
 import { buttonClass } from '@/components/board/menu'
 import type { Can, Sprint } from '@/components/board/types'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -48,10 +49,12 @@ export default function BacklogSection({
     onDragOver,
     onDrop,
 }: Readonly<Props>) {
+    const trans = useTrans()
+    const { t, choice } = trans
     const selectAll = useRef<HTMLInputElement>(null)
     const field = useRef<HTMLInputElement>(null)
     const [title, setTitle] = useState('')
-    const name = sprint?.name ?? 'Backlog'
+    const name = sprint?.name ?? t('Backlog')
     const all = visibleCount > 0 && selectedCount === visibleCount
 
     useEffect(() => {
@@ -85,14 +88,14 @@ export default function BacklogSection({
                         checked={all}
                         disabled={visibleCount === 0}
                         onChange={onSelectAll}
-                        aria-label={`Select all items in ${name}`}
+                        aria-label={t('Select all items in :name', { name })}
                     />
                 )}
                 <button
                     type="button"
                     onClick={onToggle}
                     aria-expanded={!collapsed}
-                    aria-label="Collapse or expand"
+                    aria-label={t('Collapse or expand')}
                     className="ml-0.5 grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-border"
                 >
                     <svg
@@ -108,16 +111,16 @@ export default function BacklogSection({
                 </button>
                 <h2 className="m-0 text-[15px] font-semibold">{name}</h2>
                 <span className="text-sm font-normal text-muted-foreground">
-                    {sprint && `${shortDate(sprint.starts_on)} – ${shortDate(sprint.ends_on)} `}(
-                    {plural(total, 'work item', 'work items')})
+                    {sprint && `${shortDate(sprint.starts_on, trans)} – ${shortDate(sprint.ends_on, trans)} `}(
+                    {choice(':count work item', ':count work items', total)})
                 </span>
                 {sprint?.status === 'active' && (
                     <span className="rounded px-2 py-px text-xs font-semibold [background:color-mix(in_srgb,var(--link)_20%,var(--card))]">
-                        Active
+                        {t('Active')}
                     </span>
                 )}
                 <span className="flex-1" />
-                <span className="flex gap-1" title="Points: to do, in progress, done">
+                <span className="flex gap-1" title={t('Points: to do, in progress, done')}>
                     {sums.map((sum, index) => (
                         <i
                             key={['todo', 'in_progress', 'done'][index]}
@@ -137,7 +140,7 @@ export default function BacklogSection({
                         className={cn(buttonClass, 'h-8 px-2.5 text-sm')}
                         data-test={`section-action-${sprint?.id ?? 'backlog'}`}
                     >
-                        {sprint ? actions[sprint.status ?? 'future'] : 'Create sprint'}
+                        {sprint ? t(actions[sprint.status ?? 'future']) : t('Create sprint')}
                     </button>
                 )}
             </div>
@@ -173,8 +176,8 @@ export default function BacklogSection({
                                 }
                             }}
                             onBlur={() => title.trim() === '' && onCreatingChange(false)}
-                            placeholder="What needs to be done? Press Enter to create"
-                            aria-label="New item title"
+                            placeholder={t('What needs to be done? Press Enter to create')}
+                            aria-label={t('New item title')}
                             className="mt-2 h-10 w-full rounded-md border border-link bg-card px-3 text-base text-foreground outline-0"
                             data-test={`create-title-${sprint?.id ?? 'backlog'}`}
                         />
@@ -185,7 +188,7 @@ export default function BacklogSection({
                             className="mt-2 flex min-h-10 w-full items-center rounded-md border border-dashed border-border px-3 text-[15px] text-muted-foreground hover:bg-card hover:text-foreground"
                             data-test={`create-${sprint?.id ?? 'backlog'}`}
                         >
-                            + Create
+                            {t('+ Create')}
                         </button>
                     )}
                 </>

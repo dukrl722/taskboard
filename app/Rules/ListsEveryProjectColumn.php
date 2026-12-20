@@ -18,7 +18,7 @@ class ListsEveryProjectColumn implements ValidationRule
         $expected = $this->project->columns()->pluck('id')->sort()->values()->all();
 
         if ($given !== $expected) {
-            $fail('The column order must list every column of the board once.');
+            $fail(__('The column order must list every column of the board once.'));
         }
     }
 }

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\Locale;
 use App\Models\User;
 
 use function Pest\Laravel\actingAs;
@@ -100,4 +101,20 @@ it('saves the job title and team and clears them when left blank', function (): 
     actingAs($user)->patch(route('profile.update'), ['name' => $user->name, 'email' => $user->email, 'job_title' => '', 'team' => '']);
 
     expect($user->refresh()->only('job_title', 'team'))->toBe(['job_title' => null, 'team' => null]);
+});
+
+it('saves the chosen language and rejects one the app does not offer', function (): void {
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->patch(route('profile.update'), ['name' => $user->name, 'email' => $user->email, 'locale' => 'pt_BR'])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->locale)->toBe(Locale::Portuguese);
+
+    actingAs($user)
+        ->patch(route('profile.update'), ['name' => $user->name, 'email' => $user->email, 'locale' => 'fr'])
+        ->assertSessionHasErrors('locale');
+
+    expect($user->refresh()->locale)->toBe(Locale::Portuguese);
 });

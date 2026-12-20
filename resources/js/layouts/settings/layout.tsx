@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react'
 
 import Heading from '@/components/heading'
 import { useCurrentUrl } from '@/hooks/use-current-url'
+import { useTrans } from '@/lib/i18n'
 import { cn, toUrl } from '@/lib/utils'
 import { edit as editAppearance } from '@/routes/appearance'
 import { edit } from '@/routes/profile'
@@ -18,14 +19,18 @@ const sections: NavItem[] = [
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl()
     const { name } = usePage().props
+    const { t } = useTrans()
 
     return (
         <div className="mx-auto max-w-260 pt-2 pb-12">
-            <Heading title="Settings" description={`Manage your profile and how ${name} looks for you.`} />
+            <Heading
+                title={t('Settings')}
+                description={t('Manage your profile and how :name looks for you.', { name: String(name) })}
+            />
 
             <div className="grid items-start gap-7 min-[821px]:grid-cols-[190px_minmax(0,1fr)]">
                 <nav
-                    aria-label="Settings sections"
+                    aria-label={t('Settings sections')}
                     className="flex gap-0.5 overflow-auto min-[821px]:sticky min-[821px]:top-3 min-[821px]:grid"
                 >
                     {sections.map((item) => {
@@ -41,7 +46,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                     current && 'bg-drop text-link shadow-[inset_3px_0_var(--link)] hover:bg-drop',
                                 )}
                             >
-                                {item.title}
+                                {t(item.title)}
                             </Link>
                         )
                     })}

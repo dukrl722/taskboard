@@ -1,5 +1,6 @@
 import { buttonClass } from '@/components/board/menu'
 import type { Column, Person, Sprint } from '@/components/board/types'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -27,35 +28,37 @@ export default function BulkBar({
     onDelete,
     onClear,
 }: Readonly<Props>) {
+    const { t } = useTrans()
+
     return (
         <fieldset
-            aria-label="Bulk actions"
+            aria-label={t('Bulk actions')}
             className="sticky bottom-3 z-5 mx-auto mt-1 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-2 shadow-[0_10px_30px_rgb(5_12_30/0.3)]"
             data-test="bulk-bar"
         >
-            <b className="px-1.5 text-sm">{count} selected</b>
+            <b className="px-1.5 text-sm">{t(':count selected', { count })}</b>
             <select
                 value=""
-                aria-label="Move to"
+                aria-label={t('Move to')}
                 className={selectClass}
                 onChange={(event) => onMove(event.target.value === 'backlog' ? null : Number(event.target.value))}
                 data-test="bulk-move"
             >
-                <option value="">Move to…</option>
+                <option value="">{t('Move to…')}</option>
                 {sprints.map((sprint) => (
                     <option key={sprint.id} value={sprint.id}>
                         {sprint.name}
                     </option>
                 ))}
-                <option value="backlog">Backlog</option>
+                <option value="backlog">{t('Backlog')}</option>
             </select>
             <select
                 value=""
-                aria-label="Change status"
+                aria-label={t('Change status')}
                 className={selectClass}
                 onChange={(event) => onStatus(Number(event.target.value))}
             >
-                <option value="">Status…</option>
+                <option value="">{t('Status…')}</option>
                 {columns.map((column) => (
                     <option key={column.id} value={column.id}>
                         {column.name}
@@ -64,11 +67,11 @@ export default function BulkBar({
             </select>
             <select
                 value=""
-                aria-label="Change assignee"
+                aria-label={t('Change assignee')}
                 className={selectClass}
                 onChange={(event) => onAssign(event.target.value === 'none' ? null : Number(event.target.value))}
             >
-                <option value="">Assignee…</option>
+                <option value="">{t('Assignee…')}</option>
                 {people
                     .filter((person) => person.assignable)
                     .map((person) => (
@@ -76,7 +79,7 @@ export default function BulkBar({
                             {person.name}
                         </option>
                     ))}
-                <option value="none">Unassigned</option>
+                <option value="none">{t('Unassigned')}</option>
             </select>
             {onDelete && (
                 <button
@@ -85,11 +88,11 @@ export default function BulkBar({
                     className={cn(buttonClass, 'h-8.5 text-sm text-destructive')}
                     data-test="bulk-delete"
                 >
-                    Delete
+                    {t('Delete')}
                 </button>
             )}
             <button type="button" onClick={onClear} className={cn(buttonClass, 'h-8.5 text-sm')}>
-                Clear selection
+                {t('Clear selection')}
             </button>
         </fieldset>
     )

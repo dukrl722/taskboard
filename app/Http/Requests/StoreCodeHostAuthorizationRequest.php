@@ -27,7 +27,7 @@ class StoreCodeHostAuthorizationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'code_host.enum' => 'This code host isn’t set up on this server yet.',
+            'code_host.enum' => __('This code host isn’t set up on this server yet.'),
         ];
     }
 }

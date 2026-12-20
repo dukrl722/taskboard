@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateIssueAssigneeRequest;
 use App\Models\Project;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class IssueAssigneeController extends Controller
@@ -23,7 +22,7 @@ class IssueAssigneeController extends Controller
         if (count($issues) > 1) {
             Inertia::flash('toast', [
                 'type' => 'success',
-                'message' => 'Assignee changed on '.count($issues).' '.Str::plural('item', count($issues)),
+                'message' => trans_choice('Assignee changed on :count item|Assignee changed on :count items', count($issues)),
             ]);
         }
 

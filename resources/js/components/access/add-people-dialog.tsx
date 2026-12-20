@@ -7,6 +7,7 @@ import type { RoleOption } from '@/components/access/role-cards'
 import RoleCards from '@/components/access/role-cards'
 import { buttonClass } from '@/components/board/menu'
 import UserAvatar from '@/components/user-avatar'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export type Candidate = {
@@ -25,6 +26,7 @@ type Props = {
 }
 
 export default function AddPeopleDialog({ projectId, projectName, candidates, roles, onClose }: Readonly<Props>) {
+    const { t } = useTrans()
     const dialog = useRef<HTMLDialogElement>(null)
     const [query, setQuery] = useState('')
     const form = useForm<{ user_ids: number[]; role: string }>({ user_ids: [], role: 'member' })
@@ -77,11 +79,11 @@ export default function AddPeopleDialog({ projectId, projectName, candidates, ro
             <form onSubmit={submit} className="p-5">
                 <div className="mb-1 flex items-center gap-2">
                     <h2 id="add-people-title" className="text-lg font-semibold">
-                        Add people to {projectName}
+                        {t('Add people to :project', { project: projectName })}
                     </h2>
                     <button
                         type="button"
-                        aria-label="Close"
+                        aria-label={t('Close')}
                         onClick={() => dialog.current?.close()}
                         className="ml-auto size-9 rounded-md text-[22px] text-muted-foreground hover:bg-column"
                     >
@@ -91,7 +93,7 @@ export default function AddPeopleDialog({ projectId, projectName, candidates, ro
 
                 {candidates.length === 0 ? (
                     <p className="my-6 text-center text-muted-foreground">
-                        Everyone already has a role in this project. Create new accounts in Administration.
+                        {t('Everyone already has a role in this project. Create new accounts in Administration.')}
                     </p>
                 ) : (
                     <>
@@ -103,13 +105,13 @@ export default function AddPeopleDialog({ projectId, projectName, candidates, ro
                                     autoFocus
                                     value={query}
                                     onChange={(event) => setQuery(event.target.value)}
-                                    placeholder="Search people"
-                                    aria-label="Search people"
+                                    placeholder={t('Search people')}
+                                    aria-label={t('Search people')}
                                     className="h-9.5 w-full rounded-md border border-border bg-background pr-2.5 pl-8 text-base text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0"
                                 />
                             </label>
                             <span className="text-sm text-muted-foreground" aria-live="polite">
-                                {count} selected
+                                {t(':count selected', { count })}
                             </span>
                             <button
                                 type="button"
@@ -117,7 +119,7 @@ export default function AddPeopleDialog({ projectId, projectName, candidates, ro
                                 disabled={visible.length === 0}
                                 className={cn(buttonClass, 'h-8 text-sm')}
                             >
-                                {allChosen ? 'Clear' : 'Select all'}
+                                {allChosen ? t('Clear') : t('Select all')}
                             </button>
                         </div>
 
@@ -145,15 +147,15 @@ export default function AddPeopleDialog({ projectId, projectName, candidates, ro
                             ))}
                             {visible.length === 0 && (
                                 <p className="p-5 text-center text-sm text-muted-foreground">
-                                    No people match your search
+                                    {t('No people match your search')}
                                 </p>
                             )}
                         </div>
 
-                        <p className="mt-4 mb-2 text-[13px] font-medium text-muted-foreground">Role</p>
+                        <p className="mt-4 mb-2 text-[13px] font-medium text-muted-foreground">{t('Role')}</p>
                         <RoleCards
                             name="add-role"
-                            label="Role"
+                            label={t('Role')}
                             kind="project"
                             options={roles}
                             value={form.data.role}
@@ -164,7 +166,7 @@ export default function AddPeopleDialog({ projectId, projectName, candidates, ro
 
                 <div className="mt-5 flex justify-end gap-2">
                     <button type="button" onClick={() => dialog.current?.close()} className={buttonClass}>
-                        Cancel
+                        {t('Cancel')}
                     </button>
                     {candidates.length > 0 && (
                         <button
@@ -176,7 +178,7 @@ export default function AddPeopleDialog({ projectId, projectName, candidates, ro
                             )}
                             data-test="add-people-submit"
                         >
-                            {count > 1 ? `Add ${count} people` : 'Add'}
+                            {count > 1 ? t('Add :count people', { count }) : t('Add')}
                         </button>
                     )}
                 </div>

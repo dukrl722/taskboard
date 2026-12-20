@@ -1,10 +1,11 @@
 import { Check, Copy, ExternalLink, GitBranch, GitMerge, GitPullRequest, GitPullRequestClosed } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { ago, plural } from '@/components/board/dates'
+import { ago } from '@/components/board/dates'
 import { buttonClass } from '@/components/board/menu'
 import type { CheckStatus, Development, PullRequestState } from '@/components/board/types'
 import { pullRequestTerms } from '@/components/code-host/code-host-logo'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export const pullRequestIcons = {
@@ -52,13 +53,16 @@ export default function DevelopmentSection({
     issueKey,
     title,
 }: Readonly<{ development: Development; issueKey: string; title: string }>) {
+    const trans = useTrans()
+    const { t, choice } = trans
     const terms = pullRequestTerms(development.provider)
+    const gitlab = development.provider === 'gitlab'
     const branchesWithPullRequests = new Set(development.pull_requests.map((pullRequest) => pullRequest.source_branch))
     const command = `git checkout -b feature/${[issueKey.toLowerCase(), slug(title)].filter(Boolean).join('-')}`
 
     const copy = async () => {
         if (await navigator.clipboard?.writeText(command).then(() => true)) {
-            toast('Copied the command')
+            toast(t('Copied the command'))
         }
     }
 
@@ -67,8 +71,16 @@ export default function DevelopmentSection({
             {development.pull_requests.length === 0 && development.branches.length === 0 && (
                 <p className="text-sm text-muted-foreground">
                     {development.repositories.length === 0
-                        ? 'Link a repository in Integrations to follow the work on this item.'
-                        : `No branches or ${terms.name}s yet. Mention ${issueKey} in a branch name, commit or ${terms.name} title.`}
+                        ? t('Link a repository in Integrations to follow the work on this item.')
+                        : gitlab
+                          ? t(
+                                'No branches or merge requests yet. Mention :key in a branch name, commit or merge request title.',
+                                { key: issueKey },
+                            )
+                          : t(
+                                'No branches or pull requests yet. Mention :key in a branch name, commit or pull request title.',
+                                { key: issueKey },
+                            )}
                 </p>
             )}
 
@@ -99,15 +111,15 @@ export default function DevelopmentSection({
                             <small className="block truncate text-xs text-muted-foreground">
                                 {pullRequest.repository} · {pullRequest.source_branch} → {pullRequest.target_branch} · @
                                 {pullRequest.author}
-                                {pullRequest.updated_at && ` · ${ago(pullRequest.updated_at)}`}
+                                {pullRequest.updated_at && ` · ${ago(pullRequest.updated_at, trans)}`}
                             </small>
                             <span className="mt-1.5 flex flex-wrap gap-1.5">
                                 <span className={cn(badge, 'bg-column', pullRequestColors[pullRequest.state])}>
-                                    {stateLabels[pullRequest.state]}
+                                    {t(stateLabels[pullRequest.state])}
                                 </span>
                                 {pullRequest.checks && (
                                     <span className={cn(badge, checkLabels[pullRequest.checks][1])}>
-                                        {checkLabels[pullRequest.checks][0]}
+                                        {t(checkLabels[pullRequest.checks][0])}
                                     </span>
                                 )}
                                 {pullRequest.review && (
@@ -119,7 +131,7 @@ export default function DevelopmentSection({
                                                 : 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
                                         )}
                                     >
-                                        {pullRequest.review === 'approved' ? 'Approved' : 'Changes requested'}
+                                        {pullRequest.review === 'approved' ? t('Approved') : t('Changes requested')}
                                     </span>
                                 )}
                             </span>
@@ -138,14 +150,14 @@ export default function DevelopmentSection({
                     <span className="min-w-0 flex-1 text-sm">
                         <b className="block truncate font-medium">{branch.name}</b>
                         <small className="block truncate text-xs text-muted-foreground">
-                            {branch.repository} · {plural(branch.commits, 'commit', 'commits')}
-                            {branch.last_commit_at && ` · ${ago(branch.last_commit_at)}`}
+                            {branch.repository} · {choice(':count commit', ':count commits', branch.commits)}
+                            {branch.last_commit_at && ` · ${ago(branch.last_commit_at, trans)}`}
                         </small>
                     </span>
                     {branchesWithPullRequests.has(branch.name) ? (
                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Check aria-hidden="true" className="size-3.5" />
-                            {terms.short} opened
+                            {t(':short opened', { short: terms.short })}
                         </span>
                     ) : (
                         <a
@@ -155,7 +167,7 @@ export default function DevelopmentSection({
                             className={cn(buttonClass, 'h-8 text-sm')}
                             data-test={`create-pull-request-${branch.id}`}
                         >
-                            Create {terms.name}
+                            {gitlab ? t('Create merge request') : t('Create pull request')}
                         </a>
                     )}
                 </div>
@@ -163,7 +175,7 @@ export default function DevelopmentSection({
 
             {development.repositories.length > 0 && (
                 <div className="grid gap-1.5">
-                    <span className="text-xs font-semibold text-muted-foreground">Create a branch</span>
+                    <span className="text-xs font-semibold text-muted-foreground">{t('Create a branch')}</span>
                     <div className="flex items-center gap-2 rounded-md border border-border bg-column py-1 pr-1 pl-3">
                         <code className="min-w-0 flex-1 truncate text-[13px]" data-test="branch-command">
                             {command}
@@ -171,8 +183,8 @@ export default function DevelopmentSection({
                         <button
                             type="button"
                             onClick={copy}
-                            aria-label="Copy the command"
-                            title="Copy the command"
+                            aria-label={t('Copy the command')}
+                            title={t('Copy the command')}
                             className={cn(buttonClass, 'size-8 justify-center px-0')}
                         >
                             <Copy aria-hidden="true" className="size-4" />

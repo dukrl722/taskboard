@@ -4,6 +4,7 @@ import { issueTypes, priorityOptions } from '@/components/board/icons'
 import Menu, { menuItemClass } from '@/components/board/menu'
 import type { Filters, Person } from '@/components/board/types'
 import PersonAvatar from '@/components/person-avatar'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -18,6 +19,7 @@ const selectClass =
     'mt-1 block h-10 w-full rounded-md border border-border bg-background px-2.5 text-base text-foreground focus:border-link focus:outline-0'
 
 export default function FilterControls({ filters, people, onFiltersChange }: Readonly<Props>) {
+    const { t } = useTrans()
     const active = (filters.type ? 1 : 0) + (filters.priority ? 1 : 0)
 
     const togglePerson = (id: number | null) => {
@@ -40,8 +42,8 @@ export default function FilterControls({ filters, people, onFiltersChange }: Rea
                     type="search"
                     value={filters.query}
                     onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
-                    placeholder="Search board"
-                    aria-label="Search board"
+                    placeholder={t('Search board')}
+                    aria-label={t('Search board')}
                     className="h-9.5 w-50 rounded-md border border-border bg-background pr-2.5 pl-8 text-base text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0"
                 />
             </label>
@@ -56,8 +58,8 @@ export default function FilterControls({ filters, people, onFiltersChange }: Rea
                             key={id ?? 'unassigned'}
                             type="button"
                             aria-pressed={selected}
-                            aria-label={person?.name ?? 'Unassigned'}
-                            title={person?.name ?? 'Unassigned'}
+                            aria-label={person?.name ?? t('Unassigned')}
+                            title={person?.name ?? t('Unassigned')}
                             onClick={() => togglePerson(id)}
                             className="relative -ml-2.5 grid h-9.5 w-8.5 place-items-center rounded-full first:ml-0 hover:z-2 hover:-translate-y-0.5 aria-pressed:z-1"
                             data-test={`filter-person-${id ?? 'none'}`}
@@ -75,13 +77,13 @@ export default function FilterControls({ filters, people, onFiltersChange }: Rea
             </div>
 
             <Menu
-                label="Filter"
+                label={t('Filter')}
                 trigger={
                     <>
                         <svg viewBox="0 0 16 16" className={icon} aria-hidden="true">
                             <path d="M2 4h12M4.5 8h7M7 12h2" />
                         </svg>
-                        Filter
+                        {t('Filter')}
                         {active > 0 && (
                             <span className="rounded-[9px] bg-primary px-1.5 text-xs/4.5 text-white">{active}</span>
                         )}
@@ -89,7 +91,7 @@ export default function FilterControls({ filters, people, onFiltersChange }: Rea
                 }
             >
                 <label className="block px-2 py-1.5 text-[13px] font-medium text-muted-foreground">
-                    Type
+                    {t('Type')}
                     <select
                         value={filters.type}
                         onChange={(event) =>
@@ -97,16 +99,16 @@ export default function FilterControls({ filters, people, onFiltersChange }: Rea
                         }
                         className={selectClass}
                     >
-                        <option value="">All</option>
+                        <option value="">{t('All')}</option>
                         {issueTypes.map((type) => (
                             <option key={type.value} value={type.value}>
-                                {type.name}
+                                {t(type.name)}
                             </option>
                         ))}
                     </select>
                 </label>
                 <label className="block px-2 py-1.5 text-[13px] font-medium text-muted-foreground">
-                    Priority
+                    {t('Priority')}
                     <select
                         value={filters.priority}
                         onChange={(event) =>
@@ -114,10 +116,10 @@ export default function FilterControls({ filters, people, onFiltersChange }: Rea
                         }
                         className={selectClass}
                     >
-                        <option value="">All</option>
+                        <option value="">{t('All')}</option>
                         {priorityOptions.map((priority) => (
                             <option key={priority.value} value={priority.value}>
-                                {priority.name}
+                                {t(priority.name)}
                             </option>
                         ))}
                     </select>
@@ -129,7 +131,7 @@ export default function FilterControls({ filters, people, onFiltersChange }: Rea
                         onFiltersChange({ ...filters, query: '', people: new Set(), type: '', priority: '' })
                     }
                 >
-                    Clear filters
+                    {t('Clear filters')}
                 </button>
             </Menu>
         </>

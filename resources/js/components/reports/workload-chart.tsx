@@ -14,9 +14,21 @@ import {
     valueText,
 } from '@/components/reports/chart-kit'
 import type { Report } from '@/components/reports/types'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 const statuses = ['To do', 'In progress', 'Done']
+
+const descriptions = {
+    points: {
+        board: 'Story points per person on the board, by status.',
+        sprint: 'Story points per person in the sprint, by status.',
+    },
+    items: {
+        board: 'Items per person on the board, by status.',
+        sprint: 'Items per person in the sprint, by status.',
+    },
+}
 
 const roundedEnd = (x: number, y: number, width: number, height: number, radius: number): string =>
     `M${x} ${y}h${width - radius}a${radius} ${radius} 0 0 1 ${radius} ${radius}v${height - 2 * radius}a${radius} ${radius} 0 0 1 ${-radius} ${radius}h${-(width - radius)}z`
@@ -25,14 +37,15 @@ export default function WorkloadChart({
     workload,
     kanban,
 }: Readonly<{ workload: Report['workload']; kanban: boolean }>) {
+    const { t, choice } = useTrans()
     const [ref, width] = useWidth<HTMLDivElement>()
     const [measure, setMeasure] = useState<'points' | 'items'>('points')
     const [tip, setTip] = useState<Tip | null>(null)
 
     const unit = (value: number) =>
-        measure === 'points' ? `${value} ${value === 1 ? 'pt' : 'pts'}` : `${value} ${value === 1 ? 'item' : 'items'}`
+        measure === 'points' ? choice(':count pt', ':count pts', value) : choice(':count item', ':count items', value)
     const people = workload
-        .map((person) => ({ name: person.name ?? 'Unassigned', values: person[measure] }))
+        .map((person) => ({ name: person.name ?? t('Unassigned'), values: person[measure] }))
         .map((person) => ({ ...person, total: person.values.reduce((sum, value) => sum + value, 0) }))
         .filter((person) => person.total > 0)
 
@@ -50,7 +63,7 @@ export default function WorkloadChart({
                 height={height}
                 className="block overflow-visible"
                 role="img"
-                aria-label="Workload by person"
+                aria-label={t('Workload by person')}
             >
                 {ticks(max, step).map((value) => (
                     <g key={value}>
@@ -83,11 +96,11 @@ export default function WorkloadChart({
                                         title: person.name,
                                         rows: [
                                             {
-                                                label: statuses[status],
+                                                label: t(statuses[status]),
                                                 value: unit(person.values[status]),
                                                 color: series(status),
                                             },
-                                            { label: 'Total', value: unit(person.total) },
+                                            { label: t('Total'), value: unit(person.total) },
                                         ],
                                     })
 
@@ -130,11 +143,11 @@ export default function WorkloadChart({
 
     return (
         <ChartCard
-            title="Workload"
-            description={`${measure === 'points' ? 'Story points' : 'Items'} per person ${kanban ? 'on the board' : 'in the sprint'}, by status.`}
+            title={t('Workload')}
+            description={t(descriptions[measure][kanban ? 'board' : 'sprint'])}
             action={
                 <fieldset className="m-0 inline-flex shrink-0 gap-0.5 rounded-md border border-border p-0.5">
-                    <legend className="sr-only">Measure</legend>
+                    <legend className="sr-only">{t('Measure')}</legend>
                     {(['points', 'items'] as const).map((option) => (
                         <button
                             key={option}
@@ -147,7 +160,7 @@ export default function WorkloadChart({
                                 measure === option && 'bg-muted font-semibold text-foreground',
                             )}
                         >
-                            {option}
+                            {t(option === 'points' ? 'Points' : 'Items')}
                         </button>
                     ))}
                 </fieldset>
@@ -155,17 +168,17 @@ export default function WorkloadChart({
         >
             {people.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">
-                    {measure === 'points' ? 'No story points estimated yet.' : 'No items yet.'}
+                    {measure === 'points' ? t('No story points estimated yet.') : t('No items yet.')}
                 </p>
             ) : (
                 <>
-                    <Legend items={statuses.map((status, index) => ({ label: status, color: series(index) }))} />
+                    <Legend items={statuses.map((status, index) => ({ label: t(status), color: series(index) }))} />
                     <div ref={ref} data-test="workload-chart">
                         {width > 0 && chart()}
                     </div>
                     <ChartTooltip tip={tip} />
                     <DataTable
-                        head={['Person', ...statuses, 'Total']}
+                        head={[t('Person'), ...statuses.map((status) => t(status)), t('Total')]}
                         rows={people.map((person) => [person.name, ...person.values, person.total])}
                     />
                 </>

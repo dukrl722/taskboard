@@ -20,6 +20,7 @@ import SprintMenu from '@/components/board/sprint-menu'
 import type { Can, Column, Filters, Issue, IssueDetail, Person, Sprint } from '@/components/board/types'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
 import { show } from '@/routes/projects/backlog'
@@ -62,6 +63,7 @@ const insertBefore = (section: HTMLElement, clientY: number, moving: number[]): 
 }
 
 export default function Backlog(props: Readonly<Props>) {
+    const { t } = useTrans()
     const [source, setSource] = useState(props.issues)
     const [issues, setIssues] = useState(props.issues)
     const [filters, setFilters] = useState<Filters>({
@@ -186,7 +188,7 @@ export default function Backlog(props: Readonly<Props>) {
 
     return (
         <>
-            <Head title={`${props.project.name} backlog`} />
+            <Head title={t(':name backlog', { name: props.project.name })} />
 
             <ProjectTabs projectId={props.project.id} current="Backlog" canManage={props.can.manage} />
 
@@ -208,7 +210,7 @@ export default function Backlog(props: Readonly<Props>) {
                             'border-primary bg-primary text-white hover:bg-primary hover:brightness-110',
                         )}
                     >
-                        Create
+                        {t('Create')}
                     </button>
                 ) : (
                     <ViewOnlyBadge />
@@ -248,10 +250,10 @@ export default function Backlog(props: Readonly<Props>) {
                             creating={creating === key}
                             emptyText={
                                 all.length > 0
-                                    ? 'No items match the filters'
+                                    ? t('No items match the filters')
                                     : sprint
-                                      ? 'Drag items from the backlog to plan this sprint'
-                                      : 'Your backlog is empty'
+                                      ? t('Drag items from the backlog to plan this sprint')
+                                      : t('Your backlog is empty')
                             }
                             onToggle={() => {
                                 const next = new Set(collapsed)

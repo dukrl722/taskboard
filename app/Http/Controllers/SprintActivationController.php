@@ -16,7 +16,7 @@ class SprintActivationController extends Controller
     {
         $startSprint->handle($sprint);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Sprint started · see it on the Board tab']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Sprint started · see it on the Board tab')]);
 
         return back();
     }

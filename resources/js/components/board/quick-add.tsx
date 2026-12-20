@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { issueTypes, TypeIcon } from '@/components/board/icons'
 import type { IssueType, Person } from '@/components/board/types'
 import PersonAvatar from '@/components/person-avatar'
+import { useTrans } from '@/lib/i18n'
 
 type Props = {
     people: Person[]
@@ -41,12 +42,13 @@ export default function QuickAdd({
     onSubmit,
     onClose,
 }: Readonly<Props>) {
+    const { t } = useTrans()
     const [title, setTitle] = useState('')
     const [open, setOpen] = useState<'type' | 'assignee' | null>(null)
     const box = useRef<HTMLDivElement>(null)
     const field = useRef<HTMLTextAreaElement>(null)
     const person = people.find((candidate) => candidate.id === assignee)
-    const typeName = issueTypes.find((candidate) => candidate.value === type)?.name
+    const typeName = t(issueTypes.find((candidate) => candidate.value === type)?.name ?? '')
 
     useEffect(() => {
         field.current?.focus()
@@ -92,8 +94,8 @@ export default function QuickAdd({
                         onClose()
                     }
                 }}
-                placeholder="What needs to be done?"
-                aria-label="New item title"
+                placeholder={t('What needs to be done?')}
+                aria-label={t('New item title')}
                 className="min-h-11 w-full resize-none border-0 bg-transparent px-1 py-0.5 text-[15px]/[1.4] text-foreground outline-0 placeholder:text-muted-foreground"
                 data-test="quick-add-title"
             />
@@ -103,8 +105,8 @@ export default function QuickAdd({
                         type="button"
                         className={pickerClass}
                         aria-expanded={open === 'type'}
-                        aria-label={`Work type: ${typeName}`}
-                        title={`Work type: ${typeName}`}
+                        aria-label={t('Work type: :type', { type: typeName })}
+                        title={t('Work type: :type', { type: typeName })}
                         onClick={() => setOpen(open === 'type' ? null : 'type')}
                     >
                         <TypeIcon type={type} />
@@ -130,7 +132,7 @@ export default function QuickAdd({
                                         field.current?.focus()
                                     }}
                                 >
-                                    <TypeIcon type={option.value} /> {option.name}
+                                    <TypeIcon type={option.value} /> {t(option.name)}
                                 </button>
                             ))}
                         </div>
@@ -141,8 +143,8 @@ export default function QuickAdd({
                         type="button"
                         className={pickerClass}
                         aria-expanded={open === 'assignee'}
-                        aria-label={`Assignee: ${person?.name ?? 'Unassigned'}`}
-                        title={`Assignee: ${person?.name ?? 'Unassigned'}`}
+                        aria-label={t('Assignee: :name', { name: person?.name ?? t('Unassigned') })}
+                        title={t('Assignee: :name', { name: person?.name ?? t('Unassigned') })}
                         onClick={() => setOpen(open === 'assignee' ? null : 'assignee')}
                     >
                         {person ? (
@@ -163,7 +165,7 @@ export default function QuickAdd({
                                     field.current?.focus()
                                 }}
                             >
-                                <Unassigned /> Unassigned
+                                <Unassigned /> {t('Unassigned')}
                             </button>
                             {people
                                 .filter((option) => option.assignable)
@@ -191,8 +193,8 @@ export default function QuickAdd({
                     type="button"
                     disabled={title.trim() === ''}
                     onClick={submit}
-                    aria-label="Create item"
-                    title="Create (Enter)"
+                    aria-label={t('Create item')}
+                    title={t('Create (Enter)')}
                     className="grid size-7.5 place-items-center rounded bg-primary text-white disabled:cursor-default disabled:bg-border disabled:text-muted-foreground"
                     data-test="quick-add-submit"
                 >

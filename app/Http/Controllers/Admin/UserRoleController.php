@@ -19,7 +19,7 @@ class UserRoleController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => $user->isAdmin() ? "{$user->name} is now an administrator" : "{$user->name} is now a member",
+            'message' => $user->isAdmin() ? __(':name is now an administrator', ['name' => $user->name]) : __(':name is now a member', ['name' => $user->name]),
         ]);
 
         return back();

@@ -8,38 +8,41 @@ import Field from '@/components/field'
 import PasskeyVerify from '@/components/passkey-verify'
 import PasswordInput from '@/components/password-input'
 import SubmitButton from '@/components/submit-button'
+import { useTrans } from '@/lib/i18n'
 import { store } from '@/routes/password/confirm'
 
 export default function ConfirmPassword() {
+    const { t } = useTrans()
+
     return (
         <>
-            <Head title="Confirm password" />
+            <Head title={t('Confirm password')} />
 
             <PasskeyVerify
                 routes={{
                     options: confirmOptions(),
                     submit: confirmStore(),
                 }}
-                label="Confirm with passkey"
-                loadingLabel="Confirming..."
-                separator="Or confirm with password"
+                label={t('Confirm with passkey')}
+                loadingLabel={t('Confirming...')}
+                separator={t('Or confirm with password')}
             />
 
             <Form {...store.form()} resetOnSuccess={['password']}>
                 {({ processing, errors }) => (
                     <>
-                        <Field label="Password" htmlFor="password" error={errors.password}>
+                        <Field label={t('Password')} htmlFor="password" error={errors.password}>
                             <PasswordInput
                                 id="password"
                                 name="password"
-                                placeholder="Enter password"
+                                placeholder={t('Enter password')}
                                 autoComplete="current-password"
                                 aria-invalid={Boolean(errors.password)}
                             />
                         </Field>
 
                         <SubmitButton processing={processing} className="w-full" data-test="confirm-password-button">
-                            Confirm password
+                            {t('Confirm password')}
                         </SubmitButton>
                     </>
                 )}

@@ -20,7 +20,7 @@ class DeleteColumn
         }
 
         if (Column::query()->where('project_id', $column->project_id)->count() < 2) {
-            throw ValidationException::withMessages(['column' => 'A board needs at least one column.']);
+            throw ValidationException::withMessages(['column' => __('A board needs at least one column.')]);
         }
 
         $column->delete();

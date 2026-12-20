@@ -1,4 +1,5 @@
 import SettingsCard from '@/components/settings-card'
+import { useTrans } from '@/lib/i18n'
 
 type Props = {
     description: string
@@ -7,10 +8,12 @@ type Props = {
 }
 
 export default function RolesLegend({ description, roles, className }: Readonly<Props>) {
+    const { t } = useTrans()
+
     return (
         <SettingsCard className={className}>
             <header>
-                <h2 className="mb-1 text-lg font-semibold">Roles</h2>
+                <h2 className="mb-1 text-lg font-semibold">{t('Roles')}</h2>
                 <p className="text-[13px] text-muted-foreground">{description}</p>
             </header>
             <dl className="grid gap-2.5 text-sm">

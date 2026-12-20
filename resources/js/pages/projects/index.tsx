@@ -8,6 +8,7 @@ import type { Paginated } from '@/components/pagination'
 import Pagination from '@/components/pagination'
 import ProjectIcon from '@/components/project-icon'
 import UserAvatar from '@/components/user-avatar'
+import { useTrans } from '@/lib/i18n'
 import { create, index } from '@/routes/projects'
 import { show } from '@/routes/projects/board'
 
@@ -35,6 +36,7 @@ type Props = {
 }
 
 export default function Projects({ projects, search, hasProjects, canCreate }: Readonly<Props>) {
+    const { t } = useTrans()
     const [query, setQuery] = useState(search)
     const visible = projects.data
 
@@ -60,10 +62,10 @@ export default function Projects({ projects, search, hasProjects, canCreate }: R
 
     return (
         <>
-            <Head title="Projects" />
+            <Head title={t('Projects')} />
 
             <div className="mt-1 mb-3.5 flex flex-wrap items-center gap-3">
-                <h1 className="text-[28px]/[1.1] font-semibold">Projects</h1>
+                <h1 className="text-[28px]/[1.1] font-semibold">{t('Projects')}</h1>
                 <span className="flex-1" />
                 {canCreate && (
                     <Link
@@ -71,7 +73,7 @@ export default function Projects({ projects, search, hasProjects, canCreate }: R
                         className="inline-flex h-9.5 items-center rounded-md border border-primary bg-primary px-3 text-[15px] font-medium text-white hover:brightness-110"
                         data-test="create-project"
                     >
-                        Create project
+                        {t('Create project')}
                     </Link>
                 )}
             </div>
@@ -83,8 +85,8 @@ export default function Projects({ projects, search, hasProjects, canCreate }: R
                         type="search"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        placeholder="Search projects"
-                        aria-label="Search projects"
+                        placeholder={t('Search projects')}
+                        aria-label={t('Search projects')}
                         data-test="project-search"
                         className="h-9.5 w-65 rounded-md border border-border bg-background pr-2.5 pl-8 text-base text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0 max-[600px]:w-full"
                     />
@@ -92,31 +94,31 @@ export default function Projects({ projects, search, hasProjects, canCreate }: R
             </div>
 
             <div className="overflow-hidden rounded-lg border border-border bg-card">
-                <table aria-label="Projects" className="block w-full text-left">
+                <table aria-label={t('Projects')} className="block w-full text-left">
                     <thead className="block">
                         <tr
                             className={`${columns} min-h-9.5 border-b border-border bg-column text-[13px] font-semibold text-muted-foreground max-[760px]:hidden`}
                         >
                             <th scope="col" className="font-semibold">
-                                <span className="sr-only">Starred</span>
+                                <span className="sr-only">{t('Starred')}</span>
                             </th>
                             <th scope="col" className="font-semibold">
-                                Name
+                                {t('Name')}
                             </th>
                             <th scope="col" className="font-semibold">
-                                Key
+                                {t('Key')}
                             </th>
                             <th scope="col" className="font-semibold">
-                                Lead
+                                {t('Lead')}
                             </th>
                             <th scope="col" className="font-semibold">
-                                Active sprint
+                                {t('Active sprint')}
                             </th>
                             <th scope="col" className="font-semibold">
-                                Sprint progress
+                                {t('Sprint progress')}
                             </th>
                             <th scope="col" className="font-semibold">
-                                Open
+                                {t('Open items')}
                             </th>
                         </tr>
                     </thead>
@@ -136,8 +138,10 @@ export default function Projects({ projects, search, hasProjects, canCreate }: R
                                         as="button"
                                         preserveScroll
                                         aria-pressed={project.starred}
-                                        aria-label={`${project.starred ? 'Unstar' : 'Star'} ${project.name}`}
-                                        title={project.starred ? 'Starred' : 'Star'}
+                                        aria-label={t(project.starred ? 'Unstar :name' : 'Star :name', {
+                                            name: project.name,
+                                        })}
+                                        title={project.starred ? t('Starred') : t('Star')}
                                         className="relative z-1 grid size-8 place-items-center rounded-md text-lg/none text-muted-foreground hover:bg-column aria-pressed:text-[#e0a400]"
                                         data-test={`star-${project.key}`}
                                     >
@@ -170,21 +174,24 @@ export default function Projects({ projects, search, hasProjects, canCreate }: R
                                             {project.lead.name}
                                         </>
                                     ) : (
-                                        'No lead'
+                                        t('No lead')
                                     )}
                                 </td>
                                 <td className="max-[760px]:hidden">
                                     {project.sprint ? (
                                         project.sprint.name
                                     ) : (
-                                        <span className="text-muted-foreground">None</span>
+                                        <span className="text-muted-foreground">{t('None')}</span>
                                     )}
                                 </td>
                                 <td className="grid gap-1 text-xs text-muted-foreground max-[760px]:hidden">
                                     {project.sprint ? (
                                         <>
                                             <span>
-                                                {project.sprint.done}/{project.sprint.points} pts done
+                                                {t(':done/:points pts done', {
+                                                    done: project.sprint.done,
+                                                    points: project.sprint.points,
+                                                })}
                                             </span>
                                             <span className="block h-1.5 overflow-hidden rounded bg-border">
                                                 <i
@@ -207,7 +214,7 @@ export default function Projects({ projects, search, hasProjects, canCreate }: R
 
                 {visible.length > 0 && (
                     <div className="border-t border-border">
-                        <Pagination page={projects} noun={['project', 'projects']} />
+                        <Pagination page={projects} noun={[t('project'), t('projects')]} />
                     </div>
                 )}
 
@@ -215,9 +222,9 @@ export default function Projects({ projects, search, hasProjects, canCreate }: R
                     <p className="p-7 text-center text-muted-foreground">
                         {!hasProjects
                             ? canCreate
-                                ? 'No projects yet'
-                                : 'You don’t have access to any projects yet. Ask an administrator to add you.'
-                            : 'No projects match your search'}
+                                ? t('No projects yet')
+                                : t('You don’t have access to any projects yet. Ask an administrator to add you.')
+                            : t('No projects match your search')}
                     </p>
                 )}
             </div>

@@ -8,6 +8,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import UserAvatar from '@/components/user-avatar'
+import { useTrans } from '@/lib/i18n'
 import { logout } from '@/routes'
 import { index as administration } from '@/routes/admin/users'
 import { edit } from '@/routes/profile'
@@ -16,11 +17,13 @@ import type { User } from '@/types'
 const itemClass = 'min-h-9.5 cursor-pointer rounded-md px-2.5 text-[15px] text-foreground focus:bg-column'
 
 export default function UserMenu({ user }: Readonly<{ user: User }>) {
+    const { t } = useTrans()
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
                 className="rounded-full hover:shadow-[0_0_0_3px_var(--border)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
-                aria-label="Your profile and settings"
+                aria-label={t('Your profile and settings')}
                 data-test="user-menu-button"
             >
                 <UserAvatar user={user} />
@@ -39,13 +42,13 @@ export default function UserMenu({ user }: Readonly<{ user: User }>) {
                 {user.role === 'admin' && (
                     <DropdownMenuItem asChild className={itemClass}>
                         <Link href={administration()} data-test="administration-link">
-                            Administration
+                            {t('Administration')}
                         </Link>
                     </DropdownMenuItem>
                 )}
                 <DropdownMenuItem asChild className={itemClass}>
                     <Link href={edit()} prefetch>
-                        Settings
+                        {t('Settings')}
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className={itemClass}>
@@ -56,7 +59,7 @@ export default function UserMenu({ user }: Readonly<{ user: User }>) {
                         onClick={() => router.flushAll()}
                         data-test="logout-button"
                     >
-                        Log out
+                        {t('Log out')}
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuContent>

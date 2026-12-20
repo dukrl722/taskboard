@@ -13,9 +13,9 @@ enum ReleaseStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Planned => 'Planned',
-            self::InProgress => 'In progress',
-            self::Released => 'Released',
+            self::Planned => __('Planned'),
+            self::InProgress => __('In progress'),
+            self::Released => __('Released'),
         };
     }
 }

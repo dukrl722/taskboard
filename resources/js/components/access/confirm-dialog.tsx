@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { buttonClass } from '@/components/board/menu'
+import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -20,6 +21,7 @@ export default function ConfirmDialog({
     onConfirm,
     onClose,
 }: Readonly<Props>) {
+    const { t } = useTrans()
     const dialog = useRef<HTMLDialogElement>(null)
 
     useEffect(() => {
@@ -43,7 +45,7 @@ export default function ConfirmDialog({
             </p>
             <div className="mt-5 flex justify-end gap-2">
                 <button type="button" autoFocus onClick={() => dialog.current?.close()} className={buttonClass}>
-                    Cancel
+                    {t('Cancel')}
                 </button>
                 <button
                     type="button"

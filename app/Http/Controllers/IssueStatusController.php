@@ -9,7 +9,6 @@ use App\Http\Requests\UpdateIssueStatusRequest;
 use App\Models\Issue;
 use App\Models\Project;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class IssueStatusController extends Controller
@@ -24,7 +23,7 @@ class IssueStatusController extends Controller
         if ($issues->count() > 1) {
             Inertia::flash('toast', [
                 'type' => 'success',
-                'message' => 'Status changed on '.$issues->count().' '.Str::plural('item', $issues->count()),
+                'message' => trans_choice('Status changed on :count item|Status changed on :count items', $issues->count()),
             ]);
         }
 
