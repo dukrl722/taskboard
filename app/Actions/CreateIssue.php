@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions;
 
+use App\Enums\IssueActivityType;
 use App\Enums\IssuePriority;
 use App\Enums\IssueType;
 use App\Models\Column;
@@ -14,14 +15,17 @@ use Illuminate\Support\Facades\DB;
 
 class CreateIssue
 {
-    public function __construct(private readonly CreateSubtask $createSubtask) {}
+    public function __construct(
+        private readonly CreateSubtask $createSubtask,
+        private readonly NotifyIssueActivity $notify,
+    ) {}
 
     /**
      * @param  array{title: string, type: IssueType, assignee_id: int|null, sprint_id: int|null, priority?: IssuePriority, description?: string|null, points?: int|null, labels?: list<string>, due_on?: string|null, reporter_id?: int|null, subtasks?: list<string>}  $attributes
      */
     public function handle(Column $column, User $reporter, array $attributes): Issue
     {
-        return DB::transaction(function () use ($column, $reporter, $attributes): Issue {
+        $issue = DB::transaction(function () use ($column, $reporter, $attributes): Issue {
             $project = Project::query()->lockForUpdate()->findOrFail($column->project_id);
             $project->increment('last_issue_number');
 
@@ -48,5 +52,9 @@ class CreateIssue
 
             return $issue;
         });
+
+        $this->notify->handle($issue, $reporter, IssueActivityType::Assigned, [$issue->assignee]);
+
+        return $issue;
     }
 }

@@ -6,10 +6,12 @@ namespace App\Http\Middleware;
 
 use App\Actions\ListSidebarProjects;
 use App\Enums\Locale;
+use App\Http\Resources\NotificationResource;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Inertia\Inertia;
 use Inertia\Middleware;
 use Override;
 
@@ -55,6 +57,10 @@ class HandleInertiaRequests extends Middleware
             'translations' => $this->translations(...),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'sidebar' => fn(): ?array => $this->sidebar($request),
+            'unreadNotifications' => fn(): int => $request->user()?->unreadNotifications()->count() ?? 0,
+            'notifications' => Inertia::optional(fn(): array => NotificationResource::collection(
+                $request->user()?->notifications()->latest()->limit(30)->get() ?? collect(),
+            )->resolve($request)),
         ];
     }
 

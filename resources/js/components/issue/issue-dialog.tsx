@@ -12,6 +12,7 @@ import { issueTypes, labelColor, PriorityIcon, priorityOptions, TypeIcon } from 
 import Menu, { buttonClass, menuItemClass } from '@/components/board/menu'
 import type { Can, Column, IssueDetail, IssueType, Person, Sprint } from '@/components/board/types'
 import DevelopmentSection from '@/components/issue/development-section'
+import { MentionList, MentionText, useMentionPicker } from '@/components/issue/mentions'
 import PersonAvatar from '@/components/person-avatar'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -235,6 +236,7 @@ export default function IssueDialog({
     const [label, setLabel] = useState('')
     const [subtask, setSubtask] = useState('')
     const [comment, setComment] = useState('')
+    const mentions = useMentionPicker({ people, value: comment, onChange: setComment, field: commentField })
 
     if (issue !== source) {
         setSource(issue)
@@ -684,13 +686,27 @@ export default function IssueDialog({
                                 <>
                                     <div className="flex items-start gap-2.5">
                                         <PersonAvatar person={me} className="size-7.5 border-0 text-xs" />
-                                        <div className="flex-1 rounded-lg border border-border px-2.5 py-2 focus-within:border-link">
+                                        <div className="relative flex-1 rounded-lg border border-border px-2.5 py-2 focus-within:border-link">
                                             <textarea
                                                 ref={commentField}
                                                 rows={1}
                                                 value={comment}
-                                                onChange={(event) => setComment(event.target.value)}
+                                                onChange={(event) => {
+                                                    setComment(event.target.value)
+                                                    mentions.track(event.target.value, event.target.selectionStart)
+                                                }}
+                                                onSelect={(event) =>
+                                                    mentions.track(
+                                                        event.currentTarget.value,
+                                                        event.currentTarget.selectionStart,
+                                                    )
+                                                }
+                                                onBlur={() => mentions.track('', 0)}
                                                 onKeyDown={(event) => {
+                                                    if (mentions.onKeyDown(event)) {
+                                                        return
+                                                    }
+
                                                     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                                                         event.preventDefault()
                                                         addComment()
@@ -700,6 +716,11 @@ export default function IssueDialog({
                                                 aria-label={t('Add a comment')}
                                                 className="block [field-sizing:content] min-h-6 w-full resize-none border-0 bg-transparent text-sm text-foreground outline-0"
                                                 data-test="issue-comment"
+                                            />
+                                            <MentionList
+                                                matches={mentions.matches}
+                                                active={mentions.active}
+                                                onPick={mentions.pick}
                                             />
                                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                                 {(
@@ -752,6 +773,9 @@ export default function IssueDialog({
                                             ),
                                         })}
                                     </p>
+                                    <p className="mt-0.5 ml-10 text-xs text-muted-foreground">
+                                        {t('Type @ to mention someone')}
+                                    </p>
                                 </>
                             )}
                             <ul className="mt-4 grid gap-3.5" data-test="issue-activity">
@@ -780,7 +804,9 @@ export default function IssueDialog({
                                                     </b>
                                                     {entry.item.created_at && ` · ${ago(entry.item.created_at, trans)}`}
                                                 </div>
-                                                <p className="my-0.5 whitespace-pre-wrap">{entry.item.body}</p>
+                                                <p className="my-0.5 whitespace-pre-wrap">
+                                                    <MentionText text={entry.item.body} people={people} meId={me.id} />
+                                                </p>
                                                 {entry.item.can_delete && can.contribute && (
                                                     <button
                                                         type="button"

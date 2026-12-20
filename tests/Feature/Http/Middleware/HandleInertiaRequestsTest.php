@@ -2,10 +2,13 @@
 
 declare(strict_types = 1);
 
+use App\Enums\IssueActivityType;
 use App\Enums\ProjectAccess;
+use App\Models\Issue;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\User;
+use App\Notifications\IssueActivity;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -66,3 +69,20 @@ it('opens the sidebar unless the person collapsed it', function (?string $cookie
     'expanded' => ['true', true],
     'collapsed' => ['false', false],
 ]);
+
+it('shares the unread notification count and loads the list on request', function (): void {
+    $user = User::factory()->create();
+    $issue = Issue::factory()->create();
+    $user->notify(new IssueActivity(IssueActivityType::Mentioned, $issue, User::factory()->create(), 'Look'));
+    $user->notify(new IssueActivity(IssueActivityType::Assigned, $issue, User::factory()->create()));
+    $user->notifications()->latest()->first()?->markAsRead();
+
+    actingAs($user)
+        ->get(route('projects.index'))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->where('unreadNotifications', 1)
+            ->missing('notifications')
+            ->reloadOnly('notifications', fn(AssertableInertia $reload): AssertableInertia => $reload
+                ->has('notifications', 2)
+                ->where('notifications.0.issue.id', $issue->id)));
+});

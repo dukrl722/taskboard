@@ -8,6 +8,8 @@ use App\Models\Issue;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\User;
+use App\Notifications\IssueActivity;
+use Illuminate\Support\Facades\Notification;
 
 use function Pest\Laravel\actingAs;
 
@@ -58,4 +60,21 @@ it('refuses to assign someone without access to a private project', function ():
             'assignee_id' => User::factory()->create()->id,
         ])
         ->assertSessionHasErrors('assignee_id');
+});
+
+it('notifies the new assignee only about issues that changed hands', function (): void {
+    Notification::fake();
+    $assignee = User::factory()->create();
+    $column = Column::factory()->create();
+    $kept = Issue::factory()->for($column)->create(['assignee_id' => $assignee->id]);
+    $moved = Issue::factory()->for($column)->create();
+
+    actingAs(User::factory()->create())
+        ->put(route('projects.issue-assignee.update', $column->project), [
+            'issues' => [$kept->id, $moved->id],
+            'assignee_id' => $assignee->id,
+        ]);
+
+    Notification::assertSentToTimes($assignee, IssueActivity::class, 1);
+    Notification::assertSentTo($assignee, IssueActivity::class, fn(IssueActivity $notification): bool => $notification->issue->is($moved));
 });

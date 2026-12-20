@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions;
 
+use App\Enums\IssueActivityType;
 use App\Enums\IssuePriority;
 use App\Enums\IssueType;
 use App\Models\Column;
@@ -15,14 +16,19 @@ use Illuminate\Support\Facades\DB;
 
 class UpdateIssue
 {
-    public function __construct(private readonly MoveIssue $moveIssue) {}
+    public function __construct(
+        private readonly MoveIssue $moveIssue,
+        private readonly NotifyIssueActivity $notify,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $attributes
      */
     public function handle(Issue $issue, User $user, array $attributes): void
     {
-        DB::transaction(function () use ($issue, $user, $attributes): void {
+        $changed = DB::transaction(function () use ($issue, $user, $attributes): array {
+            $changed = [];
+
             foreach ($attributes as $field => $value) {
                 $before = $this->display($field, $issue->getAttribute($field));
                 $after = $this->display($field, $value);
@@ -30,6 +36,8 @@ class UpdateIssue
                 if ($before === $after) {
                     continue;
                 }
+
+                $changed[] = $field;
 
                 if ($field === 'column_id') {
                     $this->moveIssue->handle($issue, $issue->project->columns()->findOrFail((int) $value), null);
@@ -44,7 +52,19 @@ class UpdateIssue
                     'to' => $field === 'description' ? null : $after,
                 ]);
             }
+
+            return $changed;
         });
+
+        $issue->load(['assignee', 'reporter', 'column']);
+
+        if (in_array('assignee_id', $changed, true)) {
+            $this->notify->handle($issue, $user, IssueActivityType::Assigned, [$issue->assignee]);
+        }
+
+        if (in_array('column_id', $changed, true)) {
+            $this->notify->handle($issue, $user, IssueActivityType::StatusChanged, [$issue->assignee, $issue->reporter], $issue->column->name);
+        }
     }
 
     private function display(string $field, mixed $value): ?string

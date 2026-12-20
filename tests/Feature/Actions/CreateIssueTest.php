@@ -3,10 +3,13 @@
 declare(strict_types = 1);
 
 use App\Actions\CreateIssue;
+use App\Enums\IssueActivityType;
 use App\Enums\IssueType;
 use App\Models\Column;
 use App\Models\Issue;
 use App\Models\User;
+use App\Notifications\IssueActivity;
+use Illuminate\Support\Facades\Notification;
 
 it('numbers issues in sequence within their project', function (): void {
     $column = Column::factory()->create();
@@ -64,4 +67,18 @@ it('records the column the issue starts in', function (): void {
     expect($issue->transitions()->get(['from_column_id', 'column_id'])->toArray())->toBe([
         ['from_column_id' => null, 'column_id' => $column->id],
     ]);
+});
+
+it('notifies the person the new issue is assigned to', function (): void {
+    Notification::fake();
+    $assignee = User::factory()->create();
+
+    resolve(CreateIssue::class)->handle(Column::factory()->create(), User::factory()->create(), [
+        'title' => 'Assigned',
+        'type' => IssueType::Task,
+        'assignee_id' => $assignee->id,
+        'sprint_id' => null,
+    ]);
+
+    Notification::assertSentTo($assignee, IssueActivity::class, fn(IssueActivity $notification): bool => $notification->type === IssueActivityType::Assigned);
 });

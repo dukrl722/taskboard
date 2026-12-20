@@ -2,9 +2,12 @@
 
 declare(strict_types = 1);
 
+use App\Enums\IssueActivityType;
 use App\Models\Column;
 use App\Models\Issue;
 use App\Models\User;
+use App\Notifications\IssueActivity;
+use Illuminate\Support\Facades\Notification;
 
 use function Pest\Laravel\actingAs;
 
@@ -46,4 +49,31 @@ it('rejects a column from another project', function (): void {
             'column_id' => Column::factory()->create()->id,
         ])
         ->assertSessionHasErrors('column_id');
+});
+
+it('notifies the new assignee and the reporter when a card moves to another swimlane and column', function (): void {
+    Notification::fake();
+    $reporter = User::factory()->create();
+    $issue = Issue::factory()->create(['reporter_id' => $reporter->id]);
+    $target = Column::factory()->for($issue->project)->create();
+    $assignee = User::factory()->create();
+
+    actingAs(User::factory()->create())
+        ->put(route('projects.issues.placement.update', [$issue->project, $issue]), [
+            'column_id' => $target->id,
+            'assignee_id' => $assignee->id,
+        ]);
+
+    Notification::assertSentTo($assignee, IssueActivity::class, fn(IssueActivity $notification): bool => $notification->type === IssueActivityType::Assigned);
+    Notification::assertSentTo($reporter, IssueActivity::class, fn(IssueActivity $notification): bool => $notification->type === IssueActivityType::StatusChanged);
+});
+
+it('sends nothing when a card only changes place in its column', function (): void {
+    Notification::fake();
+    $issue = Issue::factory()->create(['assignee_id' => User::factory()->create()->id]);
+
+    actingAs(User::factory()->create())
+        ->put(route('projects.issues.placement.update', [$issue->project, $issue]), ['column_id' => $issue->column_id]);
+
+    Notification::assertNothingSent();
 });

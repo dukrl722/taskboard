@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\CreateComment;
 use App\Http\Requests\StoreCommentRequest;
 use App\Models\Comment;
 use App\Models\Issue;
@@ -14,16 +15,13 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CommentController extends Controller
 {
-    public function store(StoreCommentRequest $request, Project $project, Issue $issue): RedirectResponse
+    public function store(StoreCommentRequest $request, Project $project, Issue $issue, CreateComment $createComment): RedirectResponse
     {
         $user = $request->user();
 
         abort_if($user === null, Response::HTTP_UNAUTHORIZED);
 
-        $issue->comments()->create([
-            'user_id' => $user->id,
-            'body' => $request->string('body')->trim()->toString(),
-        ]);
+        $createComment->handle($issue, $user, $request->string('body')->trim()->toString());
 
         return back();
     }

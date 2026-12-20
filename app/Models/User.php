@@ -78,6 +78,21 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      * @param  Builder<self>  $query
      */
     #[Scope]
+    protected function canView(Builder $query, Project $project): void
+    {
+        $query->where(fn(Builder $query): Builder => $query
+            ->where('role', UserRole::Admin)
+            ->orWhereHas('memberships', fn(Builder $query): Builder => $query->where('project_id', $project->id))
+            ->when(
+                $project->access->defaultRole() instanceof ProjectRole,
+                fn(Builder $query): Builder => $query->orWhereDoesntHave('memberships', fn(Builder $query): Builder => $query->where('project_id', $project->id)),
+            ));
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
     protected function canContributeTo(Builder $query, Project $project): void
     {
         $query->where(fn(Builder $query): Builder => $query

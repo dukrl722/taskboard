@@ -623,5 +623,21 @@
     "In Progress": "Em andamento",
     "In Review": "Em revisão",
     "Change Request": "Ajustes solicitados",
-    "QA": "QA"
+    "QA": "QA",
+    ":name mentioned you in :key": ":name mencionou você em :key",
+    ":name assigned :key to you": ":name atribuiu :key a você",
+    ":name commented on :key": ":name comentou em :key",
+    ":name changed the status of :key": ":name mudou o status de :key",
+    "Notifications": "Notificações",
+    "Notifications, :count unread": "Notificações, :count não lidas",
+    "Mark all as read": "Marcar todas como lidas",
+    "Filter notifications": "Filtrar notificações",
+    "All notifications": "Todas",
+    "Unread notifications": "Não lidas",
+    "Loading…": "Carregando…",
+    "No unread notifications": "Nenhuma notificação não lida",
+    "You're all caught up": "Você está em dia",
+    "Unread": "Não lida",
+    "People to mention": "Pessoas para mencionar",
+    "Type @ to mention someone": "Digite @ para mencionar alguém"
 }

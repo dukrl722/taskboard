@@ -6,6 +6,15 @@ import type { IssueDetail } from '@/components/board/types'
 export function useIssueDialog(issue: IssueDetail | null) {
     const [openKey, setOpenKey] = useState<string | null>(issue?.key ?? null)
     const [creating, setCreating] = useState(false)
+    const [arrived, setArrived] = useState<string | null>(issue?.key ?? null)
+
+    if ((issue?.key ?? null) !== arrived) {
+        setArrived(issue?.key ?? null)
+
+        if (issue) {
+            setOpenKey(issue.key)
+        }
+    }
 
     const open = (key: string) => {
         setOpenKey(key)

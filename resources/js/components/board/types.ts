@@ -4,6 +4,7 @@ export type Person = {
     id: number
     name: string
     assignable?: boolean
+    mentionable?: boolean
 }
 
 export type Column = {

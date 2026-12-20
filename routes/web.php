@@ -16,6 +16,8 @@ use App\Http\Controllers\IssuePlacementController;
 use App\Http\Controllers\IssueReleaseController;
 use App\Http\Controllers\IssueSprintController;
 use App\Http\Controllers\IssueStatusController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\NotificationReadingController;
 use App\Http\Controllers\ProjectAccessController;
 use App\Http\Controllers\ProjectBacklogController;
 use App\Http\Controllers\ProjectBoardController;
@@ -85,6 +87,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::resource('repositories', RepositoryController::class)->only(['store', 'destroy']);
         });
     });
+
+    Route::patch('notifications/{notification}', [NotificationController::class, 'update'])->name('notifications.update');
+    Route::post('notifications/reading', [NotificationReadingController::class, 'store'])->name('notifications.reading.store');
 
     Route::get('code-hosts/{codeHost}/callback', [CodeHostCallbackController::class, 'show'])->name('code-hosts.callback');
 

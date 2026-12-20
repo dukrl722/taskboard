@@ -34,3 +34,15 @@ it('keeps people out of the board of a private project', function (): void {
         ->post('/broadcasting/auth', ['socket_id' => '1234.5678', 'channel_name' => "private-projects.{$project->id}"])
         ->assertForbidden();
 });
+
+it('lets people listen only to their own notifications', function (): void {
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->post('/broadcasting/auth', ['socket_id' => '1234.5678', 'channel_name' => "private-App.Models.User.{$user->id}"])
+        ->assertOk();
+
+    actingAs($user)
+        ->post('/broadcasting/auth', ['socket_id' => '1234.5678', 'channel_name' => 'private-App.Models.User.'.User::factory()->create()->id])
+        ->assertForbidden();
+});

@@ -3,10 +3,13 @@
 declare(strict_types = 1);
 
 use App\Actions\UpdateIssue;
+use App\Enums\IssueActivityType;
 use App\Enums\IssuePriority;
 use App\Models\Column;
 use App\Models\Issue;
 use App\Models\User;
+use App\Notifications\IssueActivity;
+use Illuminate\Support\Facades\Notification;
 
 it('records who changed each field and how', function (): void {
     $user = User::factory()->create();
@@ -47,4 +50,37 @@ it('keeps the old and new description out of the history', function (): void {
         ->field->toBe('description')
         ->from->toBeNull()
         ->to->toBeNull();
+});
+
+it('notifies the new assignee', function (): void {
+    Notification::fake();
+    $issue = Issue::factory()->create();
+    $assignee = User::factory()->create();
+
+    resolve(UpdateIssue::class)->handle($issue, User::factory()->create(), ['assignee_id' => $assignee->id]);
+
+    Notification::assertSentTo($assignee, IssueActivity::class, fn(IssueActivity $notification): bool => $notification->type === IssueActivityType::Assigned);
+});
+
+it('does not notify people who assign an issue to themselves', function (): void {
+    Notification::fake();
+    $issue = Issue::factory()->create();
+    $user = User::factory()->create();
+
+    resolve(UpdateIssue::class)->handle($issue, $user, ['assignee_id' => $user->id]);
+
+    Notification::assertNothingSent();
+});
+
+it('tells the assignee and reporter about a status change', function (): void {
+    Notification::fake();
+    $assignee = User::factory()->create();
+    $reporter = User::factory()->create();
+    $issue = Issue::factory()->create(['assignee_id' => $assignee->id, 'reporter_id' => $reporter->id]);
+    $target = Column::factory()->for($issue->project)->create();
+
+    resolve(UpdateIssue::class)->handle($issue, User::factory()->create(), ['column_id' => $target->id]);
+
+    Notification::assertSentTo([$assignee, $reporter], IssueActivity::class, fn(IssueActivity $notification): bool => $notification->type === IssueActivityType::StatusChanged
+        && $notification->detail === $target->name);
 });
