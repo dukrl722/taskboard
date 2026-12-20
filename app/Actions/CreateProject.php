@@ -43,7 +43,7 @@ class CreateProject
 
             foreach (self::COLUMNS as $index => [$name, $wipLimit, $category]) {
                 $project->columns()->create([
-                    'name' => $name,
+                    'name' => __($name),
                     'wip_limit' => $wipLimit,
                     'category' => $category,
                     'position' => $index + 1,

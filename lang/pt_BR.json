@@ -618,5 +618,10 @@
     "points done": "pontos concluídos",
     "project": "projeto",
     "projects": "projetos",
-    "“:name” is over its WIP limit (:count/:limit)": "“:name” ultrapassou o limite de WIP (:count/:limit)"
+    "“:name” is over its WIP limit (:count/:limit)": "“:name” ultrapassou o limite de WIP (:count/:limit)",
+    "To Do": "A fazer",
+    "In Progress": "Em andamento",
+    "In Review": "Em revisão",
+    "Change Request": "Ajustes solicitados",
+    "QA": "QA"
 }

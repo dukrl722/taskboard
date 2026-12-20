@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\Locale;
 use App\Enums\ProjectAccess;
 use App\Enums\ProjectManagement;
 use App\Enums\ProjectRole;
@@ -110,6 +111,24 @@ it('creates a project from the form', function (): void {
         ->template->toBe(ProjectTemplate::Scrum)
         ->lead_id->toBe($lead->id);
 });
+
+it('names the columns of a new project in the language of its creator', function (Locale $locale, array $names): void {
+    actingAs(User::factory()->admin()->create(['locale' => $locale]))
+        ->post(route('projects.store'), [
+            'name' => 'Field Ops',
+            'key' => 'FO',
+            'management' => ProjectManagement::Team->value,
+            'access' => ProjectAccess::Open->value,
+            'template' => ProjectTemplate::Kanban->value,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(Project::query()->sole()->columns()->orderBy('position')->pluck('name')->all())->toBe($names);
+})->with([
+    'english' => [Locale::English, ['To Do', 'In Progress', 'In Review', 'Change Request', 'QA', 'Done']],
+    'portuguese' => [Locale::Portuguese, ['A fazer', 'Em andamento', 'Em revisão', 'Ajustes solicitados', 'QA', 'Concluído']],
+    'spanish' => [Locale::Spanish, ['Por hacer', 'En curso', 'En revisión', 'Cambios solicitados', 'QA', 'Listo']],
+]);
 
 it('opens the board of a new kanban project', function (): void {
     actingAs(User::factory()->admin()->create())
