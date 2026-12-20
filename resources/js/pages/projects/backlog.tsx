@@ -20,6 +20,7 @@ import SprintMenu from '@/components/board/sprint-menu'
 import type { Can, Column, Filters, Issue, IssueDetail, Person, Sprint } from '@/components/board/types'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
+import { useProjectUpdates } from '@/hooks/use-project-updates'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
@@ -63,6 +64,7 @@ const insertBefore = (section: HTMLElement, clientY: number, moving: number[]): 
 }
 
 export default function Backlog(props: Readonly<Props>) {
+    useProjectUpdates(props.project.id)
     const { t } = useTrans()
     const [source, setSource] = useState(props.issues)
     const [issues, setIssues] = useState(props.issues)

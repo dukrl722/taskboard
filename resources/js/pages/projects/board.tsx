@@ -25,6 +25,7 @@ import type { CodeHostValue } from '@/components/code-host/code-host-logo'
 import IssueDialog from '@/components/issue/issue-dialog'
 import { useIssueDialog } from '@/components/issue/use-issue-dialog'
 import PersonAvatar from '@/components/person-avatar'
+import { useProjectUpdates } from '@/hooks/use-project-updates'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/projects'
@@ -70,6 +71,7 @@ const insertBefore = (target: HTMLElement, clientY: number): number | null => {
 }
 
 export default function Board(props: Readonly<Props>) {
+    useProjectUpdates(props.project.id)
     const { t, choice } = useTrans()
     const [source, setSource] = useState({ columns: props.columns, issues: props.issues })
     const [columns, setColumns] = useState(props.columns)

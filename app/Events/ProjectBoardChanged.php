@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Events;
+
+use App\Models\Project;
+use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Foundation\Events\Dispatchable;
+use Illuminate\Queue\SerializesModels;
+
+class ProjectBoardChanged implements ShouldBroadcast
+{
+    use Dispatchable;
+    use InteractsWithSockets;
+    use SerializesModels;
+
+    public function __construct(public Project $project) {}
+
+    public function broadcastOn(): PrivateChannel
+    {
+        return new PrivateChannel("projects.{$this->project->id}");
+    }
+
+    public function broadcastAs(): string
+    {
+        return 'board.changed';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function broadcastWith(): array
+    {
+        return [];
+    }
+}
