@@ -4,6 +4,7 @@ import { issueTypes, priorityOptions } from '@/components/board/icons'
 import Menu, { menuItemClass } from '@/components/board/menu'
 import type { Epic, Filters, Issue, Person } from '@/components/board/types'
 import { matchesEpic } from '@/components/epic/epic-tag'
+import NativeSelect from '@/components/native-select'
 import PersonAvatar from '@/components/person-avatar'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -39,9 +40,6 @@ export const matchesFilters = (issue: Issue, filters: Filters, epics: Epic[]): b
 
 export const toolbarIcon = 'size-4 fill-none stroke-current stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round]'
 const icon = toolbarIcon
-const selectClass =
-    'mt-1 block h-10 w-full rounded-md border border-border bg-background px-2.5 text-base text-foreground focus:border-link focus:outline-0'
-
 export default function FilterControls({ filters, people, epics, onFiltersChange }: Readonly<Props>) {
     const { t } = useTrans()
     const active = (filters.type ? 1 : 0) + (filters.priority ? 1 : 0) + (filters.epic === null ? 0 : 1)
@@ -116,12 +114,12 @@ export default function FilterControls({ filters, people, epics, onFiltersChange
             >
                 <label className="block px-2 py-1.5 text-[13px] font-medium text-muted-foreground">
                     {t('Type')}
-                    <select
+                    <NativeSelect
                         value={filters.type}
                         onChange={(event) =>
                             onFiltersChange({ ...filters, type: event.target.value as Filters['type'] })
                         }
-                        className={selectClass}
+                        className="mt-1"
                     >
                         <option value="">{t('All')}</option>
                         {issueTypes.map((type) => (
@@ -129,16 +127,16 @@ export default function FilterControls({ filters, people, epics, onFiltersChange
                                 {t(type.name)}
                             </option>
                         ))}
-                    </select>
+                    </NativeSelect>
                 </label>
                 <label className="block px-2 py-1.5 text-[13px] font-medium text-muted-foreground">
                     {t('Priority')}
-                    <select
+                    <NativeSelect
                         value={filters.priority}
                         onChange={(event) =>
                             onFiltersChange({ ...filters, priority: event.target.value as Filters['priority'] })
                         }
-                        className={selectClass}
+                        className="mt-1"
                     >
                         <option value="">{t('All')}</option>
                         {priorityOptions.map((priority) => (
@@ -146,12 +144,12 @@ export default function FilterControls({ filters, people, epics, onFiltersChange
                                 {t(priority.name)}
                             </option>
                         ))}
-                    </select>
+                    </NativeSelect>
                 </label>
                 {epics.length > 0 && (
                     <label className="block px-2 py-1.5 text-[13px] font-medium text-muted-foreground">
                         {t('Epic')}
-                        <select
+                        <NativeSelect
                             value={filters.epic ?? ''}
                             onChange={(event) =>
                                 onFiltersChange({
@@ -164,7 +162,7 @@ export default function FilterControls({ filters, people, epics, onFiltersChange
                                               : Number(event.target.value),
                                 })
                             }
-                            className={selectClass}
+                            className="mt-1"
                             data-test="filter-epic"
                         >
                             <option value="">{t('All epics')}</option>
@@ -174,7 +172,7 @@ export default function FilterControls({ filters, people, epics, onFiltersChange
                                 </option>
                             ))}
                             <option value="none">{t('No epic')}</option>
-                        </select>
+                        </NativeSelect>
                     </label>
                 )}
                 <button

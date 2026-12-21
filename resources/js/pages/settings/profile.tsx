@@ -5,6 +5,7 @@ import DeleteUser from '@/components/delete-user'
 import Field from '@/components/field'
 import FieldInput from '@/components/field-input'
 import Heading from '@/components/heading'
+import NativeSelect from '@/components/native-select'
 import SettingsCard from '@/components/settings-card'
 import SubmitButton from '@/components/submit-button'
 import UserAvatar from '@/components/user-avatar'
@@ -94,12 +95,11 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                                     />
                                 </Field>
                                 <Field label={t('Language')} htmlFor="locale" error={errors.locale}>
-                                    <select
+                                    <NativeSelect
                                         id="locale"
                                         name="locale"
                                         defaultValue={auth.user.locale ?? locale}
                                         aria-invalid={Boolean(errors.locale)}
-                                        className="h-10 rounded-sm border border-border bg-background px-2 text-sm focus-visible:ring-2 focus-visible:ring-link focus-visible:outline-none"
                                         data-test="locale-select"
                                     >
                                         {locales.map((option) => (
@@ -111,7 +111,7 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                                                 {option.label}
                                             </option>
                                         ))}
-                                    </select>
+                                    </NativeSelect>
                                 </Field>
                             </div>
 

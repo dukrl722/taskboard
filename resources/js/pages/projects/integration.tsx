@@ -13,6 +13,7 @@ import ProjectTabs from '@/components/board/project-tabs'
 import type { CodeHostOption, CodeHostValue } from '@/components/code-host/code-host-logo'
 import CodeHostLogo, { pullRequestTerms } from '@/components/code-host/code-host-logo'
 import InputError from '@/components/input-error'
+import NativeSelect from '@/components/native-select'
 import SettingsCard from '@/components/settings-card'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -323,11 +324,11 @@ export default function Integration({
                                         <label htmlFor={field} className="text-xs font-semibold text-muted-foreground">
                                             {label}
                                         </label>
-                                        <select
+                                        <NativeSelect
                                             id={field}
                                             value={connection[field] ?? ''}
                                             onChange={(event) => changeAutomation(field, event.target.value)}
-                                            className={cn(inputClass, 'cursor-pointer')}
+                                            compact
                                             data-test={field}
                                         >
                                             <option value="">{t('Don’t move')}</option>
@@ -336,7 +337,7 @@ export default function Integration({
                                                     {t('Move to :column', { column: column.name })}
                                                 </option>
                                             ))}
-                                        </select>
+                                        </NativeSelect>
                                     </div>
                                 ))}
                             </div>

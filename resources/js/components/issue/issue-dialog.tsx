@@ -15,6 +15,7 @@ import { EpicSquare, EpicTag } from '@/components/epic/epic-tag'
 import AttachmentsSection, { useAttachmentUpload } from '@/components/issue/attachments-section'
 import DevelopmentSection from '@/components/issue/development-section'
 import { MentionList, MentionText, useMentionPicker } from '@/components/issue/mentions'
+import NativeSelect from '@/components/native-select'
 import PersonAvatar from '@/components/person-avatar'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -82,8 +83,8 @@ const iconButton =
     'grid size-8.5 shrink-0 place-items-center rounded-md border border-border text-lg/none text-foreground hover:bg-column aria-expanded:bg-column'
 const inlineInput =
     'h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm text-foreground placeholder:text-muted-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0'
-const fieldSelect =
-    'h-8 w-full min-w-0 cursor-pointer appearance-none rounded border border-transparent bg-transparent px-1.5 text-sm text-foreground hover:bg-column focus:border-link focus:outline-0 [&_option]:bg-card'
+const fieldInput =
+    'h-8 w-full min-w-0 rounded border border-transparent bg-transparent px-1.5 text-sm text-foreground hover:bg-column focus:border-link focus:outline-0 [&_option]:bg-card'
 
 const firstError = (errors: Record<string, string>) => {
     const message = Object.values(errors)[0]
@@ -183,12 +184,13 @@ function FixVersions({
                 </span>
             ))}
             {available.length > 0 ? (
-                <select
+                <NativeSelect
                     value=""
                     onChange={(event) => onChange([...ids, Number(event.target.value)])}
                     aria-label={t('Add fix version')}
                     data-edit
-                    className={cn(fieldSelect, 'w-auto flex-1 text-muted-foreground')}
+                    variant="ghost"
+                    className="flex-1 text-muted-foreground"
                     data-test="issue-add-release"
                 >
                     <option value="">{releases.length > 0 ? t('+ Add') : t('Add a version')}</option>
@@ -197,7 +199,7 @@ function FixVersions({
                             {option.name}
                         </option>
                     ))}
-                </select>
+                </NativeSelect>
             ) : (
                 releases.length === 0 && <span className="text-sm text-muted-foreground">{t('None')}</span>
             )}
@@ -984,7 +986,7 @@ export default function IssueDialog({
                                                 person={person(fields.assignee_id)}
                                                 className="size-6 border-0 text-[10px]"
                                             />
-                                            <select
+                                            <NativeSelect
                                                 value={fields.assignee_id ?? ''}
                                                 onChange={(event) =>
                                                     save(
@@ -993,7 +995,8 @@ export default function IssueDialog({
                                                     )
                                                 }
                                                 aria-label={t('Assignee')}
-                                                className={fieldSelect}
+                                                variant="ghost"
+                                                className="flex-1"
                                             >
                                                 <option value="">{t('Unassigned')}</option>
                                                 {people
@@ -1006,7 +1009,7 @@ export default function IssueDialog({
                                                             {candidate.name}
                                                         </option>
                                                     ))}
-                                            </select>
+                                            </NativeSelect>
                                         </span>
                                     </dd>
 
@@ -1059,9 +1062,9 @@ export default function IssueDialog({
                                         <>
                                             <dt>{t('Epic')}</dt>
                                             <dd>
-                                                <div className="flex items-center gap-1.5">
+                                                <div className="flex w-full items-center gap-1.5">
                                                     {epic && <EpicSquare color={epic.color} className="ml-1.5" />}
-                                                    <select
+                                                    <NativeSelect
                                                         value={fields.epic_id ?? ''}
                                                         onChange={(event) =>
                                                             save(
@@ -1070,7 +1073,8 @@ export default function IssueDialog({
                                                             )
                                                         }
                                                         aria-label={t('Epic')}
-                                                        className={fieldSelect}
+                                                        variant="ghost"
+                                                        className="flex-1"
                                                         data-test="issue-epic"
                                                     >
                                                         <option value="">{t('None')}</option>
@@ -1079,7 +1083,7 @@ export default function IssueDialog({
                                                                 {option.name}
                                                             </option>
                                                         ))}
-                                                    </select>
+                                                    </NativeSelect>
                                                 </div>
                                             </dd>
                                         </>
@@ -1087,7 +1091,7 @@ export default function IssueDialog({
 
                                     <dt>{t('Sprint')}</dt>
                                     <dd>
-                                        <select
+                                        <NativeSelect
                                             value={fields.sprint_id ?? ''}
                                             onChange={(event) =>
                                                 save(
@@ -1096,7 +1100,8 @@ export default function IssueDialog({
                                                 )
                                             }
                                             aria-label={t('Sprint')}
-                                            className={cn(fieldSelect, 'text-link')}
+                                            variant="ghost"
+                                            className="w-full text-link"
                                         >
                                             {sprintOptions.map((sprint) => (
                                                 <option key={sprint.id} value={sprint.id}>
@@ -1105,7 +1110,7 @@ export default function IssueDialog({
                                                 </option>
                                             ))}
                                             <option value="">{t('Backlog')}</option>
-                                        </select>
+                                        </NativeSelect>
                                     </dd>
 
                                     <dt>{t('Story point estimate')}</dt>
@@ -1134,21 +1139,22 @@ export default function IssueDialog({
                                     <dd>
                                         <span className="flex w-full items-center gap-1.5">
                                             <PriorityIcon priority={fields.priority} />
-                                            <select
+                                            <NativeSelect
                                                 value={fields.priority}
                                                 onChange={(event) =>
                                                     save('priority', Number(event.target.value) as Fields['priority'])
                                                 }
                                                 aria-label={t('Priority')}
                                                 data-test="issue-priority"
-                                                className={fieldSelect}
+                                                variant="ghost"
+                                                className="flex-1"
                                             >
                                                 {priorityOptions.map((option) => (
                                                     <option key={option.value} value={option.value}>
                                                         {t(option.name)}
                                                     </option>
                                                 ))}
-                                            </select>
+                                            </NativeSelect>
                                         </span>
                                     </dd>
 
@@ -1156,18 +1162,19 @@ export default function IssueDialog({
                                     <dd>
                                         <span className="flex w-full items-center gap-1.5">
                                             <TypeIcon type={fields.type} />
-                                            <select
+                                            <NativeSelect
                                                 value={fields.type}
                                                 onChange={(event) => save('type', event.target.value as IssueType)}
                                                 aria-label={t('Work type')}
-                                                className={fieldSelect}
+                                                variant="ghost"
+                                                className="flex-1"
                                             >
                                                 {issueTypes.map((option) => (
                                                     <option key={option.value} value={option.value}>
                                                         {t(option.name)}
                                                     </option>
                                                 ))}
-                                            </select>
+                                            </NativeSelect>
                                         </span>
                                     </dd>
 
@@ -1180,7 +1187,7 @@ export default function IssueDialog({
                                                 save('due_on', event.target.value, event.target.value || null)
                                             }
                                             aria-label={t('Due date')}
-                                            className={cn(fieldSelect, 'cursor-text [color-scheme:inherit]')}
+                                            className={cn(fieldInput, 'cursor-text [color-scheme:inherit]')}
                                         />
                                     </dd>
 
@@ -1212,7 +1219,7 @@ export default function IssueDialog({
                                                     className="size-6 border-0 text-[10px]"
                                                 />
                                             )}
-                                            <select
+                                            <NativeSelect
                                                 value={fields.reporter_id ?? ''}
                                                 onChange={(event) =>
                                                     save(
@@ -1221,7 +1228,8 @@ export default function IssueDialog({
                                                     )
                                                 }
                                                 aria-label={t('Reporter')}
-                                                className={fieldSelect}
+                                                variant="ghost"
+                                                className="flex-1"
                                             >
                                                 <option value="">{t('None')}</option>
                                                 {people.map((candidate) => (
@@ -1229,7 +1237,7 @@ export default function IssueDialog({
                                                         {candidate.name}
                                                     </option>
                                                 ))}
-                                            </select>
+                                            </NativeSelect>
                                         </span>
                                     </dd>
                                 </dl>

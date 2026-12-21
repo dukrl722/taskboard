@@ -1,6 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react'
 import type { LucideIcon } from 'lucide-react'
-import { Clock, Lock, LockOpen, Plus } from 'lucide-react'
+import { ChevronDown, Clock, Lock, LockOpen, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import ProjectAccessController from '@/actions/App/Http/Controllers/ProjectAccessController'
@@ -108,13 +108,13 @@ export default function Access({
                         </p>
                     </header>
                     <div>
-                        <span className="relative flex h-10 max-w-105 items-center gap-2 rounded-md border border-border bg-background px-2.5 after:pointer-events-none after:absolute after:top-3.5 after:right-3.5 after:size-1.5 after:rotate-45 after:border-r-[1.5px] after:border-b-[1.5px] after:border-muted-foreground focus-within:border-link focus-within:shadow-[0_0_0_1px_var(--link)]">
+                        <span className="relative flex h-10 max-w-105 items-center gap-2 rounded-md border border-border bg-background px-2.5 focus-within:border-link focus-within:shadow-[0_0_0_1px_var(--link)] hover:bg-column">
                             <AccessIcon aria-hidden="true" className="size-4 shrink-0" />
                             <select
                                 value={project.access}
                                 onChange={(event) => changeAccess(event.target.value)}
                                 aria-label={t('General access')}
-                                className="h-full flex-1 cursor-pointer appearance-none bg-transparent pr-5 text-sm font-medium outline-0 [&>option]:bg-card"
+                                className="h-full min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent pr-6 text-sm font-medium outline-0 [&>option]:bg-card [&>option]:font-normal"
                                 data-test="general-access"
                             >
                                 {accesses.map((option) => (
@@ -123,6 +123,10 @@ export default function Access({
                                     </option>
                                 ))}
                             </select>
+                            <ChevronDown
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
+                            />
                         </span>
                         <p className="mt-2 text-[13px] text-muted-foreground">{access?.description}</p>
                     </div>

@@ -1,5 +1,6 @@
 import { buttonClass } from '@/components/board/menu'
 import type { Column, Epic, Person, Sprint } from '@/components/board/types'
+import NativeSelect from '@/components/native-select'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -16,8 +17,6 @@ type Props = {
     onDelete: (() => void) | null
     onClear: () => void
 }
-
-const selectClass = 'h-8.5 cursor-pointer rounded-md border border-border bg-background px-2 text-sm text-foreground'
 
 export default function BulkBar({
     count,
@@ -41,10 +40,11 @@ export default function BulkBar({
             data-test="bulk-bar"
         >
             <b className="px-1.5 text-sm">{t(':count selected', { count })}</b>
-            <select
+            <NativeSelect
                 value=""
                 aria-label={t('Move to')}
-                className={selectClass}
+                compact
+                className="w-auto"
                 onChange={(event) => onMove(event.target.value === 'backlog' ? null : Number(event.target.value))}
                 data-test="bulk-move"
             >
@@ -55,11 +55,12 @@ export default function BulkBar({
                     </option>
                 ))}
                 <option value="backlog">{t('Backlog')}</option>
-            </select>
-            <select
+            </NativeSelect>
+            <NativeSelect
                 value=""
                 aria-label={t('Change status')}
-                className={selectClass}
+                compact
+                className="w-auto"
                 onChange={(event) => onStatus(Number(event.target.value))}
             >
                 <option value="">{t('Status…')}</option>
@@ -68,11 +69,12 @@ export default function BulkBar({
                         {column.name}
                     </option>
                 ))}
-            </select>
-            <select
+            </NativeSelect>
+            <NativeSelect
                 value=""
                 aria-label={t('Change assignee')}
-                className={selectClass}
+                compact
+                className="w-auto"
                 onChange={(event) => onAssign(event.target.value === 'none' ? null : Number(event.target.value))}
             >
                 <option value="">{t('Assignee…')}</option>
@@ -84,12 +86,13 @@ export default function BulkBar({
                         </option>
                     ))}
                 <option value="none">{t('Unassigned')}</option>
-            </select>
+            </NativeSelect>
             {epics.length > 0 && (
-                <select
+                <NativeSelect
                     value=""
                     aria-label={t('Change epic')}
-                    className={selectClass}
+                    compact
+                    className="w-auto"
                     onChange={(event) => onEpic(event.target.value === 'none' ? null : Number(event.target.value))}
                     data-test="bulk-epic"
                 >
@@ -100,7 +103,7 @@ export default function BulkBar({
                         </option>
                     ))}
                     <option value="none">{t('No epic')}</option>
-                </select>
+                </NativeSelect>
             )}
             {onDelete && (
                 <button

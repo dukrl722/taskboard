@@ -10,6 +10,7 @@ import type { Can, Column, Epic, EpicColor, Issue } from '@/components/board/typ
 import { EpicBar, epicProgress } from '@/components/epic/epic-panel'
 import { epicColors, EpicSquare } from '@/components/epic/epic-tag'
 import InputError from '@/components/input-error'
+import NativeSelect from '@/components/native-select'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -291,7 +292,7 @@ export default function EpicDialog({
                             </ul>
                         )}
                         {editable && loose.length > 0 && (
-                            <select
+                            <NativeSelect
                                 value=""
                                 aria-label={t('Add an existing item')}
                                 onChange={(event) => {
@@ -299,7 +300,7 @@ export default function EpicDialog({
                                         assign(Number(event.target.value), epic.id)
                                     }
                                 }}
-                                className={cn(fieldClass, 'h-9 text-sm')}
+                                compact
                                 data-test="epic-add-item"
                             >
                                 <option value="">{t('+ Add an existing item…')}</option>
@@ -308,7 +309,7 @@ export default function EpicDialog({
                                         {issue.key} {issue.title}
                                     </option>
                                 ))}
-                            </select>
+                            </NativeSelect>
                         )}
                     </>
                 )}

@@ -5,6 +5,7 @@ import ColumnController from '@/actions/App/Http/Controllers/ColumnController'
 import { buttonClass } from '@/components/board/menu'
 import type { Column } from '@/components/board/types'
 import InputError from '@/components/input-error'
+import NativeSelect from '@/components/native-select'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -94,17 +95,17 @@ export default function ColumnDialog({ projectId, column, categories, onClose }:
                     </label>
                     <label className="block text-[13px] font-medium text-muted-foreground">
                         {t('Category')}
-                        <select
+                        <NativeSelect
                             value={form.data.category}
                             onChange={(event) => form.setData('category', event.target.value as Column['category'])}
-                            className={fieldClass}
+                            className="mt-1"
                         >
                             {categories.map((category) => (
                                 <option key={category.value} value={category.value}>
                                     {category.label}
                                 </option>
                             ))}
-                        </select>
+                        </NativeSelect>
                     </label>
                 </div>
                 <InputError message={deleteError} />

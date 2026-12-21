@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react'
 import type { LucideIcon } from 'lucide-react'
-import { ArrowLeft, Bookmark, Bug, CircleCheck, Clock, Lock, LockOpen, User, Users } from 'lucide-react'
+import { ChevronDown, ArrowLeft, Bookmark, Bug, CircleCheck, Clock, Lock, LockOpen, User, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 
@@ -64,16 +64,20 @@ function SelectField({
     return (
         <div className="mb-5.5 grid gap-1.5 text-xs font-semibold text-muted-foreground">
             <label htmlFor={id}>{label}</label>
-            <span className="relative flex h-10 items-center gap-2 rounded-sm border border-border bg-background px-2.5 text-foreground after:pointer-events-none after:absolute after:top-3.5 after:right-3.5 after:size-1.5 after:rotate-45 after:border-r-[1.5px] after:border-b-[1.5px] after:border-muted-foreground focus-within:border-transparent focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-link">
+            <span className="relative flex h-10 items-center gap-2 rounded-sm border border-border bg-background px-2.5 text-foreground focus-within:border-transparent focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-link hover:bg-column">
                 <Icon aria-hidden="true" className="size-4 shrink-0" />
                 <select
                     id={id}
                     value={props.value}
                     onChange={(event) => props.onChange(event.target.value)}
-                    className="h-full flex-1 cursor-pointer appearance-none bg-transparent pr-5 text-sm font-medium outline-0 [&>option]:bg-card"
+                    className="h-full min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent pr-6 text-sm font-medium outline-0 [&>option]:bg-card [&>option]:font-normal"
                 >
                     {children}
                 </select>
+                <ChevronDown
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
             </span>
             {hint && <small className="font-normal">{hint}</small>}
         </div>
