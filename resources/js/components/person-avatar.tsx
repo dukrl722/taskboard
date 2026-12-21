@@ -1,3 +1,5 @@
+import { User } from 'lucide-react'
+
 import { useInitials } from '@/hooks/use-initials'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -22,7 +24,11 @@ export default function PersonAvatar({ person, className }: Readonly<Props>) {
             )}
             style={{ background: person ? colors[person.id % colors.length] : '#8a8fa3' }}
         >
-            <span aria-hidden="true">{person ? getInitials(person.name) : '?'}</span>
+            {person ? (
+                <span aria-hidden="true">{getInitials(person.name)}</span>
+            ) : (
+                <User aria-hidden="true" className="size-[60%]" strokeWidth={2.25} />
+            )}
             <span className="sr-only">{person?.name ?? t('Unassigned')}</span>
         </span>
     )
