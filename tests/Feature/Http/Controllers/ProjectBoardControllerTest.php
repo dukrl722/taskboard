@@ -79,6 +79,7 @@ it('includes the details of the issue named in the query', function (): void {
     Subtask::factory()->for($issue)->count(2)->create();
     Attachment::factory()->for($issue)->count(3)->create();
     Attachment::factory()->for($issue)->create(['comment_id' => $comment->id]);
+    Attachment::factory()->for($issue)->create(['in_description' => true]);
 
     actingAs($user)
         ->get(route('projects.board.show', [$project, 'issue' => 'MH-7']))
@@ -88,6 +89,7 @@ it('includes the details of the issue named in the query', function (): void {
             ->where('issue.comments.0.can_delete', true)
             ->has('issue.comments.0.images', 1)
             ->has('issue.history', 1)
+            ->has('issue.description_images', 1)
             ->has('issue.attachments', 3)
             ->where('issues.0.attachments_count', 3));
 

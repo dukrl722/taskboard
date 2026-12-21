@@ -117,6 +117,7 @@ export type Attachment = {
 
 export type IssueDetail = Issue & {
     description: string | null
+    description_images: Attachment[]
     reporter_id: number | null
     due_on: string | null
     created_at: string | null

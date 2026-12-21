@@ -13,8 +13,14 @@ import Menu, { buttonClass, menuItemClass } from '@/components/board/menu'
 import type { Can, Column, Epic, IssueDetail, IssueType, Person, Sprint } from '@/components/board/types'
 import { EpicSquare, EpicTag } from '@/components/epic/epic-tag'
 import AttachmentsSection, { useAttachmentUpload } from '@/components/issue/attachments-section'
-import { CommentImageButton, CommentImages, PendingImages, useCommentImages } from '@/components/issue/comment-images'
 import DevelopmentSection from '@/components/issue/development-section'
+import {
+    ImageGallery,
+    ImagePickerButton,
+    PendingImages,
+    useCommentImages,
+    useDescriptionImages,
+} from '@/components/issue/issue-images'
 import { MentionList, MentionText, useMentionPicker } from '@/components/issue/mentions'
 import NativeSelect from '@/components/native-select'
 import PersonAvatar from '@/components/person-avatar'
@@ -285,6 +291,12 @@ export default function IssueDialog({
     const target = issue ? { project: project.id, issue: issue.id } : null
     const [composer, setComposer] = useState<HTMLDivElement | null>(null)
     const commentImages = useCommentImages(composer, issue?.id ?? null)
+    const [descriptionBox, setDescriptionBox] = useState<HTMLDivElement | null>(null)
+    const descriptionImages = useDescriptionImages(
+        can.contribute ? target : null,
+        issue?.description_images ?? [],
+        descriptionBox,
+    )
     const [posting, setPosting] = useState(false)
     const options = { preserveScroll: true, preserveState: true, preserveUrl: true, async: true, onError: firstError }
     const attachmentUpload = useAttachmentUpload({
@@ -593,20 +605,51 @@ export default function IssueDialog({
                             title={t('Description')}
                             open={!collapsed.has('description')}
                             onToggle={() => toggle('description')}
+                            actions={
+                                target &&
+                                can.contribute && (
+                                    <ImagePickerButton
+                                        onFiles={descriptionImages.upload}
+                                        label={t('Image')}
+                                        className={cn(buttonClass, 'h-8')}
+                                        test="description-image-input"
+                                    />
+                                )
+                            }
                         >
-                            <textarea
-                                value={fields.description}
-                                onChange={(event) => setFields({ ...fields, description: event.target.value })}
-                                onFocus={() => setTyping('description')}
-                                onBlur={() => {
-                                    setTyping(null)
-                                    saveText('description')
-                                }}
-                                placeholder={t('Add a description…')}
-                                aria-label={t('Description')}
-                                className="block [field-sizing:content] min-h-37.5 w-full resize-y rounded-md border border-transparent bg-transparent px-2.5 py-2 text-[15px]/[1.55] text-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0"
-                                data-test="issue-description"
-                            />
+                            <div
+                                ref={setDescriptionBox}
+                                className={cn(
+                                    'rounded-md',
+                                    descriptionImages.dragging &&
+                                        'outline-2 outline-offset-2 outline-link outline-dashed',
+                                )}
+                            >
+                                <textarea
+                                    value={fields.description}
+                                    onChange={(event) => setFields({ ...fields, description: event.target.value })}
+                                    onFocus={() => setTyping('description')}
+                                    onBlur={() => {
+                                        setTyping(null)
+                                        saveText('description')
+                                    }}
+                                    placeholder={t('Add a description…')}
+                                    aria-label={t('Description')}
+                                    className="block [field-sizing:content] min-h-37.5 w-full resize-y rounded-md border border-transparent bg-transparent px-2.5 py-2 text-[15px]/[1.55] text-foreground hover:bg-column focus:border-link focus:bg-background focus:outline-0"
+                                    data-test="issue-description"
+                                />
+                                <ImageGallery
+                                    images={descriptionImages.images}
+                                    onRemove={can.contribute ? descriptionImages.remove : undefined}
+                                    large
+                                    test="description-images"
+                                />
+                                {descriptionImages.progress !== null && (
+                                    <output className="mt-1.5 block text-xs text-muted-foreground">
+                                        {t('Uploading… :percent%', { percent: descriptionImages.progress })}
+                                    </output>
+                                )}
+                            </div>
                         </Section>
 
                         <Section
@@ -849,7 +892,10 @@ export default function IssueDialog({
                                                         {t(name)}
                                                     </button>
                                                 ))}
-                                                <CommentImageButton onFiles={commentImages.add} />
+                                                <ImagePickerButton
+                                                    onFiles={commentImages.add}
+                                                    test="comment-image-input"
+                                                />
                                                 <span className="flex-1" />
                                                 {(comment.trim() !== '' || commentImages.images.length > 0) && (
                                                     <button
@@ -922,7 +968,7 @@ export default function IssueDialog({
                                                         />
                                                     </p>
                                                 )}
-                                                <CommentImages images={entry.item.images} />
+                                                <ImageGallery images={entry.item.images} test="comment-images" />
                                                 {entry.item.can_delete && can.contribute && (
                                                     <button
                                                         type="button"

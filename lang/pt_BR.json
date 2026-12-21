@@ -712,9 +712,13 @@
     "Animated background": "Fundo animado",
     "A soft glow in your palette color drifts slowly behind the page.": "Um brilho suave na cor da sua paleta se move devagar atrás da página.",
     "It stays still when your device asks for reduced motion.": "Ele fica parado quando o seu dispositivo pede menos movimento.",
-    "Only PNG, JPG, GIF and WebP images can go in a comment": "Só imagens PNG, JPG, GIF e WebP podem ir em um comentário",
     "Images must be 10 MB or smaller": "As imagens devem ter até 10 MB",
     "You can add up to :count images to a comment": "Você pode adicionar até :count imagens a um comentário",
     "Add images": "Adicionar imagens",
-    "Type @ to mention someone, or paste and drop images": "Digite @ para mencionar alguém, ou cole e arraste imagens"
+    "Type @ to mention someone, or paste and drop images": "Digite @ para mencionar alguém, ou cole e arraste imagens",
+    "Only PNG, JPG, GIF and WebP images can be added here": "Só é possível adicionar imagens PNG, JPG, GIF e WebP aqui",
+    "You can add up to :count images at a time": "Você pode adicionar até :count imagens por vez",
+    "Image": "Imagem",
+    ":count image added": ":count imagem adicionada",
+    ":count images added": ":count imagens adicionadas"
 }

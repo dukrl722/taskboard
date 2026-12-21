@@ -32,6 +32,7 @@ class IssueDetailResource extends JsonResource
         return [
             ...IssueResource::make($this->resource)->toArray($request),
             'description' => $this->description,
+            'description_images' => $this->descriptionImages()->with('user')->oldest('id')->get()->map($this->attachment(...)),
             'reporter_id' => $this->reporter_id,
             'due_on' => $this->due_on?->toDateString(),
             'created_at' => $this->created_at?->toIso8601String(),
@@ -49,7 +50,7 @@ class IssueDetailResource extends JsonResource
                 'created_at' => $comment->created_at?->toIso8601String(),
                 'can_delete' => $request->user()?->can('delete', $comment) ?? false,
             ]),
-            'attachments' => $this->attachments()->whereNull('comment_id')->with('user')->latest('id')->get()->map($this->attachment(...)),
+            'attachments' => $this->standaloneAttachments()->with('user')->latest('id')->get()->map($this->attachment(...)),
             'history' => $this->history()->with('user')->latest('id')->get()->map(fn(IssueChange $change): array => [
                 'id' => $change->id,
                 'field' => $change->field,

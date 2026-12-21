@@ -123,6 +123,22 @@ class Issue extends Model
     }
 
     /**
+     * @return HasMany<Attachment, $this>
+     */
+    public function standaloneAttachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class)->standalone();
+    }
+
+    /**
+     * @return HasMany<Attachment, $this>
+     */
+    public function descriptionImages(): HasMany
+    {
+        return $this->hasMany(Attachment::class)->where('in_description', true);
+    }
+
+    /**
      * @return HasMany<IssueChange, $this>
      */
     public function history(): HasMany
