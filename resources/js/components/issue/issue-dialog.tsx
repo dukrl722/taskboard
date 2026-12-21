@@ -960,7 +960,6 @@ export default function IssueDialog({
                     <fieldset disabled={!can.contribute} className="contents [&_[data-edit]:disabled]:hidden">
                         <div className="mt-0.5 mb-3.5 flex gap-2">
                             <StatusSelect
-                                large
                                 label={t('Status')}
                                 value={fields.column_id}
                                 columns={columns}

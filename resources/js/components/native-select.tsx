@@ -33,19 +33,20 @@ export default function NativeSelect({
                 {...props}
                 disabled={disabled}
                 className={cn(
-                    'w-full min-w-0 cursor-pointer appearance-none truncate rounded-md border py-0 pr-7 pl-2.5 text-sm font-medium text-inherit focus-visible:border-link focus-visible:shadow-[0_0_0_1px_var(--link)] focus-visible:outline-0 [&>option]:bg-card [&>option]:font-normal',
+                    'peer w-full min-w-0 cursor-pointer appearance-none truncate rounded-md border py-0 pr-7 pl-2.5 text-sm font-medium text-inherit focus-visible:border-link focus-visible:shadow-[0_0_0_1px_var(--link)] focus-visible:outline-0 [&>option]:bg-card [&>option]:font-normal',
                     variant === 'ghost' ? 'h-8' : compact ? 'h-8.5' : 'h-10',
                     variants[variant],
                 )}
             >
                 {children}
             </select>
-            {!(disabled && variant === 'ghost') && (
-                <ChevronDown
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-            )}
+            <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                    'pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground',
+                    variant === 'ghost' && 'peer-disabled:hidden',
+                )}
+            />
         </span>
     )
 }
