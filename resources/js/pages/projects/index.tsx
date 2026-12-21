@@ -18,7 +18,7 @@ type Project = {
     key: string
     description: string | null
     color: string
-    lead: { id: number; name: string } | null
+    lead: { id: number; name: string; avatar_url: string | null } | null
     starred: boolean
     role: 'viewer' | 'member' | 'admin'
     open: number

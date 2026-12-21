@@ -38,6 +38,7 @@ use App\Http\Controllers\SprintActivationController;
 use App\Http\Controllers\SprintCompletionController;
 use App\Http\Controllers\SprintController;
 use App\Http\Controllers\SubtaskController;
+use App\Http\Controllers\UserAvatarController;
 use App\Http\Middleware\BroadcastProjectChange;
 use App\Http\Middleware\RememberRecentProject;
 use App\Models\Project;
@@ -47,6 +48,7 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/projects')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('users/{user}/avatar', UserAvatarController::class)->name('users.avatar.show');
     Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::resource('projects', ProjectController::class)->only(['create', 'store'])->middleware('can:create,'.Project::class);
 

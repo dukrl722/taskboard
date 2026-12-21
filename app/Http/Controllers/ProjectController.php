@@ -44,7 +44,7 @@ class ProjectController extends Controller
                 ->whereColumn('project_id', 'projects.id')
                 ->where('user_id', $user->id)])
             ->with([
-                'lead:id,name',
+                'lead:id,name,avatar_path',
                 'activeSprint' => fn(HasOne $query): HasOne => $query
                     ->withSum('issues as points', 'points')
                     ->withSum(['issues as done_points' => fn(Builder $query): Builder => $query->whereRelation('column', 'category', ColumnCategory::Done)], 'points'),
@@ -61,7 +61,7 @@ class ProjectController extends Controller
                 'key' => $project->key,
                 'description' => $project->description,
                 'color' => $project->color,
-                'lead' => $project->lead?->only('id', 'name'),
+                'lead' => $project->lead?->only('id', 'name', 'avatar_url'),
                 'starred' => (bool) $project->getAttribute('starred'),
                 'role' => $user->isAdmin()
                     ? ProjectRole::Admin

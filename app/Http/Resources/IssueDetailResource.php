@@ -46,7 +46,7 @@ class IssueDetailResource extends JsonResource
                 'id' => $comment->id,
                 'body' => $comment->body,
                 'images' => $comment->attachments->map($this->attachment(...))->values(),
-                'author' => $comment->user->only('id', 'name'),
+                'author' => $comment->user->only('id', 'name', 'avatar_url'),
                 'created_at' => $comment->created_at?->toIso8601String(),
                 'can_delete' => $request->user()?->can('delete', $comment) ?? false,
             ]),
@@ -56,7 +56,7 @@ class IssueDetailResource extends JsonResource
                 'field' => $change->field,
                 'from' => $change->from,
                 'to' => $change->to,
-                'author' => $change->user?->only('id', 'name'),
+                'author' => $change->user?->only('id', 'name', 'avatar_url'),
                 'created_at' => $change->created_at?->toIso8601String(),
             ]),
             'releases' => $this->releases()->get()->map(fn(Release $release): array => $release->only('id', 'name')),
@@ -88,7 +88,7 @@ class IssueDetailResource extends JsonResource
             'mime_type' => $attachment->mime_type,
             'size' => $attachment->size,
             'url' => route('projects.issues.attachments.show', [$this->project_id, $this->id, $attachment->id]),
-            'author' => $attachment->user?->only('id', 'name'),
+            'author' => $attachment->user?->only('id', 'name', 'avatar_url'),
             'created_at' => $attachment->created_at?->toIso8601String(),
         ];
     }

@@ -37,7 +37,7 @@ class IssueActivity extends Notification implements ShouldQueue
     {
         return [
             'kind' => $this->type->value,
-            'actor' => ['id' => $this->actor->id, 'name' => $this->actor->name],
+            'actor' => ['id' => $this->actor->id, 'name' => $this->actor->name, 'avatar_url' => $this->actor->avatar_url],
             'project' => ['id' => $this->issue->project->id, 'name' => $this->issue->project->name],
             'issue' => [
                 'id' => $this->issue->id,

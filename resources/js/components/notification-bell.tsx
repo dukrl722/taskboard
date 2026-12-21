@@ -15,7 +15,7 @@ type Kind = 'mentioned' | 'assigned' | 'commented' | 'status_changed'
 
 type Activity = {
     kind: Kind
-    actor: { id: number; name: string }
+    actor: { id: number; name: string; avatar_url?: string | null }
     project: { id: number; name: string }
     issue: { id: number; key: string; title: string }
     detail: string | null

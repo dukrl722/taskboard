@@ -720,5 +720,13 @@
     "You can add up to :count images at a time": "Puedes añadir hasta :count imágenes a la vez",
     "Image": "Imagen",
     ":count image added": ":count imagen añadida",
-    ":count images added": ":count imágenes añadidas"
+    ":count images added": ":count imágenes añadidas",
+    "Choose a PNG, JPG, GIF or WebP image": "Elige una imagen PNG, JPG, GIF o WebP",
+    "The photo must be 5 MB or smaller": "La foto debe pesar 5 MB o menos",
+    "Change photo": "Cambiar foto",
+    "Upload photo": "Subir foto",
+    "Remove photo": "Quitar foto",
+    "PNG, JPG, GIF or WebP, up to 5 MB. Teammates see it on items, comments and the board.": "PNG, JPG, GIF o WebP, hasta 5 MB. Tus compañeros la ven en los elementos, comentarios y el tablero.",
+    "Photo updated.": "Foto actualizada.",
+    "Photo removed.": "Foto eliminada."
 }

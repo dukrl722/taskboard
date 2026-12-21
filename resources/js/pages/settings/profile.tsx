@@ -1,6 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react'
 
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController'
+import AvatarPicker from '@/components/avatar-picker'
 import DeleteUser from '@/components/delete-user'
 import Field from '@/components/field'
 import FieldInput from '@/components/field-input'
@@ -8,7 +9,6 @@ import Heading from '@/components/heading'
 import NativeSelect from '@/components/native-select'
 import SettingsCard from '@/components/settings-card'
 import SubmitButton from '@/components/submit-button'
-import UserAvatar from '@/components/user-avatar'
 import { useTrans } from '@/lib/i18n'
 import { edit } from '@/routes/profile'
 import { send } from '@/routes/verification'
@@ -35,8 +35,7 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                     description={t('Your name and email are shown to teammates on items and comments.')}
                 />
 
-                <div className="flex items-center gap-3.5">
-                    <UserAvatar user={auth.user} className="size-14 text-xl" />
+                <div className="grid gap-3.5">
                     <div>
                         <b className="block text-[15px]">{auth.user.name}</b>
                         <small className="block text-xs text-muted-foreground">{auth.user.email}</small>
@@ -44,6 +43,10 @@ export default function Profile({ mustVerifyEmail, status }: Readonly<Props>) {
                             {t('Member since :date', { date: since })}
                         </small>
                     </div>
+                    <AvatarPicker user={auth.user} />
+                    <small className="-mt-1.5 block text-xs text-muted-foreground">
+                        {t('PNG, JPG, GIF or WebP, up to 5 MB. Teammates see it on items, comments and the board.')}
+                    </small>
                 </div>
 
                 <Form {...ProfileController.update.form()} options={{ preserveScroll: true }} noValidate>

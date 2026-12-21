@@ -6,7 +6,7 @@ export type User = {
     team?: string | null
     locale?: string | null
     role: 'admin' | 'member'
-    avatar?: string
+    avatar_url?: string | null
     email_verified_at: string | null
     two_factor_enabled?: boolean
     created_at: string

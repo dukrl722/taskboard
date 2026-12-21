@@ -11,6 +11,7 @@ export type AdminUser = {
     job_title: string | null
     team: string | null
     role: AccountRole
+    avatar_url: string | null
     projects: { id: number; key: string; role: ProjectRole }[]
 }
 

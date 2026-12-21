@@ -15,6 +15,7 @@ export type Candidate = {
     name: string
     email: string
     job_title: string | null
+    avatar_url: string | null
 }
 
 type Props = {

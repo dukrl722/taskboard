@@ -43,7 +43,7 @@ class UserController extends Controller
 
         return Inertia::render('admin/users', [
             'users' => $users->through(fn(User $user): array => [
-                ...$user->only('id', 'name', 'email', 'job_title', 'team', 'role'),
+                ...$user->only('id', 'name', 'email', 'job_title', 'team', 'role', 'avatar_url'),
                 'projects' => $user->memberships->map(fn(ProjectMember $member): array => [
                     'id' => $member->project_id,
                     'key' => $member->project->key,

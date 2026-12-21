@@ -19,7 +19,7 @@ class ProjectAccessController extends Controller
 {
     public function show(Project $project): Response
     {
-        $members = $project->memberships()->with('user:id,name,email,job_title')->get()
+        $members = $project->memberships()->with('user:id,name,email,job_title,avatar_path')->get()
             ->sortBy(fn(ProjectMember $member): string => $member->user->name)
             ->values();
 
@@ -28,13 +28,13 @@ class ProjectAccessController extends Controller
             'members' => $members->map(fn(ProjectMember $member): array => [
                 'id' => $member->id,
                 'role' => $member->role,
-                'user' => $member->user->only('id', 'name', 'email', 'job_title'),
+                'user' => $member->user->only('id', 'name', 'email', 'job_title', 'avatar_url'),
             ]),
             'candidates' => User::query()
                 ->where('role', UserRole::Member)
                 ->whereKeyNot($members->pluck('user_id'))
                 ->orderBy('name')
-                ->get(['id', 'name', 'email', 'job_title']),
+                ->get(['id', 'name', 'email', 'job_title', 'avatar_path']),
             'administrators' => User::query()->where('role', UserRole::Admin)->orderBy('name')->pluck('name'),
             'accesses' => array_map(fn(ProjectAccess $access): array => [
                 'value' => $access->value,

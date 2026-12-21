@@ -3,6 +3,7 @@ export type IssueType = 'story' | 'task' | 'bug'
 export type Person = {
     id: number
     name: string
+    avatar_url?: string | null
     assignable?: boolean
     mentionable?: boolean
 }
@@ -103,7 +104,7 @@ export type Sprint = {
     status?: 'future' | 'active' | 'closed'
 }
 
-export type Author = { id: number; name: string }
+export type Author = { id: number; name: string; avatar_url?: string | null }
 
 export type Attachment = {
     id: number

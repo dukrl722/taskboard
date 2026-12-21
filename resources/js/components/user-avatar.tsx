@@ -1,9 +1,8 @@
 import { useInitials } from '@/hooks/use-initials'
 import { cn } from '@/lib/utils'
-import type { User } from '@/types'
 
 type Props = {
-    user: Pick<User, 'name'>
+    user: { name: string; avatar_url?: string | null }
     className?: string
 }
 
@@ -14,11 +13,14 @@ export default function UserAvatar({ user, className }: Readonly<Props>) {
         <span
             aria-hidden="true"
             className={cn(
-                'grid size-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-white',
+                'relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-xs font-bold text-white',
                 className,
             )}
         >
             {getInitials(user.name)}
+            {user.avatar_url && (
+                <img src={user.avatar_url} alt="" className="absolute inset-0 size-full object-cover" />
+            )}
         </span>
     )
 }
