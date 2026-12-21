@@ -1,5 +1,7 @@
 # Taskboard
 
+> Feel free to change this project however you like. The current visual identity (name, colors, palettes and layout) is only a starting point, so you don't need to keep it.
+
 Taskboard is a project tracker for software teams. A project has a Kanban or Scrum board, a backlog, sprints, epics and releases. People work together on items through comments, images and attachments, @mentions and real-time notifications. A project can be linked to GitHub, GitLab or Bitbucket so that branches, commits and pull requests show up on the items they mention.
 
 ## Features
