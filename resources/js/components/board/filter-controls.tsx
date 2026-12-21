@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 
 import { issueTypes, priorityOptions } from '@/components/board/icons'
 import Menu, { menuItemClass } from '@/components/board/menu'
@@ -6,6 +7,7 @@ import type { Epic, Filters, Issue, Person } from '@/components/board/types'
 import { matchesEpic } from '@/components/epic/epic-tag'
 import NativeSelect from '@/components/native-select'
 import PersonAvatar from '@/components/person-avatar'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -42,6 +44,26 @@ export const toolbarIcon = 'size-4 fill-none stroke-current stroke-[1.5] [stroke
 const icon = toolbarIcon
 export default function FilterControls({ filters, people, epics, onFiltersChange }: Readonly<Props>) {
     const { t } = useTrans()
+    const [query, setQuery] = useState(filters.query)
+    const [applied, setApplied] = useState(filters.query)
+    const debounced = useDebouncedValue(query)
+    const latest = useRef({ filters, onFiltersChange })
+
+    if (filters.query !== applied) {
+        setApplied(filters.query)
+        setQuery(filters.query)
+    }
+
+    useEffect(() => {
+        latest.current = { filters, onFiltersChange }
+    })
+
+    useEffect(() => {
+        if (debounced !== latest.current.filters.query) {
+            latest.current.onFiltersChange({ ...latest.current.filters, query: debounced })
+        }
+    }, [debounced])
+
     const active = (filters.type ? 1 : 0) + (filters.priority ? 1 : 0) + (filters.epic === null ? 0 : 1)
 
     const togglePerson = (id: number | null) => {
@@ -62,8 +84,8 @@ export default function FilterControls({ filters, people, epics, onFiltersChange
                 <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 size-4" />
                 <input
                     type="search"
-                    value={filters.query}
-                    onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
                     placeholder={t('Search board')}
                     aria-label={t('Search board')}
                     className="h-9.5 w-50 rounded-md border border-border bg-background pr-2.5 pl-8 text-base text-foreground focus:border-link focus:shadow-[0_0_0_1px_var(--link)] focus:outline-0"

@@ -14,6 +14,7 @@ import { buttonClass } from '@/components/board/menu'
 import type { Paginated } from '@/components/pagination'
 import Pagination from '@/components/pagination'
 import UserAvatar from '@/components/user-avatar'
+import { searchDelay } from '@/hooks/use-debounced-value'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { index } from '@/routes/admin/users'
@@ -52,7 +53,7 @@ export default function Users({ users, search, projects, userRoles, projectRoles
                     preserveScroll: true,
                     replace: true,
                 }),
-            300,
+            searchDelay,
         )
 
         return () => clearTimeout(timer)

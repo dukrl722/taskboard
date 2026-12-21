@@ -7,6 +7,7 @@ import type { RoleOption } from '@/components/access/role-cards'
 import RoleCards from '@/components/access/role-cards'
 import { buttonClass } from '@/components/board/menu'
 import UserAvatar from '@/components/user-avatar'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -31,7 +32,7 @@ export default function AddPeopleDialog({ projectId, projectName, candidates, ro
     const dialog = useRef<HTMLDialogElement>(null)
     const [query, setQuery] = useState('')
     const form = useForm<{ user_ids: number[]; role: string }>({ user_ids: [], role: 'member' })
-    const term = query.trim().toLowerCase()
+    const term = useDebouncedValue(query).trim().toLowerCase()
     const visible = candidates.filter((person) => `${person.name} ${person.email}`.toLowerCase().includes(term))
     const allChosen = visible.length > 0 && visible.every((person) => form.data.user_ids.includes(person.id))
     const count = form.data.user_ids.length

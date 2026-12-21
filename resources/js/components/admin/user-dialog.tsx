@@ -8,6 +8,7 @@ import type { Account, AdminProject, AdminUser, RoleOptions } from '@/components
 import { buttonClass } from '@/components/board/menu'
 import InputError from '@/components/input-error'
 import ProjectIcon from '@/components/project-icon'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useTrans } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -41,7 +42,7 @@ export default function UserDialog({ user, self, projects, userRoles, projectRol
     const [query, setQuery] = useState('')
     const [initial] = useState(() => new Set((user?.projects ?? []).map((project) => project.id)))
     const [scope, setScope] = useState<'access' | 'all'>(initial.size > 0 ? 'access' : 'all')
-    const term = query.trim().toLowerCase()
+    const term = useDebouncedValue(query).trim().toLowerCase()
     const hasAccess = (id: number) => initial.has(id) || Boolean(form.data.projects[id])
     const withAccess = projects.filter((project) => hasAccess(project.id)).length
     const listed = [...projects]

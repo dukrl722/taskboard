@@ -8,6 +8,7 @@ import type { Paginated } from '@/components/pagination'
 import Pagination from '@/components/pagination'
 import ProjectIcon from '@/components/project-icon'
 import UserAvatar from '@/components/user-avatar'
+import { searchDelay } from '@/hooks/use-debounced-value'
 import { useTrans } from '@/lib/i18n'
 import { create, index } from '@/routes/projects'
 import { show } from '@/routes/projects/board'
@@ -54,7 +55,7 @@ export default function Projects({ projects, search, hasProjects, canCreate }: R
                     preserveScroll: true,
                     replace: true,
                 }),
-            300,
+            searchDelay,
         )
 
         return () => clearTimeout(timer)
