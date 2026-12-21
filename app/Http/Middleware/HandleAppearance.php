@@ -22,6 +22,7 @@ class HandleAppearance
         View::share('appearance', $request->cookie('appearance') ?? 'system');
         $palette = $request->cookie('palette');
 
+        View::share('backgroundAnimation', $request->cookie('background_animation') === 'off' ? 'off' : 'on');
         View::share('palette', (is_string($palette) ? Palette::tryFrom($palette) : null) ?? Palette::Blue);
 
         return $next($request);

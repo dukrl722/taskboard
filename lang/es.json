@@ -707,5 +707,9 @@
     "Another epic already uses this name.": "Otra épica ya usa este nombre.",
     ":count item added to :epic|:count items added to :epic": ":count elemento agregado a :epic|:count elementos agregados a :epic",
     "Epic removed from :count item|Epic removed from :count items": "Épica quitada de :count elemento|Épica quitada de :count elementos",
-    "This epic has no items.": "Esta épica no tiene elementos."
+    "This epic has no items.": "Esta épica no tiene elementos.",
+    "Animation": "Animación",
+    "Animated background": "Fondo animado",
+    "A soft glow in your palette color drifts slowly behind the page.": "Un brillo suave en el color de tu paleta se mueve despacio detrás de la página.",
+    "It stays still when your device asks for reduced motion.": "Se queda quieto cuando tu dispositivo pide reducir el movimiento."
 }

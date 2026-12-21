@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'palette', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['appearance', 'palette', 'background_animation', 'sidebar_state']);
         $middleware->validateCsrfTokens(except: ['repositories/*/events']);
         $middleware->trustProxies(at: '*');
 

@@ -1036,3 +1036,80 @@
         transform: rotate(360deg);
     }
 }
+
+.animated-background {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    --glow: 17%;
+}
+
+.dark .animated-background {
+    --glow: 32%;
+}
+
+.animated-background i {
+    position: absolute;
+    width: 58vmax;
+    height: 58vmax;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) var(--glow), transparent), transparent);
+    will-change: transform;
+}
+
+.animated-background i:nth-child(1) {
+    left: 2vw;
+    top: -24vmax;
+    animation: glow-drift-a 38s ease-in-out infinite alternate;
+}
+
+.animated-background i:nth-child(2) {
+    right: -22vmax;
+    top: 16vh;
+    width: 50vmax;
+    height: 50vmax;
+    background: radial-gradient(
+        closest-side,
+        color-mix(in srgb, var(--link) calc(var(--glow) * 0.75), transparent),
+        transparent
+    );
+    animation: glow-drift-b 46s ease-in-out infinite alternate;
+}
+
+.animated-background i:nth-child(3) {
+    left: 22vw;
+    bottom: -30vmax;
+    width: 46vmax;
+    height: 46vmax;
+    animation: glow-drift-c 54s ease-in-out infinite alternate;
+}
+
+[data-background-animation='off'] .animated-background {
+    display: none;
+}
+
+@keyframes glow-drift-a {
+    to {
+        transform: translate(26vw, 18vh) scale(1.15);
+    }
+}
+
+@keyframes glow-drift-b {
+    to {
+        transform: translate(-30vw, -12vh) scale(0.85);
+    }
+}
+
+@keyframes glow-drift-c {
+    to {
+        transform: translate(18vw, -26vh) scale(1.2);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animated-background i {
+        animation: none;
+    }
+}

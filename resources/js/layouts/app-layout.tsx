@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react'
 import type { ReactNode } from 'react'
 
+import AnimatedBackground from '@/components/animated-background'
 import AppSidebar from '@/components/app-sidebar'
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import NotificationBell from '@/components/notification-bell'
@@ -22,12 +23,10 @@ export default function AppLayout({ breadcrumbs = [], fill = false, children }: 
         <SidebarProvider defaultOpen={sidebarOpen}>
             <AppSidebar />
             <div
-                className={cn(
-                    'flex min-w-0 flex-1 flex-col bg-background text-[15px]/[1.45]',
-                    fill ? 'h-svh' : 'min-h-svh',
-                )}
+                className={cn('isolate flex min-w-0 flex-1 flex-col text-[15px]/[1.45]', fill ? 'h-svh' : 'min-h-svh')}
             >
-                <div className="flex items-center gap-2 bg-background px-[max(16px,3vw)] pt-2.5 pb-1.5">
+                <AnimatedBackground />
+                <div className="flex items-center gap-2 px-[max(16px,3vw)] pt-2.5 pb-1.5">
                     <SidebarTrigger className="size-9 md:hidden" />
                     <Breadcrumbs breadcrumbs={breadcrumbs} />
                     <span className="flex-1" />
