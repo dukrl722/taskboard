@@ -41,22 +41,15 @@ class IssueDetailResource extends JsonResource
                 'title' => $subtask->title,
                 'done' => $subtask->done,
             ]),
-            'comments' => $this->comments()->with('user')->latest('id')->get()->map(fn(Comment $comment): array => [
+            'comments' => $this->comments()->with(['user', 'attachments.user'])->latest('id')->get()->map(fn(Comment $comment): array => [
                 'id' => $comment->id,
                 'body' => $comment->body,
+                'images' => $comment->attachments->map($this->attachment(...))->values(),
                 'author' => $comment->user->only('id', 'name'),
                 'created_at' => $comment->created_at?->toIso8601String(),
                 'can_delete' => $request->user()?->can('delete', $comment) ?? false,
             ]),
-            'attachments' => $this->attachments()->with('user')->latest('id')->get()->map(fn(Attachment $attachment): array => [
-                'id' => $attachment->id,
-                'name' => $attachment->name,
-                'mime_type' => $attachment->mime_type,
-                'size' => $attachment->size,
-                'url' => route('projects.issues.attachments.show', [$this->project_id, $this->id, $attachment->id]),
-                'author' => $attachment->user?->only('id', 'name'),
-                'created_at' => $attachment->created_at?->toIso8601String(),
-            ]),
+            'attachments' => $this->attachments()->whereNull('comment_id')->with('user')->latest('id')->get()->map($this->attachment(...)),
             'history' => $this->history()->with('user')->latest('id')->get()->map(fn(IssueChange $change): array => [
                 'id' => $change->id,
                 'field' => $change->field,
@@ -80,6 +73,22 @@ class IssueDetailResource extends JsonResource
                 ->get()
                 ->map(fn(Sprint $sprint): array => $sprint->only('id', 'name', 'status')),
             'development' => $this->development(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function attachment(Attachment $attachment): array
+    {
+        return [
+            'id' => $attachment->id,
+            'name' => $attachment->name,
+            'mime_type' => $attachment->mime_type,
+            'size' => $attachment->size,
+            'url' => route('projects.issues.attachments.show', [$this->project_id, $this->id, $attachment->id]),
+            'author' => $attachment->user?->only('id', 'name'),
+            'created_at' => $attachment->created_at?->toIso8601String(),
         ];
     }
 

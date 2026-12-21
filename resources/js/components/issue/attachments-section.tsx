@@ -53,6 +53,20 @@ function Badge({ name, large = false }: Readonly<{ name: string; large?: boolean
     )
 }
 
+export function useFileSize() {
+    const { intl } = useTrans()
+
+    return (bytes: number) => {
+        const format = (value: number) => value.toLocaleString(intl, { maximumFractionDigits: 1 })
+
+        if (bytes < 1024) {
+            return `${bytes} B`
+        }
+
+        return bytes < 1024 * 1024 ? `${format(bytes / 1024)} KB` : `${format(bytes / 1024 / 1024)} MB`
+    }
+}
+
 export function useAttachmentUpload({
     target,
     issueKey,
@@ -235,19 +249,10 @@ export default function AttachmentsSection({
     picker: React.RefObject<HTMLInputElement | null>
 }>) {
     const trans = useTrans()
-    const { t, intl } = trans
+    const { t } = trans
+    const size = useFileSize()
     const [confirming, setConfirming] = useState<number | null>(null)
     const [previewing, setPreviewing] = useState<number | null>(null)
-
-    const size = (bytes: number) => {
-        const format = (value: number) => value.toLocaleString(intl, { maximumFractionDigits: 1 })
-
-        if (bytes < 1024) {
-            return `${bytes} B`
-        }
-
-        return bytes < 1024 * 1024 ? `${format(bytes / 1024)} KB` : `${format(bytes / 1024 / 1024)} MB`
-    }
 
     const remove = (attachment: Attachment) =>
         router.delete(AttachmentController.destroy({ ...target, attachment: attachment.id }).url, {
@@ -390,7 +395,7 @@ export default function AttachmentsSection({
     )
 }
 
-function Preview({
+export function Preview({
     attachments,
     index,
     onIndexChange,

@@ -74,10 +74,11 @@ it('includes the details of the issue named in the query', function (): void {
     $project = Project::factory()->create(['key' => 'MH']);
     $issue = Issue::factory()->for(Column::factory()->for($project))->create(['number' => 7, 'sprint_id' => null]);
     $user = User::factory()->create();
-    Comment::factory()->for($issue)->for($user)->create();
+    $comment = Comment::factory()->for($issue)->for($user)->create();
     IssueChange::factory()->for($issue)->create();
     Subtask::factory()->for($issue)->count(2)->create();
     Attachment::factory()->for($issue)->count(3)->create();
+    Attachment::factory()->for($issue)->create(['comment_id' => $comment->id]);
 
     actingAs($user)
         ->get(route('projects.board.show', [$project, 'issue' => 'MH-7']))
@@ -85,6 +86,7 @@ it('includes the details of the issue named in the query', function (): void {
             ->where('issue.id', $issue->id)
             ->has('issue.subtasks', 2)
             ->where('issue.comments.0.can_delete', true)
+            ->has('issue.comments.0.images', 1)
             ->has('issue.history', 1)
             ->has('issue.attachments', 3)
             ->where('issues.0.attachments_count', 3));

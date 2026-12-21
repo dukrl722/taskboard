@@ -13,6 +13,7 @@ import Menu, { buttonClass, menuItemClass } from '@/components/board/menu'
 import type { Can, Column, Epic, IssueDetail, IssueType, Person, Sprint } from '@/components/board/types'
 import { EpicSquare, EpicTag } from '@/components/epic/epic-tag'
 import AttachmentsSection, { useAttachmentUpload } from '@/components/issue/attachments-section'
+import { CommentImageButton, CommentImages, PendingImages, useCommentImages } from '@/components/issue/comment-images'
 import DevelopmentSection from '@/components/issue/development-section'
 import { MentionList, MentionText, useMentionPicker } from '@/components/issue/mentions'
 import NativeSelect from '@/components/native-select'
@@ -282,6 +283,9 @@ export default function IssueDialog({
 
     const isNew = issue === null
     const target = issue ? { project: project.id, issue: issue.id } : null
+    const [composer, setComposer] = useState<HTMLDivElement | null>(null)
+    const commentImages = useCommentImages(composer, issue?.id ?? null)
+    const [posting, setPosting] = useState(false)
     const options = { preserveScroll: true, preserveState: true, preserveUrl: true, async: true, onError: firstError }
     const attachmentUpload = useAttachmentUpload({
         target,
@@ -363,12 +367,25 @@ export default function IssueDialog({
 
     const addComment = () => {
         const body = comment.trim()
+        const images = commentImages.images.map((image) => image.file)
 
-        if (!target || body === '') {
+        if (!target || posting || (body === '' && images.length === 0)) {
             return
         }
 
-        router.post(CommentController.store(target).url, { body }, { ...options, onSuccess: () => setComment('') })
+        setPosting(true)
+        router.post(
+            CommentController.store(target).url,
+            { body, images },
+            {
+                ...options,
+                onSuccess: () => {
+                    setComment('')
+                    commentImages.clear()
+                },
+                onFinish: () => setPosting(false),
+            },
+        )
     }
 
     const create = () => {
@@ -765,7 +782,14 @@ export default function IssueDialog({
                                 <>
                                     <div className="flex items-start gap-2.5">
                                         <PersonAvatar person={me} className="size-7.5 border-0 text-xs" />
-                                        <div className="relative flex-1 rounded-lg border border-border px-2.5 py-2 focus-within:border-link">
+                                        <div
+                                            ref={setComposer}
+                                            className={cn(
+                                                'relative flex-1 rounded-lg border border-border px-2.5 py-2 focus-within:border-link',
+                                                commentImages.dragging && 'border-dashed border-link bg-link/6',
+                                            )}
+                                            data-test="issue-comment-box"
+                                        >
                                             <textarea
                                                 ref={commentField}
                                                 rows={1}
@@ -801,6 +825,10 @@ export default function IssueDialog({
                                                 active={mentions.active}
                                                 onPick={mentions.pick}
                                             />
+                                            <PendingImages
+                                                images={commentImages.images}
+                                                onRemove={commentImages.remove}
+                                            />
                                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                                 {(
                                                     [
@@ -821,11 +849,13 @@ export default function IssueDialog({
                                                         {t(name)}
                                                     </button>
                                                 ))}
+                                                <CommentImageButton onFiles={commentImages.add} />
                                                 <span className="flex-1" />
-                                                {comment.trim() !== '' && (
+                                                {(comment.trim() !== '' || commentImages.images.length > 0) && (
                                                     <button
                                                         type="button"
                                                         onClick={addComment}
+                                                        disabled={posting}
                                                         className={cn(
                                                             buttonClass,
                                                             'h-8 border-primary bg-primary px-3 text-sm text-white hover:bg-primary hover:brightness-110',
@@ -853,7 +883,7 @@ export default function IssueDialog({
                                         })}
                                     </p>
                                     <p className="mt-0.5 ml-10 text-xs text-muted-foreground">
-                                        {t('Type @ to mention someone')}
+                                        {t('Type @ to mention someone, or paste and drop images')}
                                     </p>
                                 </>
                             )}
@@ -883,9 +913,16 @@ export default function IssueDialog({
                                                     </b>
                                                     {entry.item.created_at && ` · ${ago(entry.item.created_at, trans)}`}
                                                 </div>
-                                                <p className="my-0.5 whitespace-pre-wrap">
-                                                    <MentionText text={entry.item.body} people={people} meId={me.id} />
-                                                </p>
+                                                {entry.item.body !== '' && (
+                                                    <p className="my-0.5 whitespace-pre-wrap">
+                                                        <MentionText
+                                                            text={entry.item.body}
+                                                            people={people}
+                                                            meId={me.id}
+                                                        />
+                                                    </p>
+                                                )}
+                                                <CommentImages images={entry.item.images} />
                                                 {entry.item.can_delete && can.contribute && (
                                                     <button
                                                         type="button"

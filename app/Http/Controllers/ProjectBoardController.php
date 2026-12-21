@@ -45,7 +45,7 @@ class ProjectBoardController extends Controller
                         ->whereNotNull('sprint_id')
                         ->where('sprint_id', $sprint?->id))
                     ->with(['pullRequests', 'branches:id'])
-                    ->withCount('attachments')
+                    ->withCount(['attachments' => fn(Builder $query): Builder => $query->whereNull('comment_id')])
                     ->orderBy('position')
                     ->get(),
             )->resolve(),

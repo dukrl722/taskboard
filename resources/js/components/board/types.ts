@@ -122,7 +122,14 @@ export type IssueDetail = Issue & {
     created_at: string | null
     updated_at: string | null
     subtasks: { id: number; title: string; done: boolean }[]
-    comments: { id: number; body: string; author: Author; created_at: string | null; can_delete: boolean }[]
+    comments: {
+        id: number
+        body: string
+        images: Attachment[]
+        author: Author
+        created_at: string | null
+        can_delete: boolean
+    }[]
     attachments: Attachment[]
     history: {
         id: number

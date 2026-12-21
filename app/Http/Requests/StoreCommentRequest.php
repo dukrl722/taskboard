@@ -15,7 +15,9 @@ class StoreCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => ['required', 'string', 'max:10000'],
+            'body' => ['required_without:images', 'nullable', 'string', 'max:10000'],
+            'images' => ['array', 'max:10'],
+            'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240'],
         ];
     }
 }

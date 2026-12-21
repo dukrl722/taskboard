@@ -711,5 +711,10 @@
     "Animation": "Animación",
     "Animated background": "Fondo animado",
     "A soft glow in your palette color drifts slowly behind the page.": "Un brillo suave en el color de tu paleta se mueve despacio detrás de la página.",
-    "It stays still when your device asks for reduced motion.": "Se queda quieto cuando tu dispositivo pide reducir el movimiento."
+    "It stays still when your device asks for reduced motion.": "Se queda quieto cuando tu dispositivo pide reducir el movimiento.",
+    "Only PNG, JPG, GIF and WebP images can go in a comment": "Solo se pueden añadir imágenes PNG, JPG, GIF y WebP a un comentario",
+    "Images must be 10 MB or smaller": "Las imágenes deben pesar 10 MB o menos",
+    "You can add up to :count images to a comment": "Puedes añadir hasta :count imágenes a un comentario",
+    "Add images": "Añadir imágenes",
+    "Type @ to mention someone, or paste and drop images": "Escribe @ para mencionar a alguien, o pega y arrastra imágenes"
 }

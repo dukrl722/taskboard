@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property int $id
  * @property int $issue_id
+ * @property int|null $comment_id
  * @property int|null $user_id
  * @property string $name
  * @property string $path
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['issue_id', 'user_id', 'name', 'path', 'mime_type', 'size'])]
+#[Fillable(['issue_id', 'comment_id', 'user_id', 'name', 'path', 'mime_type', 'size'])]
 class Attachment extends Model
 {
     /** @use HasFactory<AttachmentFactory> */
@@ -34,6 +35,14 @@ class Attachment extends Model
     public function issue(): BelongsTo
     {
         return $this->belongsTo(Issue::class);
+    }
+
+    /**
+     * @return BelongsTo<Comment, $this>
+     */
+    public function comment(): BelongsTo
+    {
+        return $this->belongsTo(Comment::class);
     }
 
     /**
