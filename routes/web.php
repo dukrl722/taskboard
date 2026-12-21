@@ -31,6 +31,7 @@ use App\Http\Controllers\ProjectMemberController;
 use App\Http\Controllers\ProjectReportController;
 use App\Http\Controllers\ProjectStarController;
 use App\Http\Controllers\ReleaseController;
+use App\Http\Controllers\ReleaseIssueController;
 use App\Http\Controllers\ReleasePublicationController;
 use App\Http\Controllers\RepositoryController;
 use App\Http\Controllers\RepositoryEventController;
@@ -58,6 +59,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::get('board', [ProjectBoardController::class, 'show'])->name('board.show');
         Route::get('backlog', [ProjectBacklogController::class, 'show'])->name('backlog.show');
         Route::get('releases', [ReleaseController::class, 'index'])->name('releases.index');
+        Route::get('releases/{release}', [ReleaseController::class, 'show'])->name('releases.show');
         Route::get('reports', [ProjectReportController::class, 'show'])->name('reports.show');
         Route::resource('issues.attachments', AttachmentController::class)->only(['show']);
 
@@ -75,6 +77,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::resource('epics', EpicController::class)->only(['store', 'update']);
             Route::put('issues/{issue}/placement', [IssuePlacementController::class, 'update'])->name('issues.placement.update');
             Route::put('issues/{issue}/releases', [IssueReleaseController::class, 'update'])->name('issues.releases.update');
+            Route::post('releases/{release}/issues', [ReleaseIssueController::class, 'store'])->name('releases.issues.store');
+            Route::delete('releases/{release}/issues/{issue}', [ReleaseIssueController::class, 'destroy'])->name('releases.issues.destroy');
         });
 
         Route::middleware('can:manage,project')->group(function (): void {

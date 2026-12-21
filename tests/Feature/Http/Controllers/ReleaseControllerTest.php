@@ -46,3 +46,28 @@ it('creates a release with a unique name within the project', function (): void 
         ->name->toBe('v2.0.0')
         ->due_on->toDateString()->toBe('2027-03-01');
 });
+
+it('shows a release with its items and the items that can be added', function (): void {
+    $issue = Issue::factory()->create();
+    $project = $issue->project;
+    $candidate = Issue::factory()->for($issue->column)->create();
+    $release = Release::factory()->for($project)->create();
+    $release->issues()->attach($issue);
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.releases.show', [$project, $release]))
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
+            ->component('projects/release')
+            ->where('release.id', $release->id)
+            ->where('release.issues.0.id', $issue->id)
+            ->has('candidates', 1)
+            ->where('candidates.0.id', $candidate->id));
+});
+
+it('does not show a release of another project', function (): void {
+    $project = Project::factory()->create();
+
+    actingAs(User::factory()->create())
+        ->get(route('projects.releases.show', [$project, Release::factory()->create()]))
+        ->assertNotFound();
+});

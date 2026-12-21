@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\FindIssueByKey;
 use App\Actions\ListProjectPeople;
+use App\Enums\ColumnCategory;
 use App\Enums\SprintStatus;
 use App\Http\Requests\StoreReleaseRequest;
 use App\Http\Resources\EpicResource;
@@ -18,12 +19,13 @@ use App\Models\Release;
 use App\Models\Sprint;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ReleaseController extends Controller
 {
-    public function index(Request $request, Project $project, FindIssueByKey $findIssue, ListProjectPeople $listPeople): Response
+    public function index(Request $request, Project $project): Response
     {
         $releases = $project->releases()
             ->with(['project', 'issues' => fn($query) => $query->with('column')->orderBy('number')])
@@ -44,11 +46,52 @@ class ReleaseController extends Controller
                 'manage' => $request->user()?->can('manage', $project) ?? false,
             ],
             'releases' => ReleaseResource::collection($releases)->resolve(),
-            'columns' => $project->columns()->get()->map(fn(Column $column): array => [
-                'id' => $column->id,
-                'name' => $column->name,
-                'category' => $column->category,
-            ]),
+            'columns' => $this->columns($project),
+        ]);
+    }
+
+    public function show(Request $request, Project $project, Release $release, FindIssueByKey $findIssue, ListProjectPeople $listPeople): Response
+    {
+        $release->load(['project', 'issues' => fn($query) => $query->with('column')->orderBy('number')]);
+
+        return Inertia::render('projects/release', [
+            ...$this->shared($request, $project, $findIssue, $listPeople),
+            'release' => ReleaseResource::make($release)->resolve(),
+            'candidates' => $project->issues()
+                ->whereNotIn('id', $release->issues->modelKeys())
+                ->orderByDesc('number')
+                ->get(['id', 'number', 'title', 'type', 'column_id'])
+                ->map(fn(Issue $issue): array => [
+                    'id' => $issue->id,
+                    'key' => "{$project->key}-{$issue->number}",
+                    'title' => $issue->title,
+                    'type' => $issue->type,
+                    'column_id' => $issue->column_id,
+                ]),
+        ]);
+    }
+
+    public function store(StoreReleaseRequest $request, Project $project): RedirectResponse
+    {
+        $release = $project->releases()->create($request->toData());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name created', ['name' => $release->name])]);
+
+        return back();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function shared(Request $request, Project $project, FindIssueByKey $findIssue, ListProjectPeople $listPeople): array
+    {
+        return [
+            'project' => $project->only('id', 'name', 'key', 'template'),
+            'can' => [
+                'contribute' => $request->user()?->can('contribute', $project) ?? false,
+                'manage' => $request->user()?->can('manage', $project) ?? false,
+            ],
+            'columns' => $this->columns($project),
             'sprints' => $project->sprints()
                 ->whereNot('status', SprintStatus::Closed)
                 ->get()
@@ -60,15 +103,18 @@ class ReleaseController extends Controller
 
                 return $issue instanceof Issue ? IssueDetailResource::make($issue)->resolve($request) : null;
             },
-        ]);
+        ];
     }
 
-    public function store(StoreReleaseRequest $request, Project $project): RedirectResponse
+    /**
+     * @return Collection<int, array{id: int, name: string, category: ColumnCategory}>
+     */
+    private function columns(Project $project): Collection
     {
-        $release = $project->releases()->create($request->toData());
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name created', ['name' => $release->name])]);
-
-        return back();
+        return $project->columns()->get()->map(fn(Column $column): array => [
+            'id' => $column->id,
+            'name' => $column->name,
+            'category' => $column->category,
+        ]);
     }
 }

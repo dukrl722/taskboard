@@ -24,13 +24,23 @@ it('creates a release, adds an item to it and releases it', function (): void {
         ->assertSee('Planned');
 
     $release = Release::query()->sole();
-    $issue->releases()->attach($release);
 
-    $page->navigate(route('projects.releases.index', $project))
+    $page->click('@open-release-v2.0.0')
+        ->assertSee('No items in this release yet.')
+        ->click('@add-items')
+        ->type('@release-search', 'OPS-1')
+        ->click('@add-OPS-1')
+        ->assertSee('1 item selected')
+        ->click('@add-items-submit')
+        ->assertSee('1 item added to v2.0.0')
         ->assertSee('0 of 1 done')
-        ->click('@publish-v2.0.0')
+        ->click('@publish-release')
+        ->assertSee('1 item is not done yet.')
+        ->click('@confirm-button')
         ->assertSee('v2.0.0 released')
-        ->assertMissing('[data-test="publish-v2.0.0"]')
+        ->assertMissing('[data-test="publish-release"]')
+        ->click('@remove-OPS-1')
+        ->assertSee('No items in this release yet.')
         ->assertNoJavaScriptErrors();
 
     expect($release->refresh()->released_on)->not->toBeNull();

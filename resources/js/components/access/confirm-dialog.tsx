@@ -9,6 +9,7 @@ type Props = {
     message: string
     confirmLabel: string
     processing?: boolean
+    tone?: 'destructive' | 'primary'
     onConfirm: () => void
     onClose: () => void
 }
@@ -18,6 +19,7 @@ export default function ConfirmDialog({
     message,
     confirmLabel,
     processing = false,
+    tone = 'destructive',
     onConfirm,
     onClose,
 }: Readonly<Props>) {
@@ -53,7 +55,10 @@ export default function ConfirmDialog({
                     onClick={onConfirm}
                     className={cn(
                         buttonClass,
-                        'border-destructive bg-destructive text-white hover:bg-destructive hover:brightness-110',
+                        'text-white hover:brightness-110',
+                        tone === 'destructive'
+                            ? 'border-destructive bg-destructive hover:bg-destructive'
+                            : 'border-primary bg-primary hover:bg-primary',
                     )}
                     data-test="confirm-button"
                 >
